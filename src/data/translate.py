@@ -193,6 +193,9 @@ def main(argv=None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="API çağırmadan iş miktarını göster")
     ap.add_argument("--limit", type=int, default=None, help="yalnızca ilk N yeni cümleyi çevir (deneme)")
     ap.add_argument("--yes-peak", action="store_true", help="hafta içi 09-18 (x2 fiyat) uyarısını geç")
+    ap.add_argument("--redo-terms", default=None,
+                    help="virgülle ayrılmış terimler: bunları içeren cümleler yeniden çevrilir "
+                         "(ör. sözlük güncellendikten sonra: --redo-terms square,unique)")
     a = ap.parse_args(argv)
 
     cfg = load_config(a.config)
@@ -213,6 +216,11 @@ def main(argv=None) -> int:
     # boş ya da yarıda kesilmiş çeviriler bitmiş sayılmaz, tekrar denenir (son kayıt geçerlidir)
     last = {r["key"]: r for r in read_jsonl(out / "translations.jsonl")}
     done = {k for k, r in last.items() if not RETRY_FLAGS & set(r["flags"])}
+    if a.redo_terms:
+        pat = re.compile(r"\b(" + "|".join(re.escape(t.strip().lower()) for t in a.redo_terms.split(",")) + r")(?:s|es)?\b")
+        redo = {text_key(e) for e in unique if pat.search(e.lower())}
+        done -= redo
+        print(f"--redo-terms: {len(redo)} cümle yeniden çevrilecek")
     todo = [e for e in unique if text_key(e) not in done]
     n_refs = sum(len(ens) for refs in subset_refs.values() for ens in refs.values())
     est_tokens = sum(len(build_prompt(cfg["prompt"], e, glossary)) // 3 + len(e) // 2 for e in todo)

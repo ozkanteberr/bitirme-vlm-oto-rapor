@@ -60,7 +60,15 @@ farmland: tarım arazisi
 residential area: yerleşim alanı
 parking lot: otopark
 bare land: çıplak arazi
-playground: oyun alanı
+playground: spor sahası (pistli spor alanı; renkli oyun ekipmanlı çocuk parkı ise oyun alanı)
+square: meydan (açık kent alanı; geometrik şekil anlamındaysa kare)
+tarmac: apron
+resort: tatil köyü
+wasteland: çorak arazi
+unique: tek (türünün tek örneği anlamında; 'benzersiz' kullanma)
+smart: şık (derli toplu anlamında; 'akıllı' kullanma)
+flexual: kıvrımlı
+grandstand: tribün
 viaduct: viyadük
 commercial area: ticari alan
 industrial area: sanayi alanı
