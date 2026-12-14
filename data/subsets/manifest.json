@@ -1,0 +1,78 @@
+{
+  "seed": 42,
+  "created": "2026-12-14",
+  "source_sha256": {
+    "VRSBench_EVAL_Cap.json": "d45fea7288bd7b243c968add4f9d1d2fae473826a4dccb32df0663e209826be2",
+    "CapERA_DATASET_test.json": "c721cbbece865d154ffac6c3d407e406b4b02cd902c23f7cabba21b220c2dec8",
+    "dataset_rsicd.json": "5e342037d469d074711676bdb9c02b6942a624530b1959d24d2734e68af9cede"
+  },
+  "subsets": {
+    "vrs_eval_500": {
+      "population": 9350,
+      "by_group": {
+        "DIOR": 251,
+        "DOTA": 249
+      },
+      "n": 500,
+      "source": "VRSBench_EVAL_Cap.json"
+    },
+    "capera_eval_200": {
+      "population": 1391,
+      "by_group": {
+        "Baseball": 8,
+        "Basketball": 8,
+        "Boating": 8,
+        "CarRacing": 8,
+        "Concert": 8,
+        "Conflict": 8,
+        "Constructing": 8,
+        "Cycling": 8,
+        "Fire": 8,
+        "Flood": 8,
+        "Harvesting": 8,
+        "Landslide": 8,
+        "Mudslide": 8,
+        "NonEvent": 8,
+        "ParadeProtest": 8,
+        "Party": 8,
+        "Ploughing": 8,
+        "PoliceChase": 8,
+        "PostEarthquake": 8,
+        "ReligiousActivity": 8,
+        "Running": 8,
+        "Soccer": 8,
+        "Swimming": 8,
+        "TrafficCollision": 8,
+        "TrafficCongestion": 8
+      },
+      "n": 200,
+      "source": "CapERA_DATASET_test.json"
+    },
+    "rsicd_eval_300": {
+      "population": 1093,
+      "n": 300,
+      "source": "dataset_rsicd.json"
+    },
+    "gold_40": {
+      "note": "VisDrone val'den 5 dizi, val zip'i açıldığında eklenecek",
+      "capera_classes": [
+        "Basketball",
+        "CarRacing",
+        "Concert",
+        "Conflict",
+        "Cycling",
+        "Fire",
+        "Harvesting",
+        "Landslide",
+        "Mudslide",
+        "NonEvent",
+        "Party",
+        "Ploughing",
+        "PostEarthquake",
+        "ReligiousActivity",
+        "Swimming"
+      ],
+      "n": 35
+    }
+  }
+}

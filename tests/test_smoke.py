@@ -15,7 +15,7 @@ def test_configs_load():
 
 def test_paths_resolve():
     cfg = load_config(ROOT / "configs" / "paths.yaml")
-    assert "${" not in cfg["datasets"]["vrsbench"]
+    assert "${" not in cfg["datasets"]["vrsbench"]["captions_eval"]
 
 
 def test_evren_limits():

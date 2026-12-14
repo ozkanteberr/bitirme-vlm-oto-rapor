@@ -1,11 +1,32 @@
 # Veri yolları. Kodda yol yazılmaz; her betik buradan okur.
-# Colab'da Drive /content/drive/MyDrive altına bağlanır.
-# Drive'daki gerçek klasör adlarına göre aşağıdaki yolları güncelleyin.
-data_root: /content/drive/MyDrive/Bitirme/data
+# Veriler Çağatay'ın paylaştığı "Bitirme_Projesi" klasöründe. Colab'da görünmesi için herkes
+# Drive'da bu klasöre sağ tık > "Düzenle > Drive'ım'a kısayol ekle" yapmalı.
+# Yerelde: DATA_ROOT ortam değişkeni data_root'un yerine geçer.
+data_root: /content/drive/MyDrive/Bitirme_Projesi/datasets
 datasets:
-  vrsbench: ${data_root}/VRSBench
-  capera: ${data_root}/CapERA
-  visdrone_mot: ${data_root}/VisDrone-MOT
-  rsicd: ${data_root}/RSICD
+  vrsbench:
+    root: ${data_root}/VRSBench
+    images_train_zip: ${data_root}/VRSBench/Images_train.zip   # 20.264 görüntü, 7,8 GB
+    images_val_zip: ${data_root}/VRSBench/Images_val.zip       # 9.350 görüntü, 3,7 GB (değerlendirme bölümü; ayrı test yok)
+    captions_train: ${data_root}/VRSBench/VRSBench_train.json
+    captions_eval: ${data_root}/VRSBench/VRSBench_EVAL_Cap.json
+    referring_eval: ${data_root}/VRSBench/VRSBench_EVAL_referring.json
+    vqa_eval: ${data_root}/VRSBench/VRSBench_EVAL_vqa.json
+  capera:
+    root: ${data_root}/CapERA
+    videos_zip: ${data_root}/CapERA/ERA_Dataset.zip            # 2.864 video + tek kareler, 6,3 GB
+    captions_train: ${data_root}/CapERA/CapERA_DATASET_train.json   # 1.473 video, 7.365 betimleme
+    captions_test: ${data_root}/CapERA/CapERA_DATASET_test.json     # 1.391 video, 6.955 betimleme
+  visdrone_mot:
+    root: ${data_root}/VisDrone-MOT
+    train_zip: ${data_root}/VisDrone-MOT/VisDrone2019-MOT-train.zip        # 56 dizi, 7,5 GB
+    val_zip: ${data_root}/VisDrone-MOT/VisDrone2019-MOT-val.zip            # 7 dizi, 1,5 GB
+    test_dev_zip: ${data_root}/VisDrone-MOT/VisDrone2019-MOT-test-dev.zip  # 17 dizi, 2,1 GB
+  rsicd:
+    root: ${data_root}/RSICD
+    images_zip: ${data_root}/RSICD/RSICD_images.zip            # 10.921 görüntü, 0,5 GB
+    captions: ${data_root}/RSICD/dataset_rsicd.json            # train 8.734 / val 1.094 / test 1.093
+# Zip'ler Drive üzerinde açılmaz (çok yavaş): Colab'da /content/data altına kopyalanıp orada açılır.
+local_cache: /content/data
 subsets_dir: data/subsets          # repoda, dondurulmuş ID listeleri
-outputs_root: /content/drive/MyDrive/Bitirme/outputs
+outputs_root: /content/drive/MyDrive/Bitirme_Projesi/outputs

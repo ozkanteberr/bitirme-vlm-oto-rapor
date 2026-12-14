@@ -1,8 +1,26 @@
-# Sabit değerlendirme alt kümeleri. Bir kez üretilir, sonra DEĞİŞTİRİLMEZ.
+# Sabit değerlendirme alt kümeleri. Bir kez üretilir (src/data/make_subsets.py), sonra DEĞİŞTİRİLMEZ.
+# Çıktı: data/subsets/<ad>.txt (satır başına bir örnek kimliği) + data/subsets/manifest.json
 seed: 42
 subsets:
-  vrs_eval_500:   {dataset: vrsbench, split: test, n: 500}
-  capera_eval_200: {dataset: capera, split: test, n: 200, balance_by: event_class}   # 25 sınıftan dengeli
-  rsicd_eval_300: {dataset: rsicd, split: test, n: 300}
-  visdrone_val:   {dataset: visdrone_mot, split: val, n: all}
-  gold_40:        {from: [vrs_eval_500: 20, capera_eval_200: 15, visdrone_val: 5]}   # insan referans raporları
+  vrs_eval_500:
+    dataset: vrsbench
+    split: val            # VRSBench'te ayrı test yok; yayındaki değerlendirme bölümü val (9.350 görüntü)
+    n: 500
+    stratify: source      # kaynak veri setine göre orantılı: P... = DOTA, sayısal = DIOR (yaklaşık yarı yarıya)
+  capera_eval_200:
+    dataset: capera
+    split: test           # 1.391 video, 25 olay sınıfı
+    n: 200
+    stratify: event_class # her sınıftan eşit: 25 x 8
+  rsicd_eval_300:
+    dataset: rsicd
+    split: test           # 1.093 görüntü
+    n: 300                # basit rastgele (dosya adlarının çoğunda sınıf bilgisi yok)
+  gold_40:                # insan referans raporları yazılacak örnekler
+    from:
+      vrs_eval_500: 20      # 10 DOTA + 10 DIOR
+      capera_eval_200: 15   # 15 farklı olay sınıfından birer video
+      visdrone_val: 5       # VisDrone-MOT val zip'i açıldığında eklenecek (Eyüp)
+  visdrone_val:
+    dataset: visdrone_mot
+    split: val            # 7 dizinin tamamı; alt küme seçimi gerekmiyor
