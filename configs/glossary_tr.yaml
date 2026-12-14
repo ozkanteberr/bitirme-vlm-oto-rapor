@@ -1,11 +1,73 @@
-# Uzaktan algılama terim sözlüğü (çeviride tutarlılık için). Genişletin.
-airport: havalimanı
-runway: pist
-harbor: liman
+# Uzaktan algılama terim sözlüğü (çeviride tutarlılık için).
+# Çeviri isteğine yalnızca metinde geçen terimler eklenir. Uzun ifadeler önce eşleşir.
+# Genişletin: elle kontrolde tutarsız çevrilen her terimi buraya ekleyin.
+
+# Görüntü ve konum
+aerial image: hava görüntüsü
+satellite image: uydu görüntüsü
+top-left: sol üst
+top-right: sağ üst
+bottom-left: sol alt
+bottom-right: sağ alt
+upper left: sol üst
+upper right: sağ üst
+lower left: sol alt
+lower right: sağ alt
+middle-left: orta sol
+middle-right: orta sağ
+bottom-middle: alt orta
+top-middle: üst orta
+bottom middle: alt orta
+top middle: üst orta
+
+# Nesneler (VRSBench / DOTA / DIOR / VisDrone)
+small vehicle: küçük taşıt
+large vehicle: büyük taşıt
+vehicle: taşıt
+plane: uçak
+airplane: uçak
+helicopter: helikopter
+ship: gemi
+boat: tekne
 storage tank: depolama tankı
-farmland: tarım arazisi
+baseball diamond: beyzbol sahası
+tennis court: tenis kortu
+basketball court: basketbol sahası
+ground track field: atletizm pisti
+swimming pool: yüzme havuzu
+soccer ball field: futbol sahası
+harbor: liman
+bridge: köprü
 roundabout: döner kavşak
 overpass: üst geçit
+expressway service area: otoyol dinlenme tesisi
+expressway toll station: otoyol gişesi
+chimney: baca
+dam: baraj
+windmill: rüzgâr türbini
+golf field: golf sahası
+train station: tren istasyonu
+stadium: stadyum
+airport: havalimanı
+runway: pist
+pedestrian: yaya
+van: kamyonet
+truck: kamyon
+bus: otobüs
+
+# Arazi ve sahne (RSICD / CapERA)
+farmland: tarım arazisi
 residential area: yerleşim alanı
 parking lot: otopark
 bare land: çıplak arazi
+playground: oyun alanı
+viaduct: viyadük
+commercial area: ticari alan
+industrial area: sanayi alanı
+dense residential: yoğun yerleşim
+sparse residential: seyrek yerleşim
+mudslide: çamur akması
+landslide: heyelan
+flood: sel
+traffic congestion: trafik sıkışıklığı
+traffic collision: trafik kazası

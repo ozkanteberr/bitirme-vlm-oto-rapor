@@ -2,9 +2,12 @@
 base_url_env: EVREN_BASE_URL
 api_key_env: EVREN_API_KEY
 models:
-  vlm: qwen3-vl-30b-a3b        # görüntü + video betimleme, eğitimsiz
+  vlm: qwen3-vl-30b            # (tam adı qwen/qwen3-vl-30b-a3b) görüntü + video betimleme, eğitimsiz; istek başına 1 video, base64
   translate: gemma-4-31b       # EN → TR çeviri
-max_concurrency: 8             # hesap başına üst sınır
+# API adresi (gizli değil): https://evren-llmapi.ssyz.org.tr/v1  -> .env içinde EVREN_BASE_URL
+# Hesap başına bir kez kullanım şartları onaylanmalı (arayüzde LLM Çıkarım > Test Alanı); yoksa 403 terms_not_accepted.
+# 429 = günlük hesap kotası (25M token, 03:00'te yenilenir), 503 = sunucu anlık dolu.
+max_concurrency: 8             # bizim seçtiğimiz sınır (sitede anahtar başına 32 yazıyor)
 retry:
   max_attempts: 6
   respect_retry_after: true    # 429 yanıtında Retry-After kadar bekle

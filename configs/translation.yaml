@@ -1,7 +1,35 @@
-# Referans betimlemelerin EN -> TR çevirisi
-model_key: translate                     # configs/evren.yaml > models
-glossary: configs/glossary_tr.yaml       # alana özgü terim sözlüğü
-inputs: [vrs_eval_500, capera_eval_200, rsicd_eval_300]
-qlora_train_sample: {dataset: vrsbench, split: train, n: 5000, seed: 42}
-manual_check_n: 100                      # elle kontrol edilecek çeviri sayısı
+# Referans betimlemelerin EN -> TR çevirisi (src/data/translate.py)
+model_key: translate                     # configs/evren.yaml > models (gemma-4-31b)
+glossary: configs/glossary_tr.yaml
 temperature: 0.0
+max_tokens: 1024
+# gemma-4-31b varsayılan olarak önce "düşünüyor": 20 cümlelik denemede ~7 kat fazla token harcadı ve
+# 2 yanıt düşünmede bütçeyi bitirip boş/yarım kaldı. Çeviri için gereksiz, kapatıyoruz (aynı kalite).
+extra_body:
+  chat_template_kwargs: {enable_thinking: false}
+
+# Çevrilecek alt kümeler (data/subsets/*.txt). Aynı İngilizce cümle bir kez çevrilir.
+inputs: [vrs_eval_500, capera_eval_200, rsicd_eval_300]
+
+# QLoRA eğitimi için VRSBench train örneklemi: VRSBench_train.json'un biçimi
+# incelendikten sonra etkinleştirilecek.
+qlora_train_sample: {enabled: false, dataset: vrsbench, n: 5000, seed: 42}
+
+manual_check: {n: 100, seed: 42}         # elle kontrol tablosu (CSV)
+
+# Otomatik kalite kontrolleri (şüpheli çeviriler işaretlenir, elle bakılır)
+checks:
+  min_len_ratio: 0.5     # TR/EN karakter oranı bunun altındaysa "kısa"
+  max_len_ratio: 2.0     # üstündeyse "uzun"
+  max_english_ratio: 0.3 # sık İngilizce kelime oranı bunun üstündeyse "çevrilmemiş"
+
+prompt: |
+  Aşağıdaki İngilizce uzaktan algılama görüntü betimlemesini Türkçeye çevir.
+  Kurallar:
+  - Anlamı birebir koru; bilgi ekleme, çıkarma veya yorum yapma.
+  - Sayıları, renkleri ve konum ifadelerini (sol, sağ, üst, alt, merkez) aynen aktar.
+  - Doğal, akıcı ve dilbilgisi doğru bir Türkçe kullan.
+  - Verilen terim karşılıklarını kullan.
+  - Yalnızca çeviriyi yaz: açıklama, tırnak veya "Çeviri:" gibi bir ön ek ekleme.
+  {glossary}
+  İngilizce: {text}
