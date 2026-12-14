@@ -1,0 +1,27 @@
+# Temel
+pyyaml>=6.0
+python-dotenv>=1.0
+jsonschema>=4.0
+tqdm
+numpy
+pandas
+pillow
+opencv-python-headless
+
+# EVREN API (OpenAI uyumlu)
+openai>=1.0
+
+# Tespit / takip
+ultralytics
+
+# Metrikler
+sacrebleu        # BLEU, chrF
+rouge-score      # ROUGE-L
+pycocoevalcap    # CIDEr
+bert-score       # BERTScore
+
+# Test
+pytest
+
+# Not: torch Colab'da hazır gelir. VLM ince ayarı (transformers, peft, bitsandbytes)
+# requirements-train.txt içinde ayrı tutulur, yalnızca eğitim yapan not defterinde kurulur.

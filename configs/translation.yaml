@@ -1,0 +1,7 @@
+# Referans betimlemelerin EN -> TR çevirisi
+model_key: translate                     # configs/evren.yaml > models
+glossary: configs/glossary_tr.yaml       # alana özgü terim sözlüğü
+inputs: [vrs_eval_500, capera_eval_200, rsicd_eval_300]
+qlora_train_sample: {dataset: vrsbench, split: train, n: 5000, seed: 42}
+manual_check_n: 100                      # elle kontrol edilecek çeviri sayısı
+temperature: 0.0

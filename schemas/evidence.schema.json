@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "evidence.schema.json",
+  "title": "Kanıt dosyası (evidence.json)",
+  "description": "Algı modüllerinin (betimleme, olay, tespit, takip) tek bir görüntü veya video için ortak çıktısı. Rapor üreteci yalnızca bu dosyadaki bilgiyi kullanır; burada olmayan bilgi raporda 'BELİRSİZ' yazılır.",
+  "type": "object",
+  "required": ["schema_version", "source", "modules"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "0.1"},
+
+    "source": {
+      "description": "Girdi: hangi görüntü / video.",
+      "type": "object",
+      "required": ["id", "dataset", "media_type", "width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "description": "Veri setindeki örnek kimliği (alt küme listelerindeki ile aynı)."},
+        "dataset": {"enum": ["vrsbench", "capera", "visdrone_mot", "rsicd", "other"]},
+        "media_type": {"enum": ["image", "video"]},
+        "path": {"type": "string", "description": "data_root'a göre göreli yol."},
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1},
+        "fps": {"type": "number", "exclusiveMinimum": 0, "description": "Yalnızca video."},
+        "n_frames": {"type": "integer", "minimum": 1, "description": "Yalnızca video."},
+        "duration_s": {"type": "number", "minimum": 0, "description": "Yalnızca video."}
+      },
+      "if": {"properties": {"media_type": {"const": "video"}}},
+      "then": {"required": ["fps", "n_frames", "duration_s"]}
+    },
+
+    "modules": {
+      "description": "Bu dosyayı üreten modüller ve sürümleri (deneyin tekrarlanabilmesi için). S1-S5 sistem sürümleri burada hangi modüllerin bulunduğuyla ayırt edilir.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "model"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"enum": ["captioning", "events", "detection", "tracking"]},
+          "model": {"type": "string", "description": "ör. qwen3-vl-30b-a3b, resnet18-tf, yolo11m-visdrone"},
+          "version": {"type": "string", "description": "Ağırlık dosyası / API model sürümü / git commit."},
+          "config": {"type": "string", "description": "Kullanılan configs/ dosyası."},
+          "run_id": {"type": "string"},
+          "created_at": {"type": "string", "format": "date-time"}
+        }
+      }
+    },
+
+    "caption": {
+      "description": "Betimleme modülünün çıktısı.",
+      "type": "object",
+      "required": ["text_tr"],
+      "additionalProperties": false,
+      "properties": {
+        "text_tr": {"type": "string", "minLength": 1},
+        "text_en": {"type": "string"},
+        "prompt_id": {"type": "string", "description": "Kullanılan istem şablonunun adı (VLM için)."}
+      }
+    },
+
+    "event": {
+      "description": "Olay sınıflandırma çıktısı (CapERA 25 sınıf). Yalnızca video.",
+      "type": "object",
+      "required": ["label", "score"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {"type": "string"},
+        "label_tr": {"type": "string"},
+        "score": {"$ref": "#/$defs/score"},
+        "top_k": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "score"],
+            "additionalProperties": false,
+            "properties": {"label": {"type": "string"}, "score": {"$ref": "#/$defs/score"}}
+          }
+        }
+      }
+    },
+
+    "detections": {
+      "description": "Tespit edilen nesneler. Görüntüde her nesne bir kez; videoda yalnızca örneklenen kareler (her kare için frame alanı).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["det_id", "class", "score", "bbox", "region"],
+        "additionalProperties": false,
+        "properties": {
+          "det_id": {"type": "string"},
+          "class": {"type": "string", "description": "Modelin sınıf adı (İngilizce, ör. car)."},
+          "class_tr": {"type": "string"},
+          "score": {"$ref": "#/$defs/score"},
+          "bbox": {"$ref": "#/$defs/bbox"},
+          "region": {"$ref": "#/$defs/region"},
+          "frame": {"type": "integer", "minimum": 0},
+          "time_s": {"type": "number", "minimum": 0},
+          "track_id": {"type": "string", "description": "Takip varsa bağlı olduğu iz."}
+        }
+      }
+    },
+
+    "tracks": {
+      "description": "Takip modülünün izleri (videoda aynı nesnenin kareler boyunca tek kimliği). Sayım bunlardan yapılır; çift sayımı önler.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["track_id", "class", "first_frame", "last_frame", "start_s", "end_s", "mean_score", "start_region", "end_region"],
+        "additionalProperties": false,
+        "properties": {
+          "track_id": {"type": "string"},
+          "class": {"type": "string"},
+          "class_tr": {"type": "string"},
+          "first_frame": {"type": "integer", "minimum": 0},
+          "last_frame": {"type": "integer", "minimum": 0},
+          "start_s": {"type": "number", "minimum": 0},
+          "end_s": {"type": "number", "minimum": 0},
+          "n_frames": {"type": "integer", "minimum": 1},
+          "mean_score": {"$ref": "#/$defs/score"},
+          "start_region": {"$ref": "#/$defs/region"},
+          "end_region": {"$ref": "#/$defs/region"},
+          "regions_visited": {"type": "array", "items": {"$ref": "#/$defs/region"}}
+        }
+      }
+    },
+
+    "counts": {
+      "description": "Sınıf başına sayım. method, sayının nereden geldiğini söyler: takip (video) > tespit (görüntü) > VLM tahmini.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["class", "count", "method"],
+        "additionalProperties": false,
+        "properties": {
+          "class": {"type": "string"},
+          "class_tr": {"type": "string"},
+          "count": {"type": "integer", "minimum": 0},
+          "method": {"enum": ["tracking", "detection", "vlm"]},
+          "score_threshold": {"$ref": "#/$defs/score"},
+          "by_region": {
+            "type": "object",
+            "propertyNames": {"$ref": "#/$defs/region"},
+            "additionalProperties": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    },
+
+    "warnings": {
+      "description": "Modüllerin kendi belirsizlik notları (ör. 'görüntü bulutlu', 'düşük güvenli tespitler elendi').",
+      "type": "array",
+      "items": {"type": "string"}
+    }
+  },
+
+  "$defs": {
+    "score": {"type": "number", "minimum": 0, "maximum": 1},
+    "bbox": {
+      "description": "Piksel cinsinden [x1, y1, x2, y2] (sol-üst ve sağ-alt köşe).",
+      "type": "array",
+      "items": {"type": "number", "minimum": 0},
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "region": {
+      "description": "Görüntü 3x3 ızgaraya bölünür; kutunun merkezinin düştüğü hücre.",
+      "enum": ["sol-üst", "üst", "sağ-üst", "sol", "merkez", "sağ", "sol-alt", "alt", "sağ-alt"]
+    }
+  }
+}

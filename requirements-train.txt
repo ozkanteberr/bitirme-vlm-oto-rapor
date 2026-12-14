@@ -1,0 +1,7 @@
+-r requirements.txt
+transformers>=4.45
+peft
+bitsandbytes
+accelerate
+sentencepiece
+qwen-vl-utils

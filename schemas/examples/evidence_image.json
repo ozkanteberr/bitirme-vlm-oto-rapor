@@ -1,0 +1,29 @@
+{
+  "schema_version": "0.1",
+  "source": {
+    "id": "P0003_0002",
+    "dataset": "vrsbench",
+    "media_type": "image",
+    "path": "VRSBench/Images_val/P0003_0002.png",
+    "width": 512,
+    "height": 512
+  },
+  "modules": [
+    {"name": "captioning", "model": "qwen3-vl-30b-a3b", "version": "evren-api"},
+    {"name": "detection", "model": "yolo11m-dota", "version": "v1"}
+  ],
+  "caption": {
+    "text_tr": "Bir havalimanında pistin yanında park halinde üç uçak görülüyor.",
+    "text_en": "Three airplanes are parked next to a runway at an airport.",
+    "prompt_id": "caption_tr_v1"
+  },
+  "detections": [
+    {"det_id": "0", "class": "plane", "class_tr": "uçak", "score": 0.94, "bbox": [40, 60, 120, 140], "region": "sol-üst"},
+    {"det_id": "1", "class": "plane", "class_tr": "uçak", "score": 0.90, "bbox": [210, 220, 300, 300], "region": "merkez"},
+    {"det_id": "2", "class": "plane", "class_tr": "uçak", "score": 0.72, "bbox": [400, 380, 480, 460], "region": "sağ-alt"}
+  ],
+  "counts": [
+    {"class": "plane", "class_tr": "uçak", "count": 3, "method": "detection", "score_threshold": 0.5, "by_region": {"sol-üst": 1, "merkez": 1, "sağ-alt": 1}}
+  ],
+  "warnings": ["Örnek dosya: değerler uydurmadır, yalnızca biçimi gösterir."]
+}

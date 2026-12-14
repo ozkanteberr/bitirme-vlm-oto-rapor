@@ -1,0 +1,11 @@
+# Veri yolları. Kodda yol yazılmaz; her betik buradan okur.
+# Colab'da Drive /content/drive/MyDrive altına bağlanır.
+# Drive'daki gerçek klasör adlarına göre aşağıdaki yolları güncelleyin.
+data_root: /content/drive/MyDrive/Bitirme/data
+datasets:
+  vrsbench: ${data_root}/VRSBench
+  capera: ${data_root}/CapERA
+  visdrone_mot: ${data_root}/VisDrone-MOT
+  rsicd: ${data_root}/RSICD
+subsets_dir: data/subsets          # repoda, dondurulmuş ID listeleri
+outputs_root: /content/drive/MyDrive/Bitirme/outputs

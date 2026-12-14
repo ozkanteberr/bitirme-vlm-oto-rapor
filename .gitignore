@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+.venv/
+venv/
+
+# Gizli bilgiler
+.env
+*.key
+secrets*.json
+
+# Veri, ağırlıklar, çıktılar (Drive'da durur)
+data/raw/
+data/processed/
+outputs/
+runs/
+checkpoints/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.safetensors
+*.zip
+*.mp4
+*.avi
+
+# Şekil derleme ara dosyaları
+thesis/figures/out/*.aux
+thesis/figures/out/*.log
+
+# İşletim sistemi / editör
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

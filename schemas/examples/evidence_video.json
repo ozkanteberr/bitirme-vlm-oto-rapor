@@ -1,0 +1,43 @@
+{
+  "schema_version": "0.1",
+  "source": {
+    "id": "uav0000086_00000_v",
+    "dataset": "visdrone_mot",
+    "media_type": "video",
+    "path": "VisDrone-MOT/val/sequences/uav0000086_00000_v",
+    "width": 1344,
+    "height": 756,
+    "fps": 30,
+    "n_frames": 464,
+    "duration_s": 15.5
+  },
+  "modules": [
+    {"name": "captioning", "model": "qwen3-vl-30b-a3b", "version": "evren-api", "config": "configs/evren.yaml"},
+    {"name": "events", "model": "qwen3-vl-30b-a3b", "version": "evren-api"},
+    {"name": "detection", "model": "yolo11m-visdrone", "version": "v1"},
+    {"name": "tracking", "model": "bytetrack", "version": "v1"}
+  ],
+  "caption": {
+    "text_tr": "Kalabalık bir caddede araçlar iki yönde ilerliyor, kaldırımlarda yayalar yürüyor.",
+    "prompt_id": "caption_tr_v1"
+  },
+  "event": {
+    "label": "traffic",
+    "label_tr": "trafik",
+    "score": 0.82,
+    "top_k": [{"label": "traffic", "score": 0.82}, {"label": "parade", "score": 0.07}]
+  },
+  "detections": [
+    {"det_id": "f0-0", "class": "car", "class_tr": "otomobil", "score": 0.91, "bbox": [612, 340, 690, 392], "region": "merkez", "frame": 0, "time_s": 0.0, "track_id": "t1"},
+    {"det_id": "f0-1", "class": "pedestrian", "class_tr": "yaya", "score": 0.66, "bbox": [102, 620, 120, 668], "region": "sol-alt", "frame": 0, "time_s": 0.0, "track_id": "t2"}
+  ],
+  "tracks": [
+    {"track_id": "t1", "class": "car", "class_tr": "otomobil", "first_frame": 0, "last_frame": 210, "start_s": 0.0, "end_s": 7.0, "n_frames": 211, "mean_score": 0.88, "start_region": "merkez", "end_region": "sağ", "regions_visited": ["merkez", "sağ"]},
+    {"track_id": "t2", "class": "pedestrian", "class_tr": "yaya", "first_frame": 0, "last_frame": 463, "start_s": 0.0, "end_s": 15.4, "n_frames": 464, "mean_score": 0.61, "start_region": "sol-alt", "end_region": "sol-alt"}
+  ],
+  "counts": [
+    {"class": "car", "class_tr": "otomobil", "count": 1, "method": "tracking", "score_threshold": 0.5, "by_region": {"merkez": 1}},
+    {"class": "pedestrian", "class_tr": "yaya", "count": 1, "method": "tracking", "score_threshold": 0.5, "by_region": {"sol-alt": 1}}
+  ],
+  "warnings": ["Örnek dosya: değerler uydurmadır, yalnızca biçimi gösterir."]
+}

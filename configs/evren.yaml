@@ -1,0 +1,11 @@
+# EVREN LLM/VLM API ayarları. Anahtar burada DEĞİL: EVREN_API_KEY ortam değişkeni / Colab Secrets.
+base_url_env: EVREN_BASE_URL
+api_key_env: EVREN_API_KEY
+models:
+  vlm: qwen3-vl-30b-a3b        # görüntü + video betimleme, eğitimsiz
+  translate: gemma-4-31b       # EN → TR çeviri
+max_concurrency: 8             # hesap başına üst sınır
+retry:
+  max_attempts: 6
+  respect_retry_after: true    # 429 yanıtında Retry-After kadar bekle
+cost_note: "Hafta içi 09:00-18:00 fiyat x2; toplu işler akşam/hafta sonu."
