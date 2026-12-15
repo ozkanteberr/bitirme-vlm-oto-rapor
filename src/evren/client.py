@@ -9,7 +9,7 @@ Kullanım:
     client = EvrenClient.from_config()
     text = await client.chat("gemma-4-31b", [{"role": "user", "content": "..."}])
 
-Çağatay: VLM (görüntü/video) çağrıları için bu sınıfa image/video mesajı kuran yardımcılar eklenebilir.
+Görsel yardımcıları yalnızca yerel dosyaları base64 olarak gönderir; veriyi başka bir yere yüklemez.
 """
 from __future__ import annotations
 
@@ -52,17 +52,62 @@ class EvrenClient:
     async def chat(self, model: str, messages: list[dict], return_finish: bool = False, **kw):
         """Yanıt metnini döndürür; return_finish=True ise (metin, finish_reason).
         finish_reason == "length" yanıtın max_tokens'ta kesildiğini gösterir."""
+        r = await self._request(self._client.chat.completions.create, model=model, messages=messages, **kw)
+        self.usage["requests"] += 1
+        if getattr(r, "usage", None):
+            self.usage["prompt_tokens"] += r.usage.prompt_tokens or 0
+            self.usage["completion_tokens"] += r.usage.completion_tokens or 0
+        text = (r.choices[0].message.content or "").strip()
+        return (text, getattr(r.choices[0], "finish_reason", None)) if return_finish else text
+
+    async def model_info(self, model: str) -> dict:
+        """GET /v1/models/{model}: sağlayıcının ek sınır/yetenek alanlarını da korur.
+
+        Sabit bir video süresi varsayılmaz; dönen model kartı değerlendirilmelidir.
+        """
+        result = await self._request(self._client.models.retrieve, model)
+        return result.model_dump(mode="json")
+
+    async def chat_image(self, model: str, image: str | Path, prompt: str,
+                         *, max_bytes: int | None = None, **kw):
+        from src.evren.media import image_part
+        content = [{"type": "text", "text": prompt}, image_part(image, max_bytes=max_bytes)]
+        return await self.chat(model, [{"role": "user", "content": content}], **kw)
+
+    async def chat_video(self, model: str, video: str | Path, prompt: str,
+                         *, max_bytes: int | None = None, max_duration_s: float | None = None,
+                         max_pixels: int | None = None, **kw):
+        """Tek ham video: video_url + base64 (vLLM uyumlu uzantı).
+
+        EVREN qwen3-vl-30b ile 2026-12-15'te MP4/base64 canlı denemesi doğrulandı.
+        Güncel sınırlar model_info ile sorgulanıp aşağıdaki yerel sınırlara aktarılır.
+        Hata olursa sessizce kare moduna geçmez; deneyin yöntemi korunur.
+        """
+        from src.evren.media import video_part
+        content = [{"type": "text", "text": prompt},
+                   video_part(video, max_bytes=max_bytes, max_duration_s=max_duration_s,
+                              max_pixels=max_pixels)]
+        return await self.chat(model, [{"role": "user", "content": content}], **kw)
+
+    async def chat_video_frames(self, model: str, video: str | Path, prompt: str,
+                                *, max_frames: int, max_edge: int, jpeg_quality: int, **kw):
+        """Video boyunca örneklenen kareleri, özgün kare/zaman bilgileriyle gönderir."""
+        from src.evren.media import sample_video
+        content, metadata = sample_video(video, max_frames=max_frames, max_edge=max_edge,
+                                         jpeg_quality=jpeg_quality)
+        text = await self.chat(model, [{"role": "user", "content": [
+            {"type": "text", "text": prompt}, *content]}], **kw)
+        return text, metadata
+
+    async def aclose(self):
+        await self._client.close()
+
+    async def _request(self, operation, *args, **kw):
         from openai import APIConnectionError, APIStatusError, APITimeoutError, RateLimitError
         async with self._sem:
             for attempt in range(1, self.max_attempts + 1):
                 try:
-                    r = await self._client.chat.completions.create(model=model, messages=messages, **kw)
-                    self.usage["requests"] += 1
-                    if getattr(r, "usage", None):
-                        self.usage["prompt_tokens"] += r.usage.prompt_tokens or 0
-                        self.usage["completion_tokens"] += r.usage.completion_tokens or 0
-                    text = (r.choices[0].message.content or "").strip()
-                    return (text, getattr(r.choices[0], "finish_reason", None)) if return_finish else text
+                    return await operation(*args, **kw)
                 except RateLimitError as e:
                     if attempt == self.max_attempts:
                         raise
