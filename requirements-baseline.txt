@@ -1,0 +1,4 @@
+# torch/torchvision Colab'da hazırdır; yerelde uyumlu çift birlikte kurulur.
+-r requirements.txt
+torch>=2.2
+torchvision>=0.17

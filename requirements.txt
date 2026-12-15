@@ -19,6 +19,8 @@ sacrebleu        # BLEU, chrF
 rouge-score      # ROUGE-L
 pycocoevalcap    # CIDEr
 bert-score       # BERTScore
+pycocotools      # COCO bbox mAP
+motmetrics       # IDF1, MOTA (değerlendirmeye hazır MOT kayıtları)
 
 # Test
 pytest

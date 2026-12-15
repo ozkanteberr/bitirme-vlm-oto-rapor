@@ -1,0 +1,5 @@
+# Genel COCO/MOT sözleşmeleri; ham VisDrone ignore-region/protokol dönüşümü Eyüp'ün modülünde.
+tracking:
+  min_iou: 0.5
+counting:
+  classes: [pedestrian, people, bicycle, car, van, truck, tricycle, awning-tricycle, bus, motor]

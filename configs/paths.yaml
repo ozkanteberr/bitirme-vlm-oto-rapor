@@ -17,6 +17,10 @@ datasets:
     videos_zip: ${data_root}/CapERA/ERA_Dataset.zip            # 2.864 video + tek kareler, 6,3 GB
     captions_train: ${data_root}/CapERA/CapERA_DATASET_train.json   # 1.473 video, 7.365 betimleme
     captions_test: ${data_root}/CapERA/CapERA_DATASET_test.json     # 1.391 video, 6.955 betimleme
+    # Dosya adları iki bölümde tekrar eder; üst dizin bileşeniyle birlikte eşleştirilir.
+    media_splits:
+      train: [Tra]    # özgün ERA_Dataset.zip: Videos/Tra/<olay>/...
+      test: [Test]    # özgün ERA_Dataset.zip: Videos/Test/<olay>/...
   visdrone_mot:
     root: ${data_root}/VisDrone-MOT
     train_zip: ${data_root}/VisDrone-MOT/VisDrone2019-MOT-train.zip        # 56 dizi, 7,5 GB

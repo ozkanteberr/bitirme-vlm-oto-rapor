@@ -1,0 +1,25 @@
+# Aynı ayarlarla, aynı dondurulmuş kimliklerde sistemler arası karşılaştırma.
+metrics: [bleu, rouge_l, cider, chrf, bertscore]
+bleu:
+  tokenize: 13a
+  lowercase: false
+  smooth_method: exp
+chrf:
+  char_order: 6
+  word_order: 0
+  beta: 2
+rouge_l:
+  tokenizer: unicode_tr
+  reference_reduction: max_f1
+cider:
+  n: 4
+  sigma: 6.0
+  tokenizer: unicode_tr_words_punctuation
+bertscore:
+  model_type: dbmdz/bert-base-turkish-cased
+  num_layers: 9
+  lang: tr
+  batch_size: 16
+  device: null
+  idf: false
+  rescale_with_baseline: false
