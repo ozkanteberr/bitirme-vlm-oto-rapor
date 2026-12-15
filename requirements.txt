@@ -11,8 +11,10 @@ opencv-python-headless
 # EVREN API (OpenAI uyumlu)
 openai>=1.0
 
-# Tespit / takip
+# Tespit / takip / olay sınıflandırma
 ultralytics
+motmetrics       # MOTA, IDF1
+scikit-learn     # olay sınıflandırıcı (CLIP özellikleri üzerinde lojistik regresyon)
 
 # Metrikler
 sacrebleu        # BLEU, chrF

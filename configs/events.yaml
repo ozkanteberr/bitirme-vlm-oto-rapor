@@ -1,0 +1,54 @@
+# Olay sınıflandırma (CapERA, 25 sınıf). Sorumlu: Eyüp
+# Yöntem: videodan eşit aralıklı K kare -> donmuş CLIP görüntü kodlayıcı -> kare özelliklerinin ortalaması
+#         -> lojistik regresyon. Karşılaştırma: aynı CLIP ile sıfır-atış (eğitimsiz) sınıflandırma.
+# Komutlar:
+#   python -m src.events.features --config configs/events.yaml --split train
+#   python -m src.events.features --config configs/events.yaml --split test
+#   python -m src.events.train    --config configs/events.yaml
+#   python -m src.events.predict  --config configs/events.yaml --video <video.mp4>
+
+paths: configs/paths.yaml
+
+extract_dir: /content/data/capera          # ERA_Dataset.zip buraya açılır
+out_dir: /content/drive/MyDrive/Bitirme_Projesi/outputs/events
+
+clip_model: openai/clip-vit-base-patch16   # büyük model denemesi: openai/clip-vit-large-patch14
+n_frames: 8
+batch_size: 64
+
+classifier:
+  C: 1.0          # lojistik regresyon düzenlileştirme; train içinde 5 katlı CV ile [0.1, 1, 10] denenir
+  cv_grid: [0.1, 0.3, 1.0, 3.0, 10.0]
+  max_iter: 3000
+
+eval_subset: data/subsets/capera_eval_200.txt
+top_k: 3
+
+zero_shot_prompt: "an aerial drone video frame of {}"
+
+classes:
+  Baseball:          {en: baseball game,          tr: beyzbol maçı}
+  Basketball:        {en: basketball game,        tr: basketbol maçı}
+  Boating:           {en: boating,                tr: tekne gezisi}
+  CarRacing:         {en: car racing,             tr: araba yarışı}
+  Concert:           {en: concert,                tr: konser}
+  Conflict:          {en: armed conflict,         tr: çatışma}
+  Constructing:      {en: construction work,      tr: inşaat}
+  Cycling:           {en: cycling,                tr: bisiklet sürme}
+  Fire:              {en: fire,                   tr: yangın}
+  Flood:             {en: flood,                  tr: sel}
+  Harvesting:        {en: harvesting,             tr: hasat}
+  Landslide:         {en: landslide,              tr: heyelan}
+  Mudslide:          {en: mudslide,               tr: çamur akıntısı}
+  NonEvent:          {en: normal scene with no event, tr: olay yok}
+  ParadeProtest:     {en: parade or protest,      tr: geçit töreni / protesto}
+  Party:             {en: party,                  tr: parti / kutlama}
+  Ploughing:         {en: ploughing a field,      tr: tarla sürme}
+  PoliceChase:       {en: police chase,           tr: polis kovalamacası}
+  PostEarthquake:    {en: earthquake damage,      tr: deprem sonrası hasar}
+  ReligiousActivity: {en: religious gathering,    tr: dini etkinlik}
+  Running:           {en: running race,           tr: koşu}
+  Soccer:            {en: soccer game,            tr: futbol maçı}
+  Swimming:          {en: swimming,               tr: yüzme}
+  TrafficCollision:  {en: traffic collision,      tr: trafik kazası}
+  TrafficCongestion: {en: traffic congestion,     tr: trafik sıkışıklığı}
