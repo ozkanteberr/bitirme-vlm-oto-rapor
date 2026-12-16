@@ -116,6 +116,7 @@ def main(argv=None) -> int:
     ap.add_argument("--sequences", nargs="*", help="yalnızca bu diziler (hızlı deneme)")
     ap.add_argument("--ilk", type=int, help="yalnızca ilk N dizi (hızlı deneme)")
     ap.add_argument("--weights")
+    ap.add_argument("--tag", help="çıktı klasörü adına eklenir (ör. aynı gün iki farklı ağırlık)")
     args = ap.parse_args(argv)
 
     import motmetrics as mm
@@ -146,6 +147,8 @@ def main(argv=None) -> int:
     seqs = (args.sequences or default_seqs)[: args.ilk]
 
     out = Path(ev_cfg["out_dir"]) / f"{dt.date.today():%Y-%m-%d}_{Path(cfg['tracker']).stem}"
+    if args.tag:
+        out = out.with_name(f"{out.name}_{args.tag}")
     (out / "evidence").mkdir(parents=True, exist_ok=True)
     (out / "mot").mkdir(parents=True, exist_ok=True)
     shutil.copy2(args.config, out / Path(args.config).name)
