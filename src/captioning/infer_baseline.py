@@ -8,7 +8,8 @@ from pathlib import Path
 
 import torch
 
-from src.captioning.baseline import CaptionModel, Vocabulary, load_frames
+from src.captioning.baseline import CaptionModel, load_frames
+from src.captioning.tokenizer import from_checkpoint
 from src.captioning.batch import atomic_json, error_label, fingerprint, record_path
 from src.captioning.dataset import digest, read_manifest
 from src.captioning.infer import make_evidence
@@ -26,7 +27,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     rows = read_manifest(a.manifest)
     checkpoint = torch.load(a.checkpoint, map_location="cpu", weights_only=True)
-    cfg, vocabulary = checkpoint["config"], Vocabulary(checkpoint["vocabulary"])
+    cfg, vocabulary = checkpoint["config"], from_checkpoint(checkpoint)
     checkpoint_sha = digest(a.checkpoint)
     identity = fingerprint(rows, cfg, {"checkpoint_sha256": checkpoint_sha})
     if a.out.exists():
@@ -40,7 +41,7 @@ def main(argv=None):
                                                "checkpoint_sha256": checkpoint_sha, "manifest": rows})
     (a.out / "records").mkdir(exist_ok=True)
     device = select_device(a.device)
-    model = CaptionModel(len(vocabulary.words), cfg, load_pretrained=False).to(device)
+    model = CaptionModel(vocabulary.vocab_size, cfg, load_pretrained=False).to(device)
     model.load_state_dict(checkpoint["model"])
     run_id = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d_%H%M%S_%f_baseline")
     successes, failures = [], []

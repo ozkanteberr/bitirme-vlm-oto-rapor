@@ -27,6 +27,7 @@ def main(argv=None):
     ap.add_argument("--ids", type=Path, help="Yalnızca bu listedeki eğitim örnekleri (ör. data/subsets/vrs_train_5000.txt)")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--require-complete", action="store_true", help="Yeni istek varsa kod 2 ile dur; API çağırma")
     ap.add_argument("--yes-peak", action="store_true")
     a = ap.parse_args(argv)
     if a.limit is not None and a.limit < 1:
@@ -41,6 +42,9 @@ def main(argv=None):
         todo = todo[:a.limit]
     print(json.dumps({"dataset": a.dataset, "source_split": "train", "unique_references": len(texts),
                       "planned_new_requests": len(todo), "dry_run": a.dry_run}))
+    if a.require_complete and todo:
+        print("DURDU: planned_new_requests sıfır değil; API çağrısı yapılmadı.")
+        return 2
     if a.dry_run or not todo:
         return 0
     if is_peak() and len(todo) > 50 and not a.yes_peak:

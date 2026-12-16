@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import random
 from pathlib import Path
@@ -9,10 +10,11 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-from src.captioning.baseline import CaptionModel, Vocabulary, collate, load_frames, tokens
+from src.captioning.baseline import CaptionModel, collate, load_frames
 from src.captioning.batch import atomic_json
 from src.captioning.dataset import ROOT, digest, read_manifest
 from src.common.config import load_config
+from src.captioning.tokenizer import SentencePieceTokenizer, corpus_hash, from_checkpoint, length_report
 
 
 def check_splits(train, val):
@@ -82,6 +84,46 @@ def epoch_loss(model, loader, device, optimizer=None, grad_clip=1.0):
     return total_loss / total_tokens
 
 
+def stage_config(cfg, stage):
+    cfg = copy.deepcopy(cfg)
+    if stage == "frozen":
+        cfg["model"].update(freeze_encoder=True, encoder_trainable_blocks=[])
+    else:
+        fine = cfg["fine_tune"]
+        if fine["trainable_blocks"] != ["layer4"]:
+            raise ValueError("İkinci aşama yalnızca ResNet layer4 bloğunu açmalı")
+        if not 0 < fine["encoder_learning_rate"] < fine["decoder_learning_rate"] < cfg["train"]["learning_rate"]:
+            raise ValueError("İnce ayar LR: 0 < encoder < decoder < ilk aşama LR olmalı")
+        cfg["model"].update(freeze_encoder=False, encoder_trainable_blocks=fine["trainable_blocks"])
+        cfg["train"].update(epochs=fine["epochs"], learning_rate=fine["decoder_learning_rate"], patience=fine["patience"])
+    return cfg
+
+
+def make_optimizer(model, cfg):
+    encoder_ids = {id(p) for p in model.encoder.parameters()}
+    decoder = [p for p in model.parameters() if p.requires_grad and id(p) not in encoder_ids]
+    encoder = [p for p in model.encoder.parameters() if p.requires_grad]
+    groups = [{"name": "decoder", "params": decoder, "lr": cfg["train"]["learning_rate"]}]
+    if encoder:
+        groups.append({"name": "encoder_layer4", "params": encoder, "lr": cfg["fine_tune"]["encoder_learning_rate"]})
+    return torch.optim.AdamW(groups, weight_decay=cfg["train"]["weight_decay"])
+
+
+def validate_warm_start(source, identity):
+    if source.get("stage") != "frozen" or "tokenizer" not in source:
+        raise ValueError("İnce ayar önce SentencePiece ile eğitilmiş donmuş aşamanın best.pt dosyasından başlamalı")
+    previous = source["identity"]
+    for key in ("train_sha256", "val_sha256", "media_sha256"):
+        if previous[key] != identity[key]:
+            raise ValueError("İnce ayar ve ilk aşama aynı eğitim/doğrulama verisini kullanmalı")
+    old, new = copy.deepcopy(source["config"]), copy.deepcopy(identity["config"])
+    for value in (old, new):
+        for key in ("freeze_encoder", "encoder_trainable_blocks"):
+            value["model"].pop(key, None)
+    if any(old[key] != new[key] for key in ("model", "data", "tokenizer", "seed", "validation_fraction")):
+        raise ValueError("İnce ayarda mimari, tokenizer, veri ayarı veya bölünme değiştirilemez")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--train-manifest", required=True, type=Path)
@@ -89,38 +131,85 @@ def main(argv=None):
     ap.add_argument("--config", default=str(ROOT / "configs/baseline.yaml"))
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--resume", action="store_true", help="Aynı ayar/veriyle last.pt'den devam")
+    ap.add_argument("--stage", choices=("frozen", "finetune"), default="frozen")
+    ap.add_argument("--init-checkpoint", type=Path, help="İkinci aşama: tamamlanmış donmuş eğitimin best.pt dosyası")
+    ap.add_argument("--tokenizer-dir", type=Path, help="prepare_baseline tarafından TRAIN'den eğitilmiş tokenizer dizini")
     a = ap.parse_args(argv)
-    cfg = load_config(a.config)
+    cfg = stage_config(load_config(a.config), a.stage)
     train, val = read_manifest(a.train_manifest), read_manifest(a.val_manifest)
     check_splits(train, val)
-    identity = {"config": cfg, "train_sha256": digest(a.train_manifest), "val_sha256": digest(a.val_manifest),
-                "media_sha256": [{"dataset": row["dataset"], "id": row["id"], "sha256": digest(row["path"])}
-                                 for row in train + val]}
     checkpoint = None
     if a.out.exists():
         if not a.resume:
             raise FileExistsError("Eğitim dizini var; yeni --out seçin veya --resume kullanın")
         checkpoint = torch.load(a.out / "last.pt", map_location="cpu", weights_only=True)
+    source = None
+    source_sha = None
+    if a.init_checkpoint:
+        if a.stage != "finetune" or a.init_checkpoint.resolve().parent == a.out.resolve():
+            raise ValueError("İlk aşamanın çıktısı ayrı tutulmalı; --init-checkpoint yalnızca ince ayar içindir")
+        source_sha = digest(a.init_checkpoint)
+        completion = json.loads((a.init_checkpoint.parent / "training_summary.json").read_text(encoding="utf-8"))
+        if not completion["complete"] or completion["best_checkpoint_sha256"] != source_sha:
+            raise ValueError("Donmuş eğitim tamamlanmamış veya seçilen dosya best.pt değil")
+        source = torch.load(a.init_checkpoint, map_location="cpu", weights_only=True)
+    elif a.stage == "finetune":
+        if not checkpoint:
+            raise ValueError("İnce ayar için --init-checkpoint gerekli")
+        source_sha = checkpoint["identity"]["source_checkpoint_sha256"]
+    identity = {"config": cfg, "stage": a.stage, "source_checkpoint_sha256": source_sha,
+                "train_sha256": digest(a.train_manifest), "val_sha256": digest(a.val_manifest),
+                "media_sha256": [{"dataset": row["dataset"], "id": row["id"], "sha256": digest(row["path"])}
+                                 for row in train + val]}
+    if checkpoint:
         if checkpoint["identity"] != identity:
             raise ValueError("Eğitim ayarları veya manifestler değişmiş")
+    if source:
+        validate_warm_start(source, identity)
     device = select_device(cfg["train"]["device"])
     random.seed(cfg["seed"])
     torch.manual_seed(cfg["seed"])
-    vocabulary = Vocabulary(checkpoint["vocabulary"]) if checkpoint else Vocabulary.build(
-        (text for row in train for text in row["refs_tr"]), cfg["data"]["min_frequency"], cfg["data"]["max_vocab"])
-    model = CaptionModel(len(vocabulary.words), cfg, load_pretrained=checkpoint is None).to(device)
-    optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),
-                                 lr=cfg["train"]["learning_rate"], weight_decay=cfg["train"]["weight_decay"])
+    if checkpoint or source:
+        tokenizer = from_checkpoint(checkpoint or source)
+        if not isinstance(tokenizer, SentencePieceTokenizer):
+            raise ValueError("Yeni eğitim SentencePiece checkpoint'i gerektirir; eski kelime modeliyle devam edilemez")
+    elif a.tokenizer_dir:
+        metadata = json.loads((a.tokenizer_dir / "tokenizer.json").read_text(encoding="utf-8"))
+        tokenizer = SentencePieceTokenizer((a.tokenizer_dir / "tokenizer.model").read_bytes(), metadata["provenance"])
+        if tokenizer.sha256 != metadata["sha256"]:
+            raise ValueError("Tokenizer özeti uyuşmuyor")
+    else:
+        tokenizer = SentencePieceTokenizer.train((text for row in train for text in row["refs_tr"]), cfg["tokenizer"],
+                       {"train_corpus_sha256": corpus_hash(train), "validation_corpus_sha256": corpus_hash(val),
+                        "settings": cfg["tokenizer"]})
+    if (tokenizer.provenance.get("train_corpus_sha256") != corpus_hash(train)
+            or tokenizer.provenance.get("validation_corpus_sha256") != corpus_hash(val)
+            or tokenizer.provenance.get("settings") != cfg["tokenizer"]):
+        raise ValueError("Tokenizer bu TRAIN/doğrulama bölünmesine ait değil")
+    limit = cfg["model"]["max_tokens"]
+    lengths = {name: length_report(tokenizer, rows, candidates=(96, 128, 192, 256, 320, 384, 512, limit),
+                                  max_fraction=cfg["tokenizer"]["max_truncation_fraction"])
+               for name, rows in (("train", train), ("validation", val))}
+    if lengths["train"]["limits"][str(limit)]["fraction"] > cfg["tokenizer"]["max_truncation_fraction"]:
+        raise ValueError(f"max_tokens={limit} çok kısa; TRAIN önerisi: {lengths['train']['recommended_max_tokens']}")
+    model = CaptionModel(tokenizer.vocab_size, cfg, load_pretrained=not (checkpoint or source)).to(device)
+    if source:
+        model.load_state_dict(source["model"])
+    optimizer = make_optimizer(model, cfg)
     start, best, stale, history = 0, float("inf"), 0, []
     if checkpoint:
         model.load_state_dict(checkpoint["model"])
         optimizer.load_state_dict(checkpoint["optimizer"])
         start, best, stale, history = (checkpoint[k] for k in ("epoch", "best", "stale", "history"))
     a.out.mkdir(parents=True, exist_ok=True)
-    atomic_json(a.out / "experiment.json", {**identity, "device": str(device), "vocabulary_size": len(vocabulary.words),
+    atomic_json(a.out / "experiment.json", {**identity, "device": str(device), "vocabulary_size": tokenizer.vocab_size,
+                                           "tokenizer_sha256": tokenizer.sha256,
                                            "torch_version": str(torch.__version__),
-                                           "truncated_train_captions": sum(len(tokens(text)) > cfg["model"]["max_tokens"] - 2
-                                                                           for row in train for text in row["refs_tr"])})
+                                           "parameter_groups": [{"name": g["name"], "lr": g["lr"],
+                                                                 "n_parameters": sum(p.numel() for p in g["params"])}
+                                                                for g in optimizer.param_groups]})
+    atomic_json(a.out / "token_lengths.json", lengths)
+    (a.out / "tokenizer.model").write_bytes(tokenizer.model_proto)
     for epoch in range(start, cfg["train"]["epochs"]):
         if stale >= cfg["train"]["patience"]:
             break
@@ -128,7 +217,7 @@ def main(argv=None):
         random.seed(cfg["seed"] + epoch)
         generator = torch.Generator().manual_seed(cfg["seed"] + epoch)
         def loader(rows, shuffle):
-            return DataLoader(CaptionDataset(rows, vocabulary, cfg), batch_size=cfg["train"]["batch_size"],
+            return DataLoader(CaptionDataset(rows, tokenizer, cfg), batch_size=cfg["train"]["batch_size"],
                               shuffle=shuffle, collate_fn=collate, generator=generator,
                               num_workers=cfg["train"]["workers"])
         training_loss = epoch_loss(model, loader(train, True), device, optimizer, cfg["train"]["grad_clip"])
@@ -137,7 +226,7 @@ def main(argv=None):
         best, stale = (validation_loss, 0) if improved else (best, stale + 1)
         history.append({"epoch": epoch + 1, "train_loss": training_loss, "validation_loss": validation_loss})
         print(json.dumps(history[-1]), flush=True)
-        state = {"identity": identity, "config": cfg, "vocabulary": vocabulary.words,
+        state = {"identity": identity, "config": cfg, "stage": a.stage, "tokenizer": tokenizer.state(),
                  "model": model.state_dict(), "optimizer": optimizer.state_dict(),
                  "epoch": epoch + 1, "best": best, "stale": stale, "history": history}
         temp = a.out / "last.pt.partial"
@@ -148,6 +237,12 @@ def main(argv=None):
             torch.save(state, temp)
             temp.replace(a.out / "best.pt")
         atomic_json(a.out / "history.json", history)
+    best_state = torch.load(a.out / "best.pt", map_location="cpu", weights_only=True)
+    atomic_json(a.out / "training_summary.json", {"complete": True, "stage": a.stage,
+                "completed_epochs": len(history), "best_epoch": best_state["epoch"],
+                "best_validation_loss": best, "tokenizer_sha256": tokenizer.sha256,
+                "source_checkpoint_sha256": source_sha, "best_checkpoint_sha256": digest(a.out / "best.pt"),
+                "train_sha256": identity["train_sha256"], "val_sha256": identity["val_sha256"]})
     return 0
 
 

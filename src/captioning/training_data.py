@@ -65,6 +65,7 @@ def main(argv=None):
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--ids", type=Path, help="Yalnızca bu listedeki eğitim örnekleri (ör. data/subsets/vrs_train_5000.txt)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--resume", action="store_true", help="Var olan manifesti doğrula; kayıp yerel medyayı yeniden hazırla")
     a = ap.parse_args(argv)
     cfg, paths = load_config(a.config), load_config(a.paths)
     refs = training_references(a.dataset, paths, read_ids(a.ids) if a.ids else None)
@@ -76,7 +77,7 @@ def main(argv=None):
                      ensure_ascii=False))
     if a.dry_run:
         return 0
-    if a.out.exists():
+    if a.out.exists() and not a.resume:
         raise FileExistsError(a.out)
     if missing:
         raise ValueError("Eğitim referanslarının Türkçe çevirisi eksik. Eval çevirileri eğitim için kullanılamaz.")
@@ -92,17 +93,31 @@ def main(argv=None):
              "path": str(media[sid]), "source_split": "train",
              "refs_tr": [translations[text_key(text)]["tr"] for text in texts]} for sid, texts in sorted(refs.items())]
     train, val = split_records(rows, cfg["validation_fraction"], cfg["seed"])
-    a.out.mkdir(parents=True)
-    for name, records in (("train", train), ("validation", val)):
-        with (a.out / f"{name}.jsonl").open("x", encoding="utf-8") as stream:
-            for row in records:
-                stream.write(json.dumps(row, ensure_ascii=False) + "\n")
     ds = paths["datasets"][a.dataset]
     provenance = {"dataset": a.dataset, "source_split": "train", "seed": cfg["seed"],
                   "validation_fraction": cfg["validation_fraction"], "train": len(train), "validation": len(val),
                   "ids_file": str(a.ids) if a.ids else None, "ids_sha256": digest(a.ids) if a.ids else None,
                   "source_sha256": digest(ds["captions_train"]), "translations_sha256": digest(a.translations),
                   "media": media_provenance}
+    if a.out.exists():
+        for name, records in (("train", train), ("validation", val)):
+            if list(read_jsonl(a.out / f"{name}.jsonl")) != records:
+                raise ValueError("Eğitim manifesti değişmiş; mevcut deneyin üzerine yazılmadı")
+        previous = json.loads((a.out / "provenance.json").read_text(encoding="utf-8"))
+        # Colab yerel kopyası ve Drive'daki ZIP aynı SHA'ya sahipse konumu değişebilir.
+        # Manifest yolları, arşiv içeriği ve diğer tüm kaynak özetleri yine eşleşmelidir.
+        for value in (previous, provenance):
+            if "archive_sha256" in value["media"]:
+                value["media"].pop("archive", None)
+        if previous != provenance:
+            raise ValueError("Eğitim verisi veya çeviri kaynağı değişmiş")
+        print("Eğitim/doğrulama manifestleri doğrulandı; yerel medya hazır.")
+        return 0
+    a.out.mkdir(parents=True)
+    for name, records in (("train", train), ("validation", val)):
+        with (a.out / f"{name}.jsonl").open("x", encoding="utf-8") as stream:
+            for row in records:
+                stream.write(json.dumps(row, ensure_ascii=False) + "\n")
     (a.out / "provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")
     return 0
 

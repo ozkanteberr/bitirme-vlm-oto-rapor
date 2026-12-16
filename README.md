@@ -169,50 +169,98 @@ referans kümesinden hesaplanır; tek örnekli sonuç anlamlı değildir.
 BERTScore Türkçe BERT modelini ilk kullanımda indirir; model, katman ve metrik imzası kaydedilir.
 Çevirilerin `manual_check.csv` ile insan kontrolü metriklerden ayrı tamamlanmalıdır.
 
-## ResNet18 + Transformer karşılaştırması
+## SentencePiece + ResNet18/Transformer: donmuş ve ince ayarlı karşılaştırma
 
-`configs/baseline.yaml`: ImageNet ResNet18 özellikleri, uzamsal/zamansal konumlar ve
-nedensel Transformer çözücü. Görüntü tek kare, video eşit aralıklı en fazla 8 kare kullanır.
-Bu, CapERA makalesinin modelini yeniden üretme iddiası taşımaz; projenin karşılaştırma sistemidir.
-Sözlük yalnızca eğitimden kurulur. Doğrulama kaynak TRAIN'in içinden örnek kimliği bazında ayrılır;
-VRSBench değerlendirmesi ve RSICD eğitime alınmaz. CapERA eğitim kimlikleri `train/<video_id>`
-olarak adlandırılır; test bölümündeki aynı dosya adı farklı videodur.
+`notebooks/02_baseline_egitim.ipynb` aynı veri ve tokenizer ile iki aşamayı çalıştırır.
+`requirements-baseline.txt` SentencePiece'i de kurar. Varsayılan VRSBench örneklemi
+`data/subsets/vrs_train_5000.txt`; çeviriler Drive'da
+`Bitirme_Projesi/outputs/train_translations/vrsbench.jsonl` içindedir.
+
+İlk kontrol **planned_new_requests: 0** olmalıdır. Sıfır değilse süreç kod 2 ile
+hiçbir eğitim veya yeni çeviri isteği başlatmadan durur. `run_baseline` bu kontrolü
+her çalıştırmada tekrar yapar; çeviri dosyasına yazmaz.
 
 ```bash
-# vrs_train_5000 çevirileri hazır: Özkan'ın translations.jsonl dosyasını aşağıdaki yola kopyalayın;
-# --dry-run o zaman planned_new_requests: 0 göstermeli. --ids verilmezse 20 bin betimlemenin tamamı çevrilir.
-# Önce yalnızca iş miktarı: anahtarsız, ücretli çağrı yapmaz.
-python -m src.captioning.translate_training --dataset vrsbench --ids data/subsets/vrs_train_5000.txt --out outputs/train_translations/vrsbench.jsonl --dry-run
+python -m src.captioning.translate_training --dataset vrsbench --ids data/subsets/vrs_train_5000.txt --out /content/drive/MyDrive/Bitirme_Projesi/outputs/train_translations/vrsbench.jsonl --dry-run --require-complete
 
-# Eğitim referansları eval çevirilerinden ayrıdır. Küçük pilot: --limit 20.
-# Büyük çeviri işi hafta içi 09–18 fiyat uyarısıyla durur; açık tercih için --yes-peak.
-python -m src.captioning.translate_training --dataset vrsbench --ids data/subsets/vrs_train_5000.txt --out outputs/train_translations/vrsbench.jsonl
-python -m src.captioning.training_data --dataset vrsbench --ids data/subsets/vrs_train_5000.txt --translations outputs/train_translations/vrsbench.jsonl --out outputs/train_data/vrsbench
-
-python -m src.captioning.train --train-manifest outputs/train_data/vrsbench/train.jsonl --val-manifest outputs/train_data/vrsbench/validation.jsonl --out outputs/baseline_vrs
-# Kesinti sonrası aynı config ve verilerle devam:
-python -m src.captioning.train --train-manifest outputs/train_data/vrsbench/train.jsonl --val-manifest outputs/train_data/vrsbench/validation.jsonl --out outputs/baseline_vrs --resume
-
-# VLM ile AYNI değerlendirme manifesti, AYNI referans ve AYNI metrik ayarları.
-python -m src.captioning.infer_baseline --manifest outputs/manifests/vrs_eval_500.jsonl --checkpoint outputs/baseline_vrs/best.pt --out outputs/vrs_baseline
-python -m src.eval.captions --predictions outputs/vrs_baseline/predictions.jsonl --references /content/drive/MyDrive/Bitirme_Projesi/outputs/translations/refs_tr/vrs_eval_500.jsonl --ids data/subsets/vrs_eval_500.txt --out outputs/vrs_baseline/metrics.json
+# Tek komut: sıfır istek kontrolü, tokenizer, medya, iki aşama, karşılaştırma.
+python -m src.captioning.run_baseline --ids data/subsets/vrs_train_5000.txt --translations /content/drive/MyDrive/Bitirme_Projesi/outputs/train_translations/vrsbench.jsonl --out /content/drive/MyDrive/Bitirme_Projesi/outputs/baseline_vrs_sentencepiece_20261216
 ```
 
-CapERA için aynı eğitim komutlarında veri seti/çıktı adları `capera` yapılır; medya
-ZIP'ten yalnızca TRAIN bölümünden hazırlanır. Eğitim/doğrulama çakışması, eksik Türkçe çeviri
-ve değişmiş medya/config ile devam engellenir. Son ve en iyi checkpoint, optimizer ve
-kayıp geçmişi kaydedilir; en iyi model yalnızca iç doğrulama kaybıyla seçilir.
-İlk eğitim ImageNet ağırlığını indirir; checkpoint yüklenirken tekrar indirilmez.
-Videolardaki kare süreleri FPS hesabıyla yaklaşık kabul edilir.
+SentencePiece unigram modeli yalnızca eğitim için ayrılan **4.500 görüntünün 4.501
+Türkçe açıklamasında** öğrenilir. Doğrulama için ayrılan 500 örnek ve dondurulmuş
+test kümeleri tokenizer eğitimine girmez. PAD/BOS/EOS/UNK kimlikleri 0/1/2/3'tür;
+model dosyası ve SHA-256 özeti checkpoint içinde de taşınır. Yeni eğitimde eski
+tam kelime Vocabulary kullanılmaz; eski checkpoint'ler çıkarımda okunabilir.
 
-Kod için küçük yapay örneklerle bir eğitim epoch'u, checkpoint yükleme/devam, nedensel
-maske ve çıkarım sözleşmesi test edilmiştir. **Tam veri eğitimi ve tam alt küme başarım
-ölçümü henüz yapılmamıştır.** Yapay test puanları proje başarımı olarak kullanılmaz.
-2026-12-15'te ayrıca özgün ERA Test bölümünden `Baseball_004.mp4` ve `Baseball_005.mp4`
-CRC kontrolüyle alındı: iki ham video API çağrısı, çoklu referans çevirisi ve beş betimleme
-metriğinin tamamı (gerçek Türkçe BERT modeli dahil) çalıştı. `--resume` her iki kaydı yeniden
-kullandı ve sıfır ek API isteği yaptı. Bu 2/200 (%1) kapsamlı pilot yalnızca hattı doğrular;
-tez başarım sonucu değildir. Medya, çeviriler ve puanlar `outputs/` altında, Git dışındadır.
+2026-12-16'da doğrulanan Drive çeviri dosyasında 5.001 benzersiz İngilizce metnin
+çevirisi hazırdı (`planned_new_requests=0`). 8.000 parçalık üst sınırla TRAIN'den öğrenilen **4.071 parçalı**
+SentencePiece ile BOS/EOS dahil uzunluklar: ortanca 56, p95 92, p99 109, maksimum 156.
+96 token 143/4.501 açıklamayı (%3,18) keser; **160 token eğitimde hiçbir açıklamayı
+kesmez**. Sınır TRAIN metinlerinden seçildi. Doğrulama uzunlukları ayrıca raporlanır;
+eğitim açıklamalarındaki kesilme payı izin verilen sınırı aşarsa eğitim başlamaz.
+
+`configs/baseline.yaml` iki aşamayı tanımlar:
+
+| Aşama | Açık encoder bloğu | Decoder LR | Encoder LR | Üst epoch sınırı |
+|---|---|---|---|---|
+| frozen | yok | 3e-4 | yok | 20 |
+| finetune | yalnızca layer4 | 3e-5 | 3e-6 | 10 |
+
+İlk aşamanın tamamlanmış **best.pt** modeli ikinci aşamayı başlatır. ResNet'in önceki
+blokları ve BatchNorm istatistikleri sabit kalır. Aynı SentencePiece, model mimarisi,
+veri bölünmesi ve 160 token sınırı korunur. Doğrulama kaybıyla erken durdurma yapılır.
+
+Çıktı dizini:
+
+```text
+tokenizer/              SentencePiece modeli, kaynak kimlikleri/özetleri, lengths.json
+data/                   train.jsonl, validation.jsonl, provenance.json
+frozen/                 best.pt, last.pt, history.json, training_summary.json
+layer4_finetune/         best.pt, last.pt, history.json, training_summary.json
+comparison.csv/json     iki aşamanın doğrulama token kaybı ve perplexity değerleri
+```
+
+Kesinti sonrası aynı komut son checkpoint'ten devam eder. Yerel medya önbelleği
+kaybolduysa yeniden hazırlanır; mevcut manifest aynıysa korunur. Değişmiş çeviri,
+medya, config veya tokenizer ile mevcut deney sürdürülmez. İkinci aşama ilk aşamanın
+dosyalarını değiştirmez. `--prepare-only` medyayı/tokenizer'ı hazırlar; `--dry-run`
+yalnızca çeviri şartını kontrol eder.
+SHA-256 özeti aynı olan ZIP, Colab yerel diski ile Drive arasında taşınabilir;
+bu durumda mevcut manifest ve kaynak kayıtları yeniden yazılmaz.
+
+Aşamaları ayrı çağırmak için:
+
+```bash
+python -m src.captioning.train --train-manifest <deney>/data/train.jsonl --val-manifest <deney>/data/validation.jsonl --tokenizer-dir <deney>/tokenizer --stage frozen --out <deney>/frozen
+python -m src.captioning.train --train-manifest <deney>/data/train.jsonl --val-manifest <deney>/data/validation.jsonl --stage finetune --init-checkpoint <deney>/frozen/best.pt --out <deney>/layer4_finetune
+python -m src.captioning.compare_baselines --frozen <deney>/frozen --finetune <deney>/layer4_finetune --out <deney>
+```
+
+2026-12-16 Tesla T4 koşusu (`736ba11`, PyTorch 2.14.1+cu130, SentencePiece 0.2.3):
+
+| Aşama | Tamamlanan epoch | Seçilen epoch | Doğrulama token kaybı | Perplexity |
+|---|---:|---:|---:|---:|
+| frozen | 12 | 8 | 2,893153 | 18,050139 |
+| finetune | 4 | 1 | 2,870861 | 17,652209 |
+
+Her iki aşama erken durdurmayla tamamlandı. Checkpoint karşılaştırması yalnızca
+layer4'te 15 encoder tensörünün değiştiğini; önceki bloklar ve BatchNorm çalışma
+istatistiklerinin korunduğunu doğruladı. Her model, eğitim içi doğrulamadan aynı
+üç görüntüde açıklama üretti (3/3 başarılı). Bu bir çıkarım kontrolüdür.
+[Drive deney klasörü](https://drive.google.com/drive/folders/1Gek9mRCSRtS1-QkHkh6-fx-WkLT37eE_)
+iki modeli, karşılaştırma CSV/JSON'unu, öğrenme eğrilerini ve `verification.json` kaydını içerir.
+
+Tezde test başarımı için iki checkpoint'i **aynı** değerlendirme manifestinde
+`src.captioning.infer_baseline`, aynı referanslarla `src.eval.captions` üzerinden
+ölçün. `comparison.csv` eğitim içi doğrulama kaybıdır; BLEU/CIDEr veya test sonucu
+yerine kullanılamaz. VRSBench değerlendirme ve RSICD test görüntüleri eğitime alınmaz.
+Medya, çeviriler, tokenizer ve ağırlıklar Git dışındaki çıktı dizininde kalır.
+
+Küçük gerçek eğitim adımlarıyla SentencePiece checkpoint yükleme, iki aşama/devam,
+önceki ResNet bloklarının değişmemesi ve layer4 gradyanları test edilir. 2026-12-15
+canlı pilotunda iki özgün CapERA Test videosuyla EVREN ve beş betimleme metriği
+ayrıca doğrulandı; 2/200 kapsamlı pilotun puanları tez başarımı değildir.
 
 ## Ortak tespit / takip / sayım değerlendirmesi
 
