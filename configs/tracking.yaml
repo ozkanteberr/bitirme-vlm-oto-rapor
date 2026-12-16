@@ -22,7 +22,7 @@ evidence_det_stride: 30
 # Parametre araması (src/tracking/tune.py). Ayrılan diziler AYAR / TEST olarak ikiye bölünür;
 # seçim yalnızca AYAR dizilerinde yapılır, TEST'te ayarlı ve varsayılan birer kez ölçülür.
 tune:
-  det_conf: 0.05          # tespitler bu düşük eşikle bir kez önbelleğe alınır
+  det_conf: 0.01          # tespitler bu düşük eşikle bir kez önbelleğe alınır
   tune_fraction: 0.5
   objective: idf1         # kimlik tutarlılığı sayımı doğrudan etkiler; eşitlikte MOTA
   # ultralytics bytetrack.yaml varsayılanları + bu dosyadaki eski değerler (karşılaştırma satırı)
@@ -30,9 +30,10 @@ tune:
             match_thresh: 0.8, fuse_score: true, conf: 0.25, nms_iou: 0.6,
             min_track_frames: 15, count_score_threshold: 0.5}
   stage1:
-    track_high_thresh: [0.2, 0.3, 0.4, 0.5]
-    track_low_thresh: [0.05, 0.1, 0.2]
-    new_track_thresh: [0.25, 0.4, 0.55]
+    # 1. koşuda (2026-12-16) seçilen 0.2 / 0.05 / 0.55 ızgaranın ucundaydı; ızgara o yönlere genişletildi
+    track_high_thresh: [0.1, 0.15, 0.2, 0.3, 0.4]
+    track_low_thresh: [0.01, 0.03, 0.05, 0.1]
+    new_track_thresh: [0.4, 0.55, 0.65, 0.75, 0.85]
   stage2:
     track_buffer: [15, 30, 60, 90]
     match_thresh: [0.7, 0.8, 0.9]

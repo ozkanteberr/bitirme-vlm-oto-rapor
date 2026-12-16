@@ -71,6 +71,13 @@ def test_split_tune_test_disjoint_and_deterministic():
     assert len(a) == 3 and not set(a) & set(b) and sorted(a + b) == seqs
 
 
+def test_edge_warnings_flags_grid_ends_only():
+    from src.tracking.tune import edge_warnings
+    space = {"a": [0.1, 0.2, 0.3], "b": [1, 5, 9], "fuse_score": [True, False]}
+    w = edge_warnings({"a": 0.3, "b": 5, "fuse_score": True}, space)
+    assert len(w) == 1 and "a=0.3" in w[0]
+
+
 def test_offline_bytetrack_keeps_one_id_for_moving_box():
     from src.tracking.tune import Dets, run_offline
     frames = []

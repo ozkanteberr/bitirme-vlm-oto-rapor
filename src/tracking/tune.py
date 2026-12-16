@@ -127,6 +127,16 @@ def count_mae(seq_obs: dict, gts: dict, infos: dict, vis2yolo: dict, names, name
     return round(float(np.mean(errs)), 4) if errs else 0.0
 
 
+def edge_warnings(chosen: dict, space: dict) -> list[str]:
+    """Seçilen değer ızgaranın ucundaysa uyarı: asıl en iyi değer ızgaranın dışında olabilir."""
+    out = []
+    for k, vals in space.items():
+        nums = [v for v in vals if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        if len(nums) > 1 and chosen.get(k) in (min(nums), max(nums)):
+            out.append(f"UYARI: {k}={chosen[k]} ızgaranın ucunda {sorted(nums)}; ızgarayı bu yöne genişletin")
+    return out
+
+
 def grid(space: dict) -> list[dict]:
     keys = list(space)
     return [dict(zip(keys, v)) for v in itertools.product(*(space[k] for k in keys))]
@@ -215,6 +225,10 @@ def main(argv=None) -> int:
     selected = {**best, "nms_iou": nms_best, "min_track_frames": cbest["min_track_frames"],
                 "count_score_threshold": cbest["count_score_threshold"]}
     print("Seçilen ayar:", selected)
+    warns = edge_warnings(selected, {**tcfg["stage1"], **tcfg["stage2"], "nms_iou": tcfg["nms_iou"],
+                                     **tcfg["count"]})
+    for w_ in warns:
+        print(w_)
 
     def report(p: dict, which: list[str]) -> dict:
         q = {k: v for k, v in p.items() if k != "nms_iou"}
@@ -225,7 +239,7 @@ def main(argv=None) -> int:
 
     dflt = dict(tcfg["default"])
     metrics = {"weights": weights, "objective": obj, "tune_sequences": tune_seqs, "test_sequences": test_seqs,
-               "selected": selected, "default": dflt,
+               "selected": selected, "default": dflt, "edge_warnings": warns,
                "tune": {"ayarli": report(selected, tune_seqs), "varsayilan": report(dflt, tune_seqs)},
                "test": {"ayarli": report(selected, test_seqs), "varsayilan": report(dflt, test_seqs)}}
     (out / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2), encoding="utf-8")
