@@ -1,0 +1,51 @@
+# Nesne tespiti (VisDrone-MOT -> YOLO). Sorumlu: Eyüp
+# Komutlar:
+#   python -m src.detection.visdrone_to_yolo --config configs/detection.yaml
+#   python -m src.detection.train            --config configs/detection.yaml
+#   python -m src.detection.infer            --config configs/detection.yaml --source <görüntü>
+
+paths: configs/paths.yaml
+
+# VisDrone kategorileri (annotation dosyasındaki 6. sütun). 0 = yok sayılan bölge, 11 = diğer: ikisi de atılır.
+# Sıra YOLO sınıf numarasını belirler (pedestrian = 0 ...). Değiştirilirse veri yeniden dönüştürülmeli.
+classes:
+  - {visdrone_id: 1,  name: pedestrian,      name_tr: yaya}
+  - {visdrone_id: 2,  name: people,          name_tr: insan}
+  - {visdrone_id: 3,  name: bicycle,         name_tr: bisiklet}
+  - {visdrone_id: 4,  name: car,             name_tr: otomobil}
+  - {visdrone_id: 5,  name: van,             name_tr: kamyonet}
+  - {visdrone_id: 6,  name: truck,           name_tr: kamyon}
+  - {visdrone_id: 7,  name: tricycle,        name_tr: üç tekerlekli araç}
+  - {visdrone_id: 8,  name: awning-tricycle, name_tr: tenteli üç tekerlekli araç}
+  - {visdrone_id: 9,  name: bus,             name_tr: otobüs}
+  - {visdrone_id: 10, name: motor,           name_tr: motosiklet}
+
+convert:
+  # Zip'lerin açıldığı yer (Colab yerel diski). Zip'ler Drive'da açılmaz.
+  extract_dir: /content/data/visdrone_mot
+  # YOLO biçimindeki veri seti (görüntüler sembolik bağ, etiketler .txt)
+  out_dir: /content/data/visdrone_yolo
+  # Ardışık kareler neredeyse aynı: eğitimde her N. kare yeterli. val'de tüm kareler değil, yine seyreltilir.
+  frame_stride: {train: 5, val: 10}
+  # Kısmen kesik/örtülü kutuları atma eşiği (VisDrone: truncation 0-2, occlusion 0-2). 2 = hepsini tut.
+  max_occlusion: 2
+  min_box_px: 2          # bundan küçük kenarı olan kutular atılır
+
+train:
+  model: yolo11m.pt      # COCO ön eğitimli; Colab T4'te ~1,5 saat (20 epoch, 960 px)
+  epochs: 20
+  imgsz: 960             # VisDrone nesneleri küçük: 640 yerine 960
+  batch: 8               # T4 (16 GB) için; bellek hatasında 4
+  patience: 5
+  workers: 2
+  project: /content/drive/MyDrive/Bitirme_Projesi/outputs/detection
+  name: yolo11m_visdrone
+
+infer:
+  # Eğitimden sonra en iyi ağırlık buraya kopyalanır (Drive'da kalıcı)
+  weights: /content/drive/MyDrive/Bitirme_Projesi/outputs/detection/yolo11m_visdrone/weights/best.pt
+  model_name: yolo11m-visdrone   # evidence.json modules[].model
+  conf: 0.25
+  iou: 0.6
+  imgsz: 960
+  count_score_threshold: 0.5     # sayıma girecek tespitlerin en düşük güveni

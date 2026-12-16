@@ -1,0 +1,26 @@
+# Çoklu nesne takibi ve sayım. Sorumlu: Eyüp
+# Komutlar:
+#   python -m src.tracking.track    --config configs/tracking.yaml --source <video veya kare klasörü> --out ev.json
+#   python -m src.tracking.evaluate --config configs/tracking.yaml   # VisDrone-MOT val: MOTA, IDF1, sayım MAE
+
+detection: configs/detection.yaml   # sınıflar ve ağırlıklar buradan okunur
+paths: configs/paths.yaml
+
+tracker: bytetrack.yaml   # ultralytics içindeki hazır ayar (alternatif: botsort.yaml)
+conf: 0.25                # ByteTrack düşük güvenli kutuları da kullanır; eşik düşük tutulur
+iou: 0.6
+imgsz: 960
+fps_default: 30           # VisDrone kare klasörlerinde fps bilgisi yok; 30 kabul edilir
+
+# Kısa, titrek izler çift sayıma yol açar: bundan az karede görülen iz sayılmaz.
+min_track_frames: 15
+count_score_threshold: 0.5   # izin ortalama güveni bunun altındaysa sayılmaz
+
+# evidence.json'a her karenin tespiti değil, her N karede bir örnek yazılır (dosya küçük kalsın)
+evidence_det_stride: 30
+
+eval:
+  split: val                       # VisDrone2019-MOT-val (7 dizi), configs/subsets.yaml: visdrone_val
+  extract_dir: /content/data/visdrone_mot
+  out_dir: /content/drive/MyDrive/Bitirme_Projesi/outputs/tracking
+  iou_threshold: 0.5               # MOT eşleştirme eşiği
