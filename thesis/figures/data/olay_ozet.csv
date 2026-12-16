@@ -1,0 +1,5 @@
+yontem,kume,n,dogruluk,makro_f1,top3_dogruluk
+clip_linear,test,1391,0.8109,0.8226,0.949
+clip_linear,capera_eval_200,200,0.85,0.848,0.975
+clip_zero_shot,test,1391,0.7268,0.723,0.913
+clip_zero_shot,capera_eval_200,200,0.77,0.7551,0.92
