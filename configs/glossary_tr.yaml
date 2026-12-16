@@ -34,6 +34,20 @@ baseball diamond: beyzbol sahası
 tennis court: tenis kortu
 basketball court: basketbol sahası
 ground track field: atletizm pisti
+ground track and field: atletizm pisti ve sahası
+ground track: atletizm pisti
+track field: atletizm pisti
+running track: koşu pisti
+baseball field: beyzbol sahası
+soccer field: futbol sahası
+golf course: golf sahası
+toll station: gişe
+service area: dinlenme tesisi
+taxiway: taksi yolu
+pier: iskele
+dock: iskele
+aircraft: uçak
+parking area: "otopark (taşıtlar için) / park alanı (uçaklar için)"
 swimming pool: yüzme havuzu
 soccer ball field: futbol sahası
 harbor: liman
@@ -60,12 +74,12 @@ farmland: tarım arazisi
 residential area: yerleşim alanı
 parking lot: otopark
 bare land: çıplak arazi
-playground: spor sahası (pistli spor alanı; renkli oyun ekipmanlı çocuk parkı ise oyun alanı)
+playground: "spor sahası (belirsizse bunu kullan) / oyun alanı (yalnızca çocuk parkı, salıncak, oyun ekipmanı veya ev bahçesi açıkça geçiyorsa)"
 square: meydan (açık kent alanı; geometrik şekil anlamındaysa kare)
-tarmac: apron
+tarmac: "apron (havalimanında) / asfalt zemin (otopark veya yol yüzeyiyse)"
 resort: tatil köyü
 wasteland: çorak arazi
-unique: tek (türünün tek örneği anlamında; 'benzersiz' kullanma)
+unique: "tek bir (taşıt, gemi, uçak, köprü, havuz, saha gibi bir nesneyi niteliyorsa) / özgün (şekil, yapı, çatı, mimari, desen niteliyorsa); 'benzersiz' kullanma"
 smart: şık (derli toplu anlamında; 'akıllı' kullanma)
 flexual: kıvrımlı
 grandstand: tribün

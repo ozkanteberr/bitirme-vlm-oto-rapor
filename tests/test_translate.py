@@ -18,6 +18,7 @@ GLOSS = {"small vehicle": "küçük taşıt", "vehicle": "taşıt", "top-left": 
 def test_glossary_longest_first():
     hits = glossary_for("Two small vehicles at the top-left of a harbor.", GLOSS)
     assert hits == {"small vehicle": "küçük taşıt", "top-left": "sol üst", "harbor": "liman"}
+    assert glossary_for("a small-vehicle, top left", GLOSS) == {"small vehicle": "küçük taşıt", "top-left": "sol üst"}
     assert "vehicle" not in hits  # 'small vehicle' içinde kaldı
     assert "Terim karşılıkları" in build_prompt(CFG["prompt"], "a harbor", GLOSS)
     assert "Terim" not in build_prompt(CFG["prompt"], "a road", GLOSS)
@@ -76,6 +77,11 @@ def test_translate_resume_and_outputs(tmp_path):
     assert row["refs_tr"] == ["TR(A harbor.)", "TR(A harbor.)", "TR(Two ships.)"]
     with open(tmp_path / "manual_check.csv", encoding="utf-8-sig") as f:
         assert len(list(csv.reader(f, delimiter=";"))) == 1 + 3
+
+    # elle doldurulmuş tablo sonraki çalıştırmada silinmez
+    (tmp_path / "manual_check.csv").write_text("dolu", encoding="utf-8")
+    write_outputs(refs, tmp_path, {"n": 10, "seed": 42})
+    assert (tmp_path / "manual_check.csv").read_text(encoding="utf-8") == "dolu"
 
 
 def test_truncated_marked_for_retry(tmp_path):
