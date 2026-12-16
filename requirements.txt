@@ -15,6 +15,7 @@ openai>=1.0
 ultralytics
 motmetrics       # MOTA, IDF1
 scikit-learn     # olay sınıflandırıcı (CLIP özellikleri üzerinde lojistik regresyon)
+gdown            # herkese açık Drive bağlantısından veri indirme (scripts/indir_veri.py)
 
 # Metrikler
 sacrebleu        # BLEU, chrF

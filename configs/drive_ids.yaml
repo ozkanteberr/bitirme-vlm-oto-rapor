@@ -1,0 +1,15 @@
+# Herkese açık Drive bağlantısındaki veri dosyalarının kimlikleri (Drive kısayolu gerekmeden indirme için).
+# Kullanım: python scripts/indir_veri.py --hedef /content/dl visdrone_train visdrone_val capera
+# Dosyalar configs/paths.yaml'daki düzenle aynı yere iner; DATA_ROOT=<hedef> verilince tüm betikler bulur.
+# Paylaşılan klasör: https://drive.google.com/drive/folders/1iGLVMgk9Q6piIN-gtvOzsHUHLbFOiOjd
+
+files:
+  visdrone_train:
+    - {id: 18Fnf01xAElYtgUJqeilASPPZRF6yFo6v, path: VisDrone-MOT/VisDrone2019-MOT-train.zip}   # 7,5 GB
+  visdrone_val:
+    # Ekip klasöründe yok; VisDrone'un resmî bağlantısı (klasördeki SOURCE_README.txt)
+    - {id: 1rqnKe9IgU_crMaxRoel9_nuUsMEBBVQu, path: VisDrone-MOT/VisDrone2019-MOT-val.zip}     # 1,5 GB
+  capera:
+    - {id: 1GZvRZBhhuGJZ4BuQ0wPmwUJ-2V22fYLg, path: CapERA/ERA_Dataset.zip}                    # 6,3 GB
+    - {id: 1TvrAPWYUTXO4IKAgc2OjXDx-1ReoOUIx, path: CapERA/CapERA_DATASET_test.json}
+    # CapERA_DATASET_train.json klasörde yok: src/events/features.py train'i zip - test olarak çıkarır

@@ -21,10 +21,23 @@ from src.common.config import load_config
 from src.events.common import ClipEncoder, ensure_extracted, video_class
 
 
-def split_ids(paths: dict, split: str) -> list[str]:
-    key = {"train": "captions_train", "test": "captions_test"}[split]
-    data = json.load(open(paths["datasets"]["capera"][key], encoding="utf-8"))["ERA_caption"]
+def _json_ids(path: str | Path) -> list[str]:
+    data = json.load(open(path, encoding="utf-8"))["ERA_caption"]
     return sorted(x["video_id"] for x in data)
+
+
+def split_ids(paths: dict, split: str, all_videos: list[str] | None = None) -> list[str]:
+    """CapERA bölünmesi. train JSON'ı yoksa train = zip'teki tüm videolar - test JSON'ındakiler
+    (CapERA'nın train/test bölünmesi tam olarak budur: 1.473 + 1.391 = 2.864)."""
+    cap = paths["datasets"]["capera"]
+    key = {"train": "captions_train", "test": "captions_test"}[split]
+    if Path(cap[key]).exists():
+        return _json_ids(cap[key])
+    if split == "train" and all_videos is not None and Path(cap["captions_test"]).exists():
+        test = {Path(v).name.replace(" ", "") for v in _json_ids(cap["captions_test"])}
+        print(f"UYARI: {cap[key]} yok; train = zip'teki videolar - test ({len(test)})")
+        return sorted(v for v in all_videos if v not in test)
+    raise FileNotFoundError(cap[key])
 
 
 def feature_path(cfg: dict, split: str) -> Path:
@@ -54,7 +67,7 @@ def main(argv=None) -> int:
     partial = out.with_suffix(".partial.npz")
 
     index = ensure_extracted(paths["datasets"]["capera"]["videos_zip"], cfg["extract_dir"])
-    ids = split_ids(paths, args.split)[: args.limit]
+    ids = split_ids(paths, args.split, sorted(index))[: args.limit]
     done_ids, feats = [], []
     if partial.exists():
         d_ids, _, d_feats = load_features(partial)
@@ -64,7 +77,7 @@ def main(argv=None) -> int:
     enc = ClipEncoder(cfg["clip_model"])
     missing = []
     for i, vid in enumerate(tqdm([v for v in ids if v not in done], desc=args.split)):
-        path = index.get(Path(vid).name)
+        path = index.get(Path(vid).name.replace(" ", ""))
         f = enc.video(path, cfg["n_frames"]) if path else None
         if f is None:
             missing.append(vid)

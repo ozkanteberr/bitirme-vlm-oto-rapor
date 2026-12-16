@@ -91,13 +91,14 @@ def event_block(probs: np.ndarray, classes: list[str], class_cfg: dict, top_k: i
 
 
 def ensure_extracted(zip_path: str | Path, extract_dir: str | Path) -> dict[str, Path]:
-    """ERA_Dataset.zip'i bir kez açar; video adı -> yol sözlüğü döndürür."""
+    """ERA_Dataset.zip'ten yalnızca videoları (.mp4) bir kez açar; video adı -> yol sözlüğü döndürür.
+    Zip'teki tek kare görüntüleri kullanılmadığı için açılmaz (disk ve süre tasarrufu)."""
     extract_dir = Path(extract_dir)
-    index = {p.name: p for p in extract_dir.rglob("*.mp4")} if extract_dir.exists() else {}
+    index = {p.name.replace(" ", ""): p for p in extract_dir.rglob("*.mp4")} if extract_dir.exists() else {}
     if not index:
-        print(f"Açılıyor: {zip_path} -> {extract_dir}")
+        print(f"Açılıyor (yalnızca .mp4): {zip_path} -> {extract_dir}")
         extract_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(zip_path) as z:
-            z.extractall(extract_dir)
-        index = {p.name: p for p in extract_dir.rglob("*.mp4")}
+            z.extractall(extract_dir, members=[m for m in z.namelist() if m.lower().endswith(".mp4")])
+        index = {p.name.replace(" ", ""): p for p in extract_dir.rglob("*.mp4")}
     return index
