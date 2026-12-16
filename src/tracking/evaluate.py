@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 
 from src.common.config import load_config
-from src.detection.visdrone_to_yolo import HOLDOUT_FILE
+from src.detection.visdrone_to_yolo import HOLDOUT_FILE, holdout_sequences
 from src.detection.visdrone import (Box, class_maps, ensure_extracted, keep_box, list_sequences,
                                     read_annotations)
 from src.tracking.track import Obs, build_evidence, run_tracker, source_info
@@ -114,6 +114,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="configs/tracking.yaml")
     ap.add_argument("--sequences", nargs="*", help="yalnızca bu diziler (hızlı deneme)")
+    ap.add_argument("--ilk", type=int, help="yalnızca ilk N dizi (hızlı deneme)")
     ap.add_argument("--weights")
     args = ap.parse_args(argv)
 
@@ -133,14 +134,16 @@ def main(argv=None) -> int:
         default_seqs = list_sequences(split_dir)
     except (FileNotFoundError, OSError):
         # Resmî val yoksa tespit eğitiminde train'den ayrılan diziler kullanılır (eğitimde görülmediler)
-        hold_file = Path(det_cfg["convert"]["out_dir"]) / HOLDOUT_FILE
-        if not hold_file.exists():
-            raise
+        # Liste dosyası başka bir Colab makinesinde kaldıysa aynı seçim (seed 42) yeniden hesaplanır.
         split_dir = ensure_extracted(paths, "train", ev_cfg["extract_dir"])
-        default_seqs = hold_file.read_text(encoding="utf-8").split()
+        hold_file = Path(det_cfg["convert"]["out_dir"]) / HOLDOUT_FILE
+        if hold_file.exists():
+            default_seqs = hold_file.read_text(encoding="utf-8").split()
+        else:
+            default_seqs = holdout_sequences(list_sequences(split_dir), det_cfg["convert"].get("holdout_val", 6))
         split_name = "train"
         print(f"UYARI: VisDrone {ev_cfg['split']} yok -> train'den ayrılmış {len(default_seqs)} dizi: {default_seqs}")
-    seqs = args.sequences or default_seqs
+    seqs = (args.sequences or default_seqs)[: args.ilk]
 
     out = Path(ev_cfg["out_dir"]) / f"{dt.date.today():%Y-%m-%d}_{Path(cfg['tracker']).stem}"
     (out / "evidence").mkdir(parents=True, exist_ok=True)
