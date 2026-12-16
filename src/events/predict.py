@@ -1,7 +1,7 @@
 """Tek video için olay sınıfı -> evidence.json 'event' bloğu.
 
     python -m src.events.predict --config configs/events.yaml --video v.mp4 \
-        --model <out_dir>/<tarih>_<clip>/classifier.joblib --out ev.json [--merge mevcut.json]
+        --model <out_dir>/<tarih>_<clip>_ayar/classifier.joblib --out ev.json [--merge mevcut.json]
 
 --merge verilmezse yalnızca source + modules + event içeren yeni bir evidence dosyası yazılır
 (width/height/fps videodan okunur).
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from src.common.config import load_config
 from src.detection.infer import merge_into, module_entry
-from src.events.common import ClipEncoder, event_block
+from src.events.common import ClipEncoder, event_block, pool_frames
 from src.evidence.schema import validate_evidence
 
 
@@ -37,10 +37,11 @@ def main(argv=None) -> int:
     cfg = load_config(args.config)
     bundle = joblib.load(args.model)
     enc = ClipEncoder(bundle["clip_model"])
-    feat = enc.video(args.video, bundle["n_frames"])
-    if feat is None:
+    frames = enc.video_frames(args.video, bundle["n_frames"])
+    if frames is None:
         print("Video okunamadı:", args.video)
         return 1
+    feat = pool_frames(frames, bundle["n_frames"], bundle.get("pooling", "mean"))
     probs = bundle["clf"].predict_proba(feat[None])[0]
     event = event_block(probs, bundle["classes"], cfg["classes"], cfg["top_k"])
 

@@ -61,3 +61,15 @@ def test_event_block_valid_evidence():
           "modules": []}
     merge_into(ev, {"name": "events", "model": "clip-vit-base-patch16-linear"}, event=ev_block)
     assert validate_evidence(ev) == []
+
+
+def test_pool_frames_subsamples_evenly_and_pools():
+    from src.events.common import pool_frames
+    F = np.zeros((2, 16, 4), np.float32)
+    F[:, :, 0] = 1.0
+    F[:, 1::2, 1] = 1.0  # yalnızca 8'li örneklemin karelerinde (1, 3, ..., 15)
+    m8 = pool_frames(F, 8, "mean")
+    assert m8.shape == (2, 4) and np.allclose(m8[0], [2 ** -0.5, 2 ** -0.5, 0, 0])
+    assert sample_frame_indices(16, 8) == list(range(1, 16, 2))
+    assert pool_frames(F, 4, "mean_max").shape == (2, 8)
+    assert np.allclose(np.linalg.norm(pool_frames(F, 16, "mean"), axis=-1), 1)
