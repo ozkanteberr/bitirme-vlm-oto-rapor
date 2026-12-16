@@ -25,6 +25,7 @@ def main(argv=None) -> int:
     import gdown
 
     files = load_config(args.config)["files"]
+    failed = []
     for g in args.gruplar:
         for f in files[g]:
             out = Path(args.hedef) / f["path"]
@@ -33,10 +34,19 @@ def main(argv=None) -> int:
                 continue
             out.parent.mkdir(parents=True, exist_ok=True)
             print("indiriliyor:", out)
-            if not gdown.download(id=f["id"], output=str(out), quiet=False):
-                print("HATA: indirilemedi", f)
-                return 1
-    return 0
+            try:
+                ok = gdown.download(id=f["id"], output=str(out), quiet=False)
+            except Exception as e:  # ör. Drive günlük indirme kotası dolu
+                print(f"UYARI: indirilemedi ({type(e).__name__}): {str(e).strip().splitlines()[0]}")
+                ok = False
+            if not ok:
+                out.unlink(missing_ok=True)
+                failed.append(f["path"])
+    if failed:
+        print("\nİNDİRİLEMEYENLER:", *failed, sep="\n  ")
+        if any("MOT-val" in p for p in failed):
+            print("VisDrone val yok: dönüştürme train'den sabit 6 diziyi doğrulama için ayırır (convert.holdout_val).")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

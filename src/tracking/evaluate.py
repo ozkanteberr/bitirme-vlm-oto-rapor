@@ -27,6 +27,7 @@ from pathlib import Path
 import numpy as np
 
 from src.common.config import load_config
+from src.detection.visdrone_to_yolo import HOLDOUT_FILE
 from src.detection.visdrone import (Box, class_maps, ensure_extracted, keep_box, list_sequences,
                                     read_annotations)
 from src.tracking.track import Obs, build_evidence, run_tracker, source_info
@@ -126,8 +127,20 @@ def main(argv=None) -> int:
         det_cfg["infer"]["weights"] = args.weights
     vis2yolo, names, names_tr = class_maps(det_cfg["classes"])
     ev_cfg = cfg["eval"]
-    split_dir = ensure_extracted(paths, ev_cfg["split"], ev_cfg["extract_dir"])
-    seqs = args.sequences or list_sequences(split_dir)
+    split_name = ev_cfg["split"]
+    try:
+        split_dir = ensure_extracted(paths, split_name, ev_cfg["extract_dir"])
+        default_seqs = list_sequences(split_dir)
+    except (FileNotFoundError, OSError):
+        # Resmî val yoksa tespit eğitiminde train'den ayrılan diziler kullanılır (eğitimde görülmediler)
+        hold_file = Path(det_cfg["convert"]["out_dir"]) / HOLDOUT_FILE
+        if not hold_file.exists():
+            raise
+        split_dir = ensure_extracted(paths, "train", ev_cfg["extract_dir"])
+        default_seqs = hold_file.read_text(encoding="utf-8").split()
+        split_name = "train"
+        print(f"UYARI: VisDrone {ev_cfg['split']} yok -> train'den ayrılmış {len(default_seqs)} dizi: {default_seqs}")
+    seqs = args.sequences or default_seqs
 
     out = Path(ev_cfg["out_dir"]) / f"{dt.date.today():%Y-%m-%d}_{Path(cfg['tracker']).stem}"
     (out / "evidence").mkdir(parents=True, exist_ok=True)
@@ -143,7 +156,7 @@ def main(argv=None) -> int:
         gt = read_annotations(split_dir / "annotations" / f"{seq}.txt")
 
         ev = build_evidence(obs, info, cfg, det_cfg, source_id=seq, dataset="visdrone_mot",
-                            path=f"VisDrone-MOT/{ev_cfg['split']}/sequences/{seq}", config_path=args.config)
+                            path=f"VisDrone-MOT/{split_name}/sequences/{seq}", config_path=args.config)
         (out / "evidence" / f"{seq}.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2), encoding="utf-8")
 
         with open(out / "mot" / f"{seq}.txt", "w", encoding="utf-8") as f:
@@ -172,7 +185,7 @@ def main(argv=None) -> int:
 
     abs_errs = [r["abs_err"] for r in count_rows]
     metrics = {
-        "split": ev_cfg["split"], "sequences": seqs, "tracker": cfg["tracker"],
+        "split": split_name, "sequences": seqs, "tracker": cfg["tracker"],
         "weights": det_cfg["infer"]["weights"],
         "mot_overall": {k: float(v) for k, v in overall.items()},
         "count_mae": float(np.mean(abs_errs)) if abs_errs else None,

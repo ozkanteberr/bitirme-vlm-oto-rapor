@@ -29,6 +29,15 @@ from src.detection.visdrone import (class_maps, ensure_extracted, frame_path, ke
                                     list_sequences, read_annotations, to_yolo_line)
 
 
+HOLDOUT_FILE = "holdout_val_sequences.txt"
+
+
+def holdout_sequences(seqs: list[str], n: int, seed: int = 42) -> list[str]:
+    """Train dizilerinden doğrulama için sabit (seed=42) n dizi. Aynı girdi -> hep aynı seçim."""
+    import random
+    return sorted(random.Random(seed).sample(sorted(seqs), min(n, len(seqs))))
+
+
 def image_size(path: Path) -> tuple[int, int]:
     from PIL import Image
     with Image.open(path) as im:
@@ -45,13 +54,14 @@ def link_or_copy(src: Path, dst: Path) -> None:
 
 
 def convert_split(split_dir: Path, out_dir: Path, split: str, vis2yolo: dict, stride: int,
-                  max_occlusion: int, min_box_px: int) -> dict:
+                  max_occlusion: int, min_box_px: int, sequences: list[str] | None = None) -> dict:
+    """sequences verilirse yalnızca bu diziler dönüştürülür (train'den ayrılan doğrulama için)."""
     img_dir, lbl_dir = out_dir / "images" / split, out_dir / "labels" / split
     img_dir.mkdir(parents=True, exist_ok=True)
     lbl_dir.mkdir(parents=True, exist_ok=True)
     stats = {"sequences": 0, "frames": 0, "boxes": 0, "per_class": collections.Counter()}
 
-    for seq in list_sequences(split_dir):
+    for seq in (sequences if sequences is not None else list_sequences(split_dir)):
         by_frame = collections.defaultdict(list)
         for b in read_annotations(split_dir / "annotations" / f"{seq}.txt"):
             if keep_box(b, vis2yolo, max_occlusion, min_box_px):
@@ -95,13 +105,30 @@ def main(argv=None) -> int:
     vis2yolo, names, _ = class_maps(cfg["classes"])
     out_dir = Path(conv["out_dir"])
 
+    # Resmî val zip'i yoksa (ör. Drive indirme kotası) train'den sabit diziler doğrulamaya ayrılır.
+    plan = {s: (s, None) for s in args.splits}
+    if "val" in args.splits:
+        try:
+            ensure_extracted(paths, "val", conv["extract_dir"])
+        except (FileNotFoundError, OSError):
+            train_dir = ensure_extracted(paths, "train", conv["extract_dir"])
+            hold = holdout_sequences(list_sequences(train_dir), conv.get("holdout_val", 6))
+            all_train = [s for s in list_sequences(train_dir) if s not in hold]
+            plan = {"train": ("train", all_train), "val": ("train", hold)}
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / HOLDOUT_FILE).write_text("\n".join(hold) + "\n", encoding="utf-8")
+            print(f"UYARI: VisDrone val zip'i yok -> train'den {len(hold)} dizi doğrulamaya ayrıldı: {hold}")
+
     all_stats = {}
     for split in args.splits:
-        split_dir = ensure_extracted(paths, split, conv["extract_dir"])
+        src_split, seqs = plan[split]
+        split_dir = ensure_extracted(paths, src_split, conv["extract_dir"])
         stride = conv["frame_stride"].get(split, 1)
         print(f"[{split}] {split_dir} (her {stride}. kare)")
         st = convert_split(split_dir, out_dir, split, vis2yolo, stride,
-                           conv.get("max_occlusion", 2), conv.get("min_box_px", 2))
+                           conv.get("max_occlusion", 2), conv.get("min_box_px", 2), sequences=seqs)
+        if seqs is not None:
+            st["source"] = f"{src_split} (ayrılmış diziler)"
         st["per_class"] = {names[k]: v for k, v in st["per_class"].items()}
         all_stats[split] = st
         print(f"  {st['sequences']} dizi, {st['frames']} kare, {st['boxes']} kutu")

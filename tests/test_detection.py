@@ -55,6 +55,28 @@ def test_convert_split(tmp_path):
     assert (out / "labels" / "val" / "uav_test_0000005.txt").read_text() == ""
 
 
+def test_holdout_sequences_deterministic():
+    from src.detection.visdrone_to_yolo import holdout_sequences
+    seqs = [f"uav{i:07d}_v" for i in range(56)]
+    a = holdout_sequences(seqs, 6)
+    assert a == holdout_sequences(list(reversed(seqs)), 6)  # girdi sırası seçimi değiştirmez
+    assert len(a) == 6 and set(a) <= set(seqs)
+    assert holdout_sequences(seqs[:3], 6) == sorted(seqs[:3])
+
+
+def test_convert_only_given_sequences(tmp_path):
+    from PIL import Image
+    split = tmp_path / "VisDrone2019-MOT-train"
+    (split / "annotations").mkdir(parents=True)
+    for s in ["a", "b"]:
+        (split / "sequences" / s).mkdir(parents=True)
+        Image.new("RGB", (100, 100)).save(split / "sequences" / s / "0000001.jpg")
+        (split / "annotations" / f"{s}.txt").write_text("1,1,10,10,20,20,1,4,0,0\n", encoding="utf-8")
+    st = convert_split(split, tmp_path / "y", "val", VIS2YOLO, 1, 2, 2, sequences=["b"])
+    assert st["sequences"] == 1
+    assert [p.stem for p in (tmp_path / "y" / "labels" / "val").iterdir()] == ["b_0000001"]
+
+
 def _image_ev(dets):
     ev = {"schema_version": "0.1",
           "source": {"id": "x.jpg", "dataset": "other", "media_type": "image", "width": 300, "height": 300},
