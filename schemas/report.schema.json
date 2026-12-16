@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "report.schema.json",
+  "title": "Rapor dosyası (report.json)",
+  "description": "Rapor üretecinin çıktısı. Rapor, tek tek denetlenebilen iddialardan (claims) oluşur; her iddia kanıt dosyasındaki dayanağına bağlıdır. TÜBİTAK önerisi Ek 1'deki alanları karşılar.",
+  "type": "object",
+  "required": ["schema_version", "source", "system", "claims", "warnings", "text_tr"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "0.1"},
+
+    "source": {
+      "description": "Kaynak kimliği; evidence.json içindeki source alanının aynısı.",
+      "type": "object",
+      "required": ["id", "dataset", "media_type", "width", "height"]
+    },
+
+    "system": {
+      "description": "Raporu üreten sistem ve model sürümleri.",
+      "type": "object",
+      "required": ["generator", "template_version", "evidence_sha256", "modules"],
+      "additionalProperties": false,
+      "properties": {
+        "generator": {"enum": ["R1", "R2"], "description": "R1: yalnızca şablon. R2: şablon + kanıta bağlı VLM metni."},
+        "template_version": {"type": "string"},
+        "evidence_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Raporun hangi kanıttan üretildiğini kesinleştirir."},
+        "thresholds": {"type": "object", "description": "Belirsizlik kararında kullanılan eşikler (configs/report.yaml)."},
+        "modules": {"type": "array", "items": {"type": "object", "required": ["name", "model"]}}
+      }
+    },
+
+    "claims": {
+      "description": "Raporun iddiaları. İnsan değerlendirmesinde (Ek 2) her satır ayrı puanlanır.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/claim"}
+    },
+
+    "warnings": {"type": "array", "items": {"type": "string"}, "description": "Kanıt dosyasından aktarılan modül uyarıları."},
+
+    "narrative": {
+      "description": "Yalnızca R2: VLM'in iddialara dayanarak yazdığı akıcı metin.",
+      "type": "object",
+      "required": ["text_tr", "model"],
+      "additionalProperties": false,
+      "properties": {
+        "text_tr": {"type": "string", "minLength": 1},
+        "model": {"type": "string"},
+        "prompt_id": {"type": "string"}
+      }
+    },
+
+    "text_tr": {"type": "string", "minLength": 1, "description": "Okuyucuya gösterilen rapor metni (Markdown)."}
+  },
+
+  "$defs": {
+    "claim": {
+      "type": "object",
+      "required": ["claim_id", "kind", "question", "status", "text_tr", "basis", "refs"],
+      "additionalProperties": false,
+      "properties": {
+        "claim_id": {"type": "string", "pattern": "^c[0-9]+$"},
+        "kind": {"enum": ["scene", "event", "count", "location", "time", "motion"]},
+        "question": {"enum": ["ne", "kaç", "nerede", "ne zaman"]},
+        "class": {"type": "string", "description": "İddia bir nesne sınıfıyla ilgiliyse sınıfın modeldeki adı."},
+        "status": {"enum": ["BELİRLİ", "BELİRSİZ"]},
+        "reason": {"type": "string", "minLength": 1, "description": "BELİRSİZ ise nedeni."},
+        "text_tr": {"type": "string", "minLength": 1},
+        "value": {"type": "object", "description": "İddianın sayısal/yapısal karşılığı. BELİRSİZ iddialarda yalnızca aday değerdir."},
+        "basis": {
+          "description": "Dayanak türleri.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["metinsel_aciklama", "model_tespiti", "kaynak_bilgisi"]}
+        },
+        "refs": {
+          "description": "Kanıt dosyasındaki karşılıkları.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "blocks": {"type": "array", "items": {"enum": ["caption", "event", "counts"]}},
+            "det_ids": {"type": "array", "items": {"type": "string"}},
+            "track_ids": {"type": "array", "items": {"type": "string"}},
+            "frames": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 2, "maxItems": 2, "description": "[ilk kare, son kare]"},
+            "boxes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["det_id", "bbox"],
+                "additionalProperties": false,
+                "properties": {
+                  "det_id": {"type": "string"},
+                  "bbox": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 4, "maxItems": 4},
+                  "frame": {"type": "integer", "minimum": 0}
+                }
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {"if": {"properties": {"status": {"const": "BELİRSİZ"}}}, "then": {"required": ["reason"]}},
+        {"if": {"properties": {"status": {"const": "BELİRLİ"}}}, "then": {"properties": {"basis": {"minItems": 1}}}}
+      ]
+    }
+  }
+}

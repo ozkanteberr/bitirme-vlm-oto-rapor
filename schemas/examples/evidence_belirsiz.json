@@ -1,0 +1,27 @@
+{
+  "schema_version": "0.1",
+  "source": {"id": "ornek_belirsiz.mp4", "dataset": "capera", "media_type": "video", "width": 640, "height": 640, "fps": 24, "n_frames": 120, "duration_s": 5.0},
+  "modules": [
+    {"name": "captioning", "model": "qwen3-vl-30b-a3b", "version": "evren-api"},
+    {"name": "events", "model": "resnet18-tf", "version": "v1"},
+    {"name": "detection", "model": "yolo11m-visdrone", "version": "v1"},
+    {"name": "tracking", "model": "bytetrack", "version": "v1"}
+  ],
+  "caption": {"text_tr": "Kavşakta üç otomobil çarpışmış, çevrede insanlar bekliyor.", "prompt_id": "caption_tr_v1"},
+  "event": {"label": "TrafficCollision", "label_tr": "trafik kazası", "score": 0.46, "top_k": [{"label": "TrafficCollision", "score": 0.46}, {"label": "TrafficCongestion", "score": 0.41}]},
+  "detections": [
+    {"det_id": "f60-0", "class": "car", "class_tr": "otomobil", "score": 0.9, "bbox": [280, 290, 350, 340], "region": "merkez", "frame": 60, "time_s": 2.5, "track_id": "t1"},
+    {"det_id": "f60-1", "class": "car", "class_tr": "otomobil", "score": 0.86, "bbox": [340, 300, 410, 350], "region": "merkez", "frame": 60, "time_s": 2.5, "track_id": "t2"},
+    {"det_id": "f60-2", "class": "pedestrian", "class_tr": "yaya", "score": 0.52, "bbox": [100, 500, 115, 540], "region": "sol-alt", "frame": 60, "time_s": 2.5, "track_id": "t3"}
+  ],
+  "tracks": [
+    {"track_id": "t1", "class": "car", "class_tr": "otomobil", "first_frame": 0, "last_frame": 119, "start_s": 0.0, "end_s": 5.0, "n_frames": 120, "mean_score": 0.88, "start_region": "sol", "end_region": "merkez"},
+    {"track_id": "t2", "class": "car", "class_tr": "otomobil", "first_frame": 0, "last_frame": 119, "start_s": 0.0, "end_s": 5.0, "n_frames": 120, "mean_score": 0.84, "start_region": "merkez", "end_region": "merkez"},
+    {"track_id": "t3", "class": "pedestrian", "class_tr": "yaya", "first_frame": 30, "last_frame": 90, "start_s": 1.2, "end_s": 3.8, "n_frames": 61, "mean_score": 0.41, "start_region": "sol-alt", "end_region": "sol-alt"}
+  ],
+  "counts": [
+    {"class": "car", "class_tr": "otomobil", "count": 2, "method": "tracking", "score_threshold": 0.5},
+    {"class": "pedestrian", "class_tr": "yaya", "count": 1, "method": "tracking", "score_threshold": 0.5}
+  ],
+  "warnings": ["Örnek dosya: değerler uydurmadır, yalnızca biçimi gösterir."]
+}

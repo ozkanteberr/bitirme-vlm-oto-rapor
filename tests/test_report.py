@@ -1,0 +1,192 @@
+import copy
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+from src.common.config import load_config
+from src.report.lexicon import load_lexicon
+from src.report.r1 import build_report, main
+from src.report.schema import validate_report
+
+ROOT = Path(__file__).resolve().parents[1]
+EX = ROOT / "schemas" / "examples"
+CFG = load_config(ROOT / "configs" / "report.yaml")
+LEX = load_lexicon(str(ROOT / "configs" / "classes_tr.yaml"))
+
+
+def load(name):
+    return json.loads((EX / f"evidence_{name}.json").read_text(encoding="utf-8"))
+
+
+def pick(rep, kind, cls=None):
+    return [c for c in rep["claims"] if c["kind"] == kind and (cls is None or c.get("class") == cls)]
+
+
+@pytest.mark.parametrize("name", ["image", "video"])
+def test_examples(name):
+    ev = load(name)
+    rep = build_report(ev, CFG)
+    assert validate_report(rep, ev) == []
+    assert rep == build_report(copy.deepcopy(ev), CFG)  # her çalıştırmada aynı
+    assert all(c["status"] == "BELİRLİ" for c in rep["claims"])
+
+
+def test_uncertain_example():
+    ev = load("belirsiz")
+    rep = build_report(ev, CFG)
+    unclear = {(c["kind"], c.get("class")) for c in rep["claims"] if c["status"] == "BELİRSİZ"}
+    assert unclear == {("scene", None), ("event", None), ("count", "car"), ("count", "pedestrian")}
+
+
+def test_image_has_no_time_or_event():
+    assert {c["kind"] for c in build_report(load("image"), CFG)["claims"]} == {"scene", "count", "location"}
+
+
+def test_video_separates_tracked_and_per_frame_count():
+    values = [c["value"] for c in pick(build_report(load("video"), CFG), "count", "car")]
+    assert values == [{"count": 1, "method": "tracking"}, {"max_in_frame": 1, "frame": 0}]
+
+
+def test_caption_count_conflict():
+    ev = load("image")
+    ev["caption"]["text_tr"] = "Pistin yanında beş uçak park halinde."
+    rep = build_report(ev, CFG)
+    assert pick(rep, "scene")[0]["status"] == pick(rep, "count")[0]["status"] == "BELİRSİZ"
+    assert "beş uçak" in pick(rep, "count")[0]["reason"]
+    assert pick(rep, "location")[0]["status"] == "BELİRLİ"
+
+
+def test_caption_object_not_detected():
+    ev = load("image")
+    ev["caption"]["text_tr"] = "Üç uçak ve iki gemi görülüyor."
+    rep = build_report(ev, CFG)
+    assert "iki gemi" in pick(rep, "scene")[0]["reason"]
+    assert pick(rep, "count")[0]["status"] == "BELİRLİ"
+
+
+@pytest.mark.parametrize("text,ok", [
+    ("Solda bir, ortada iki uçak, sağda üç uçak var.", True),   # üç = toplam
+    ("İki uçak solda, iki uçak sağda.", False),
+    ("İki küçük uçak görülüyor.", True),                        # alt grup olabilir
+    ("Dört küçük uçak görülüyor.", False),                      # toplamdan fazla
+    ("Üç belirgin uçak görülüyor.", True),
+    ("İki uçak görülüyor.", False),
+])
+def test_caption_subgroups(text, ok):
+    ev = load("image")
+    ev["caption"]["text_tr"] = text
+    assert (pick(build_report(ev, CFG), "scene")[0]["status"] == "BELİRLİ") is ok
+
+
+def test_event_rules():
+    ev = load("video")
+    ev["event"] = {"label": "Fire", "score": 0.4}
+    assert pick(build_report(ev, CFG), "event")[0]["status"] == "BELİRSİZ"
+    ev["event"] = {"label": "Fire", "score": 0.51, "top_k": [{"label": "Fire", "score": 0.51}, {"label": "Flood", "score": 0.45}]}
+    assert "sel" in pick(build_report(ev, CFG), "event")[0]["reason"]
+    ev["event"] = {"label": "NonEvent", "score": 0.9}
+    assert pick(build_report(ev, CFG), "event")[0]["text_tr"].startswith("Belirgin bir olay görülmüyor")
+
+
+def test_missing_modules_are_unknown():
+    ev = load("video")
+    ev = {"schema_version": "0.1", "source": ev["source"], "modules": ev["modules"][:1], "caption": ev["caption"]}
+    rep = build_report(ev, CFG)
+    assert pick(rep, "event")[0]["status"] == pick(rep, "count")[0]["status"] == "BELİRSİZ"
+
+
+def test_nothing_detected_is_not_unknown():
+    ev = load("image")
+    ev["detections"], ev["counts"] = [], []
+    ev["caption"]["text_tr"] = "Boş bir arazi."
+    rep = build_report(ev, CFG)
+    assert pick(rep, "count")[0]["status"] == "BELİRLİ" and pick(rep, "count")[0]["value"] == {"count": 0}
+
+
+def test_vlm_count_is_not_trusted():
+    ev = load("image")
+    del ev["detections"]
+    ev["modules"] = ev["modules"][:1]
+    ev["counts"] = [{"class": "plane", "count": 3, "method": "vlm"}]
+    rep = build_report(ev, CFG)
+    assert [c["status"] for c in rep["claims"]] == ["BELİRLİ", "BELİRSİZ", "BELİRSİZ"]
+
+
+def test_low_confidence_count():
+    ev = load("video")
+    ev["tracks"][0]["mean_score"] = 0.3
+    rep = build_report(ev, CFG)
+    assert pick(rep, "count", "car")[0]["status"] == "BELİRSİZ"
+    assert not pick(rep, "motion", "car")
+
+
+def test_video_without_tracking():
+    ev = load("video")
+    del ev["tracks"]
+    ev["modules"] = [m for m in ev["modules"] if m["name"] != "tracking"]
+    for d in ev["detections"]:
+        del d["track_id"]
+    for c in ev["counts"]:
+        c["method"] = "detection"
+    total, peak = pick(build_report(ev, CFG), "count", "car")
+    assert total["status"] == "BELİRSİZ" and peak["status"] == "BELİRLİ"
+
+
+def test_unverified_time():
+    ev = load("video")
+    ev["tracks"][0]["end_s"] = 12.0  # 210. kare 30 fps'te 7. saniyedir
+    assert pick(build_report(ev, CFG), "time", "car")[0]["status"] == "BELİRSİZ"
+
+
+def test_invalid_evidence_rejected():
+    ev = load("image")
+    del ev["source"]["width"]
+    with pytest.raises(ValueError):
+        build_report(ev, CFG)
+
+
+def test_validator_catches_fabrication():
+    ev = load("image")
+    rep = build_report(ev, CFG)
+    pick(rep, "count")[0]["refs"]["det_ids"].append("yok")
+    assert any("'yok'" in e for e in validate_report(rep, ev))
+    assert validate_report(build_report(ev, CFG), load("video"))
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Pistte üç büyük beyaz uçak var.", [3]),
+    ("iki uçağın yanında 12 küçük taşıt", [2, 12]),
+    ("on iki gemi", [12]),
+    ("yirmi beş otomobil", [25]),
+    ("İki uçak", [2]),
+    ("iki yönde ilerleyen araçlar", []),
+    ("bir uçak", []),
+    ("yaklaşık on araç", []),
+    ("iki veya üç gemi", []),
+    ("iki otobüs durağı", []),
+    ("iki uçak pistte", [2]),
+    ("iki kamyonet", [2]),
+    ("pistte iki araba yarışıyor", [2]),
+    ("en az iki gemi", []),
+])
+def test_caption_counts(text, expected):
+    assert [m["count"] for m in LEX.caption_counts(text)] == expected
+
+
+def test_class_names_match_glossary():
+    glossary = yaml.safe_load((ROOT / "configs" / "glossary_tr.yaml").read_text(encoding="utf-8"))
+    diff = {k: (v, glossary[k]) for k, v in LEX.objects.items() if k in glossary and glossary[k] != v}
+    assert not diff
+
+
+def test_all_capera_classes_translated():
+    ids = (ROOT / "data" / "subsets" / "capera_eval_200.txt").read_text(encoding="utf-8").split()
+    classes = {i.rsplit("_", 1)[0].lower() for i in ids}
+    assert len(classes) == 25 and classes <= set(LEX.events)
+
+
+def test_cli(tmp_path):
+    assert main([str(EX / "evidence_*.json"), "--out", str(tmp_path)]) == 0
+    assert len(list(tmp_path.glob("report_*.md"))) == len(list(tmp_path.glob("report_*.json"))) == 3
