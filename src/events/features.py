@@ -18,7 +18,7 @@ import numpy as np
 from tqdm import tqdm
 
 from src.common.config import load_config
-from src.events.common import ClipEncoder, ensure_extracted, video_class
+from src.events.common import ClipEncoder, ensure_extracted, video_class, video_key
 
 
 def _json_ids(path: str | Path) -> list[str]:
@@ -26,17 +26,18 @@ def _json_ids(path: str | Path) -> list[str]:
     return sorted(x["video_id"] for x in data)
 
 
-def split_ids(paths: dict, split: str, all_videos: list[str] | None = None) -> list[str]:
-    """CapERA bölünmesi. train JSON'ı yoksa train = zip'teki tüm videolar - test JSON'ındakiler
-    (CapERA'nın train/test bölünmesi tam olarak budur: 1.473 + 1.391 = 2.864)."""
+def split_ids(paths: dict, split: str, index: dict[str, Path] | None = None) -> list[str]:
+    """CapERA bölünmesinin video adları. CapERA'nın train/test'i ERA zip'indeki Videos/Train ve
+    Videos/Test klasörleriyle aynıdır (1.473 + 1.391). JSON yoksa zip'teki klasörden alınır."""
     cap = paths["datasets"]["capera"]
     key = {"train": "captions_train", "test": "captions_test"}[split]
     if Path(cap[key]).exists():
         return _json_ids(cap[key])
-    if split == "train" and all_videos is not None and Path(cap["captions_test"]).exists():
-        test = {Path(v).name.replace(" ", "") for v in _json_ids(cap["captions_test"])}
-        print(f"UYARI: {cap[key]} yok; train = zip'teki videolar - test ({len(test)})")
-        return sorted(v for v in all_videos if v not in test)
+    if index is not None:
+        names = sorted(k.split("/", 1)[1] for k in index if k.startswith(f"{split}/"))
+        if names:
+            print(f"UYARI: {cap[key]} yok; {split} = zip'teki Videos/{split.title()} klasörü ({len(names)} video)")
+            return names
     raise FileNotFoundError(cap[key])
 
 
@@ -67,7 +68,7 @@ def main(argv=None) -> int:
     partial = out.with_suffix(".partial.npz")
 
     index = ensure_extracted(paths["datasets"]["capera"]["videos_zip"], cfg["extract_dir"])
-    ids = split_ids(paths, args.split, sorted(index))[: args.limit]
+    ids = split_ids(paths, args.split, index)[: args.limit]
     done_ids, feats = [], []
     if partial.exists():
         d_ids, _, d_feats = load_features(partial)
@@ -77,7 +78,7 @@ def main(argv=None) -> int:
     enc = ClipEncoder(cfg["clip_model"])
     missing = []
     for i, vid in enumerate(tqdm([v for v in ids if v not in done], desc=args.split)):
-        path = index.get(Path(vid).name.replace(" ", ""))
+        path = index.get(video_key(args.split, vid))
         f = enc.video(path, cfg["n_frames"]) if path else None
         if f is None:
             missing.append(vid)
