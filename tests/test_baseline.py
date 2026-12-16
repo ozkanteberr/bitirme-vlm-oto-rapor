@@ -12,12 +12,15 @@ from src.captioning.dataset import ROOT
 from src.captioning.train import check_splits, main
 from src.captioning.training_data import split_records, training_references
 from src.common.config import load_config
+from src.captioning.tokenizer import from_checkpoint
 
 
 def tiny_config():
     cfg = load_config(ROOT / "configs/baseline.yaml")
     cfg["model"].update(pretrained=False, d_model=16, nhead=2, num_layers=1, dim_feedforward=32,
-                        dropout=0.0, max_tokens=12, max_frames=2)
+                        dropout=0.0, max_tokens=32, max_frames=2)
+    cfg["tokenizer"].update(vocab_size=64)
+    cfg["fine_tune"].update(epochs=1)
     cfg["data"].update(image_size=32, min_frequency=1)
     cfg["train"].update(epochs=1, workers=0, batch_size=2, device="cpu")
     return cfg
@@ -80,7 +83,7 @@ def test_real_tiny_training_checkpoint_and_resume(tmp_path):
     checkpoint = torch.load(tmp_path / "run/best.pt", weights_only=True)
     assert checkpoint["epoch"] == 1 and checkpoint["history"][0]["validation_loss"] > 0
     assert main(args + ["--resume"]) == 0
-    loaded = CaptionModel(len(checkpoint["vocabulary"]), cfg, load_pretrained=False)
+    loaded = CaptionModel(from_checkpoint(checkpoint).vocab_size, cfg, load_pretrained=False)
     loaded.load_state_dict(checkpoint["model"])
 
 

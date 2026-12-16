@@ -17,11 +17,16 @@ def tokens(text):
 
 
 class Vocabulary:
+    """Eski checkpoint'leri okumak için; yeni eğitim SentencePiece kullanır."""
     def __init__(self, words):
         if words[:4] != SPECIAL or len(words) != len(set(words)):
             raise ValueError("Geçersiz sözlük")
         self.words = words
         self.index = {word: i for i, word in enumerate(words)}
+
+    @property
+    def vocab_size(self):
+        return len(self.words)
 
     @classmethod
     def build(cls, captions, min_frequency, max_vocab):
@@ -85,9 +90,19 @@ class CaptionModel(nn.Module):
         resnet = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1
                           if m["pretrained"] and load_pretrained else None)
         self.encoder = nn.Sequential(*list(resnet.children())[:-2])
-        self.frozen = m["freeze_encoder"]
-        for param in self.encoder.parameters():
-            param.requires_grad = not self.frozen
+        blocks = m.get("encoder_trainable_blocks", [] if m["freeze_encoder"] else ["all"])
+        if set(blocks) - {"all", "layer1", "layer2", "layer3", "layer4"}:
+            raise ValueError("Bilinmeyen ResNet eğitim bloğu")
+        if m["freeze_encoder"] and blocks:
+            raise ValueError("Donmuş kodlayıcıda eğitim bloğu açılamaz")
+        self.encoder_blocks = {name: self.encoder[index] for name, index in
+                               (("layer1", 4), ("layer2", 5), ("layer3", 6), ("layer4", 7))}
+        self.trainable_blocks = blocks
+        self.frozen = not blocks
+        self.freeze_batch_norm = m.get("freeze_batch_norm", True)
+        self.encoder.requires_grad_(False)
+        for name in blocks:
+            (self.encoder if name == "all" else self.encoder_blocks[name]).requires_grad_(True)
         self.project = nn.Linear(512, m["d_model"])
         n_positions = (cfg["data"]["image_size"] // 32) ** 2 * m["max_frames"]
         self.visual_position = nn.Embedding(n_positions, m["d_model"])
@@ -106,8 +121,14 @@ class CaptionModel(nn.Module):
 
     def train(self, mode=True):
         super().train(mode)
-        if self.frozen:
-            self.encoder.eval()  # BatchNorm istatistikleri de dondurulur
+        self.encoder.eval()
+        if mode:
+            for name in self.trainable_blocks:
+                (self.encoder if name == "all" else self.encoder_blocks[name]).train(True)
+            if self.freeze_batch_norm:
+                for module in self.encoder.modules():
+                    if isinstance(module, nn.modules.batchnorm._BatchNorm):
+                        module.eval()
         return self
 
     def encode(self, frames, valid_frames):
