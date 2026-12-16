@@ -9,13 +9,14 @@ import json
 import random
 from pathlib import Path
 
-from src.captioning.dataset import ROOT, digest, resolve_media
+from src.captioning.dataset import ROOT, digest, read_ids, resolve_media
 from src.common.config import load_config
 from src.common.io import read_jsonl
 from src.data.translate import _clean, text_key
 
 
-def training_references(dataset, paths):
+def training_references(dataset, paths, ids=None):
+    """ids verilirse yalnızca bu eğitim örnekleri (ör. data/subsets/vrs_train_5000.txt)."""
     ds = paths["datasets"][dataset]
     data = json.loads(Path(ds["captions_train"]).read_text(encoding="utf-8"))
     refs = {}
@@ -35,6 +36,11 @@ def training_references(dataset, paths):
     overlap = set(refs) & heldout
     if overlap and dataset == "vrsbench":
         raise ValueError(f"Kaynak TRAIN ile değerlendirme bölümü çakışıyor: {sorted(overlap)[:3]}")
+    if ids is not None:
+        unknown = set(ids) - refs.keys()
+        if unknown:
+            raise ValueError(f"Kaynak TRAIN'de olmayan {len(unknown)} kimlik, ör. {sorted(unknown)[:3]}")
+        refs = {sid: refs[sid] for sid in ids}
     return {sid: list(dict.fromkeys(texts)) for sid, texts in refs.items()}
 
 
@@ -57,10 +63,11 @@ def main(argv=None):
     ap.add_argument("--config", default=str(ROOT / "configs/baseline.yaml"))
     ap.add_argument("--paths", default=str(ROOT / "configs/paths.yaml"))
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--ids", type=Path, help="Yalnızca bu listedeki eğitim örnekleri (ör. data/subsets/vrs_train_5000.txt)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     cfg, paths = load_config(a.config), load_config(a.paths)
-    refs = training_references(a.dataset, paths)
+    refs = training_references(a.dataset, paths, read_ids(a.ids) if a.ids else None)
     translations = {row["key"]: row for row in read_jsonl(a.translations)}
     missing = {text_key(text): text for texts in refs.values() for text in texts
                if (text_key(text) not in translations or not translations[text_key(text)].get("tr", "").strip()
@@ -93,6 +100,7 @@ def main(argv=None):
     ds = paths["datasets"][a.dataset]
     provenance = {"dataset": a.dataset, "source_split": "train", "seed": cfg["seed"],
                   "validation_fraction": cfg["validation_fraction"], "train": len(train), "validation": len(val),
+                  "ids_file": str(a.ids) if a.ids else None, "ids_sha256": digest(a.ids) if a.ids else None,
                   "source_sha256": digest(ds["captions_train"]), "translations_sha256": digest(a.translations),
                   "media": media_provenance}
     (a.out / "provenance.json").write_text(json.dumps(provenance, indent=2), encoding="utf-8")

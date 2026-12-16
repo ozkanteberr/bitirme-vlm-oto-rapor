@@ -179,13 +179,15 @@ VRSBench değerlendirmesi ve RSICD eğitime alınmaz. CapERA eğitim kimlikleri 
 olarak adlandırılır; test bölümündeki aynı dosya adı farklı videodur.
 
 ```bash
+# vrs_train_5000 çevirileri hazır: Özkan'ın translations.jsonl dosyasını aşağıdaki yola kopyalayın;
+# --dry-run o zaman planned_new_requests: 0 göstermeli. --ids verilmezse 20 bin betimlemenin tamamı çevrilir.
 # Önce yalnızca iş miktarı: anahtarsız, ücretli çağrı yapmaz.
-python -m src.captioning.translate_training --dataset vrsbench --out outputs/train_translations/vrsbench.jsonl --dry-run
+python -m src.captioning.translate_training --dataset vrsbench --ids data/subsets/vrs_train_5000.txt --out outputs/train_translations/vrsbench.jsonl --dry-run
 
 # Eğitim referansları eval çevirilerinden ayrıdır. Küçük pilot: --limit 20.
 # Büyük çeviri işi hafta içi 09–18 fiyat uyarısıyla durur; açık tercih için --yes-peak.
-python -m src.captioning.translate_training --dataset vrsbench --out outputs/train_translations/vrsbench.jsonl
-python -m src.captioning.training_data --dataset vrsbench --translations outputs/train_translations/vrsbench.jsonl --out outputs/train_data/vrsbench
+python -m src.captioning.translate_training --dataset vrsbench --ids data/subsets/vrs_train_5000.txt --out outputs/train_translations/vrsbench.jsonl
+python -m src.captioning.training_data --dataset vrsbench --ids data/subsets/vrs_train_5000.txt --translations outputs/train_translations/vrsbench.jsonl --out outputs/train_data/vrsbench
 
 python -m src.captioning.train --train-manifest outputs/train_data/vrsbench/train.jsonl --val-manifest outputs/train_data/vrsbench/validation.jsonl --out outputs/baseline_vrs
 # Kesinti sonrası aynı config ve verilerle devam:

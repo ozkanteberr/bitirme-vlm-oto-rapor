@@ -35,7 +35,7 @@ def test_vocabulary_train_only_and_split_leakage():
     with pytest.raises(ValueError, match="çakışıyor"):
         check_splits(train, train[:1])
     polluted = copy.deepcopy(val)
-    polluted[0]["id"] = (ROOT / "data/subsets/vrs_eval_500.txt").read_text().splitlines()[0]
+    polluted[0]["id"] = (ROOT / "data/subsets/vrs_eval_500.txt").read_text(encoding="utf-8").splitlines()[0]
     with pytest.raises(ValueError, match="değerlendirme"):
         check_splits(train, polluted)
 
@@ -94,6 +94,9 @@ def test_training_references_exclude_vqa_and_source_eval_overlap(tmp_path):
     evaluation.write_text(json.dumps([{"image_id": "z.png"}]))
     paths = {"datasets": {"vrsbench": {"captions_train": str(train), "captions_eval": str(evaluation)}}}
     assert training_references("vrsbench", paths) == {"a.png": ["Two cars."]}
+    assert training_references("vrsbench", paths, ["a.png"]) == {"a.png": ["Two cars."]}
+    with pytest.raises(ValueError, match="olmayan"):
+        training_references("vrsbench", paths, ["yok.png"])
     evaluation.write_text(json.dumps([{"image_id": "a.png"}]))
     with pytest.raises(ValueError, match="çakışıyor"):
         training_references("vrsbench", paths)
@@ -117,7 +120,7 @@ def test_baseline_inference_keeps_schema_and_original_id(tmp_path, monkeypatch):
     out = tmp_path / "inference"
     args = ["--manifest", str(manifest), "--checkpoint", str(checkpoint), "--device", "cpu", "--out", str(out)]
     assert infer(args) == 0
-    saved = json.loads(record_path(out, "original-id.png").read_text())
+    saved = json.loads(record_path(out, "original-id.png").read_text(encoding="utf-8"))
     assert not validate_evidence(saved["evidence"])
     assert saved["text_tr"] == "araç" and saved["evidence"]["source"]["id"] == "original-id.png"
     assert infer(args + ["--resume"]) == 0

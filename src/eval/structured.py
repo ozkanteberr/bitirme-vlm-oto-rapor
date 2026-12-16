@@ -137,7 +137,7 @@ def main(argv=None):
         raise FileExistsError(a.out)
     cfg = load_config(a.config)
     if a.mode == "detection":
-        output = detection_metrics(json.loads(a.references.read_text()), json.loads(a.predictions.read_text()))
+        output = detection_metrics(json.loads(a.references.read_text(encoding="utf-8")), json.loads(a.predictions.read_text(encoding="utf-8")))
     else:
         pred, refs = list(read_jsonl(a.predictions)), list(read_jsonl(a.references))
         output = (tracking_metrics(pred, refs, **cfg["tracking"]) if a.mode == "tracking" else

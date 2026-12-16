@@ -48,7 +48,7 @@ async def run_batch(rows, cfg, evren, paths, out: Path, *, client=None, resume=F
     if out.exists():
         if not resume:
             raise FileExistsError("Çıktı dizini var; devam için --resume veya yeni --out seçin")
-        if not manifest_file.exists() or json.loads(manifest_file.read_text())["fingerprint"] != identity:
+        if not manifest_file.exists() or json.loads(manifest_file.read_text(encoding="utf-8"))["fingerprint"] != identity:
             raise ValueError("Devam edilemiyor: manifest/model/istem/ayarlar değişmiş")
     else:
         out.mkdir(parents=True)
@@ -106,7 +106,7 @@ async def run_batch(rows, cfg, evren, paths, out: Path, *, client=None, resume=F
     await asyncio.gather(*(worker() for _ in range(n_workers)))
     # Yalnızca bu oturumda doğrulanan başarılı kayıtlar; başarısız eski kayıtlar dahil edilmez.
     failed = {r["id"] for r in failures}
-    predictions = [json.loads(record_path(out, r["id"]).read_text()) for r in rows if r["id"] not in failed]
+    predictions = [json.loads(record_path(out, r["id"]).read_text(encoding="utf-8")) for r in rows if r["id"] not in failed]
     temp = out / "predictions.jsonl.partial"
     with temp.open("w", encoding="utf-8") as stream:
         for row in predictions:

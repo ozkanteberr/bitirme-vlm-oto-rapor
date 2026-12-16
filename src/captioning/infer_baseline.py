@@ -32,7 +32,7 @@ def main(argv=None):
     if a.out.exists():
         if not a.resume:
             raise FileExistsError(a.out)
-        if json.loads((a.out / "experiment.json").read_text())["fingerprint"] != identity:
+        if json.loads((a.out / "experiment.json").read_text(encoding="utf-8"))["fingerprint"] != identity:
             raise ValueError("Checkpoint, ayarlar veya manifest değişmiş")
     else:
         a.out.mkdir(parents=True)
@@ -49,7 +49,7 @@ def main(argv=None):
             media_sha = digest(row["path"])
             dest = record_path(a.out, row["id"])
             if dest.exists():
-                saved = json.loads(dest.read_text())
+                saved = json.loads(dest.read_text(encoding="utf-8"))
                 if saved["input_sha256"] != media_sha:
                     raise ValueError("Mevcut medya değişmiş")
                 successes.append(saved)

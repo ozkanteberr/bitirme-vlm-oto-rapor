@@ -9,7 +9,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from src.captioning.dataset import ROOT
+from src.captioning.dataset import ROOT, read_ids
 from src.captioning.training_data import training_references
 from src.common.config import load_config
 from src.common.io import read_jsonl
@@ -24,13 +24,14 @@ def main(argv=None):
     ap.add_argument("--config", default=str(ROOT / "configs/translation.yaml"))
     ap.add_argument("--evren-config", default=str(ROOT / "configs/evren.yaml"))
     ap.add_argument("--out", type=Path, required=True, help="Bu veri setinin TRAIN translations.jsonl dosyası")
+    ap.add_argument("--ids", type=Path, help="Yalnızca bu listedeki eğitim örnekleri (ör. data/subsets/vrs_train_5000.txt)")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--yes-peak", action="store_true")
     a = ap.parse_args(argv)
     if a.limit is not None and a.limit < 1:
         raise ValueError("limit pozitif olmalı")
-    refs = training_references(a.dataset, load_config(a.paths))
+    refs = training_references(a.dataset, load_config(a.paths), read_ids(a.ids) if a.ids else None)
     texts = list(dict.fromkeys(text for captions in refs.values() for text in captions))
     previous = {row["key"]: row for row in read_jsonl(a.out)}
     todo = [text for text in texts if (text_key(text) not in previous
