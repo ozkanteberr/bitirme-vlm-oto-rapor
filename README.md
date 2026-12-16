@@ -194,7 +194,7 @@ model dosyası ve SHA-256 özeti checkpoint içinde de taşınır. Yeni eğitimd
 tam kelime Vocabulary kullanılmaz; eski checkpoint'ler çıkarımda okunabilir.
 
 2026-12-16'da doğrulanan Drive çeviri dosyasında 5.001 benzersiz İngilizce metnin
-çevirisi hazırdı (`planned_new_requests=0`). TRAIN'den eğitilen 8.000 parçalı
+çevirisi hazırdı (`planned_new_requests=0`). 8.000 parçalık üst sınırla TRAIN'den öğrenilen **4.071 parçalı**
 SentencePiece ile BOS/EOS dahil uzunluklar: ortanca 56, p95 92, p99 109, maksimum 156.
 96 token 143/4.501 açıklamayı (%3,18) keser; **160 token eğitimde hiçbir açıklamayı
 kesmez**. Sınır TRAIN metinlerinden seçildi. Doğrulama uzunlukları ayrıca raporlanır;
