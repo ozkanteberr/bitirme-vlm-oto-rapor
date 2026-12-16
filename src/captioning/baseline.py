@@ -1,0 +1,162 @@
+"""ResNet18 + nedensel Transformer çözücü: görüntü ve örneklenmiş video kareleri."""
+from __future__ import annotations
+
+import collections
+import re
+import unicodedata
+
+import torch
+from torch import nn
+
+SPECIAL = ["<pad>", "<bos>", "<eos>", "<unk>"]
+
+
+def tokens(text):
+    text = unicodedata.normalize("NFC", text).translate(str.maketrans("Iİ", "ıi")).lower()
+    return re.findall(r"\w+|[^\w\s]", text, flags=re.UNICODE)
+
+
+class Vocabulary:
+    def __init__(self, words):
+        if words[:4] != SPECIAL or len(words) != len(set(words)):
+            raise ValueError("Geçersiz sözlük")
+        self.words = words
+        self.index = {word: i for i, word in enumerate(words)}
+
+    @classmethod
+    def build(cls, captions, min_frequency, max_vocab):
+        if min_frequency < 1 or max_vocab < len(SPECIAL):
+            raise ValueError("min_frequency>=1, max_vocab>=4 olmalı")
+        counts = collections.Counter(word for text in captions for word in tokens(text))
+        ordered = sorted((word for word in counts if counts[word] >= min_frequency and word not in SPECIAL),
+                         key=lambda word: (-counts[word], word))
+        return cls(SPECIAL + ordered[:max(0, max_vocab - len(SPECIAL))])
+
+    def encode(self, text, max_tokens):
+        return [1] + [self.index.get(word, 3) for word in tokens(text)[:max_tokens - 2]] + [2]
+
+    def decode(self, values):
+        words = []
+        for value in values:
+            if value == 2:
+                break
+            if value >= 4:
+                words.append(self.words[value])
+        return re.sub(r"\s+([.,;:!?])", r"\1", " ".join(words))
+
+
+def load_frames(path, media_type, cfg):
+    """Eşit aralıklı kareler; görüntü tek kare. Tüm girdiler aynı uzamsal dönüşümden geçer."""
+    from PIL import Image
+    from torchvision import transforms
+    from torchvision.transforms import InterpolationMode
+    transform = transforms.Compose([
+        transforms.Resize((cfg["data"]["image_size"], cfg["data"]["image_size"]),
+                          interpolation=InterpolationMode.BILINEAR),
+        transforms.ToTensor(), transforms.Normalize(cfg["data"]["mean"], cfg["data"]["std"])])
+    if media_type == "image":
+        with Image.open(path) as image:
+            return transform(image.convert("RGB")).unsqueeze(0)
+    import cv2
+    from src.evren.media import video_info
+    info = video_info(path)
+    n = min(info["n_frames"], cfg["model"]["max_frames"])
+    indices = [round(i * (info["n_frames"] - 1) / max(1, n - 1)) for i in range(n)]
+    frames, capture = [], cv2.VideoCapture(str(path))
+    try:
+        for index in indices:
+            capture.set(cv2.CAP_PROP_POS_FRAMES, index)
+            ok, frame = capture.read()
+            if not ok:
+                raise ValueError(f"Video karesi okunamadı: {index}")
+            frames.append(transform(Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))))
+    finally:
+        capture.release()
+    return torch.stack(frames)
+
+
+class CaptionModel(nn.Module):
+    def __init__(self, vocab_size, cfg, *, load_pretrained=True):
+        super().__init__()
+        from torchvision.models import ResNet18_Weights, resnet18
+        m = cfg["model"]
+        if cfg["data"]["image_size"] % 32 or m["max_tokens"] < 3 or m["max_frames"] < 1:
+            raise ValueError("image_size 32'nin katı, max_tokens>=3 ve max_frames>=1 olmalı")
+        resnet = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1
+                          if m["pretrained"] and load_pretrained else None)
+        self.encoder = nn.Sequential(*list(resnet.children())[:-2])
+        self.frozen = m["freeze_encoder"]
+        for param in self.encoder.parameters():
+            param.requires_grad = not self.frozen
+        self.project = nn.Linear(512, m["d_model"])
+        n_positions = (cfg["data"]["image_size"] // 32) ** 2 * m["max_frames"]
+        self.visual_position = nn.Embedding(n_positions, m["d_model"])
+        self.embedding = nn.Embedding(vocab_size, m["d_model"], padding_idx=0)
+        self.text_position = nn.Embedding(m["max_tokens"], m["d_model"])
+        layer = nn.TransformerDecoderLayer(m["d_model"], m["nhead"], m["dim_feedforward"],
+                                           m["dropout"], batch_first=True)
+        self.decoder = nn.TransformerDecoder(layer, m["num_layers"])
+        # TransformerDecoder kopyalarının başlangıç ağırlıkları ayrı örneklenir.
+        for decoder_layer in self.decoder.layers:
+            for p in decoder_layer.parameters():
+                if p.dim() > 1:
+                    nn.init.xavier_uniform_(p)
+        self.output = nn.Linear(m["d_model"], vocab_size)
+        self.max_tokens = m["max_tokens"]
+
+    def train(self, mode=True):
+        super().train(mode)
+        if self.frozen:
+            self.encoder.eval()  # BatchNorm istatistikleri de dondurulur
+        return self
+
+    def encode(self, frames, valid_frames):
+        b, t, c, h, w = frames.shape
+        features = self.encoder(frames.reshape(b * t, c, h, w))
+        _, channels, height, width = features.shape
+        memory = features.reshape(b, t, channels, height * width).permute(0, 1, 3, 2).reshape(b, -1, channels)
+        memory = self.project(memory)
+        memory = memory + self.visual_position(torch.arange(memory.shape[1], device=frames.device))[None]
+        mask = (~valid_frames).repeat_interleave(height * width, dim=1)
+        return memory, mask
+
+    def decode(self, ids, memory, memory_mask):
+        positions = torch.arange(ids.shape[1], device=ids.device)
+        target = self.embedding(ids) + self.text_position(positions)[None]
+        causal = torch.triu(torch.ones((ids.shape[1], ids.shape[1]), device=ids.device, dtype=torch.bool), diagonal=1)
+        hidden = self.decoder(target, memory, tgt_mask=causal, tgt_key_padding_mask=ids.eq(0),
+                              memory_key_padding_mask=memory_mask)
+        return self.output(hidden)
+
+    def forward(self, frames, valid_frames, ids):
+        return self.decode(ids, *self.encode(frames, valid_frames))
+
+    @torch.no_grad()
+    def generate(self, frames, valid_frames):
+        self.eval()
+        memory, mask = self.encode(frames, valid_frames)
+        ids = torch.ones((frames.shape[0], 1), device=frames.device, dtype=torch.long)
+        ended = torch.zeros(frames.shape[0], device=frames.device, dtype=torch.bool)
+        for _ in range(self.max_tokens - 1):
+            logits = self.decode(ids, memory, mask)[:, -1].clone()
+            logits[:, :2] = float("-inf")  # pad/bos yeniden üretilmez
+            next_id = logits.argmax(-1)
+            next_id = torch.where(ended, torch.full_like(next_id, 2), next_id)
+            ids = torch.cat([ids, next_id[:, None]], dim=1)
+            ended |= next_id.eq(2)
+            if bool(ended.all()):
+                break
+        return ids
+
+
+def collate(samples):
+    frames, texts = zip(*samples)
+    b, t = len(frames), max(frame.shape[0] for frame in frames)
+    padded = frames[0].new_zeros((b, t, *frames[0].shape[1:]))
+    valid = torch.zeros((b, t), dtype=torch.bool)
+    ids = torch.zeros((b, max(map(len, texts))), dtype=torch.long)
+    for i, (frame, text) in enumerate(samples):
+        padded[i, :len(frame)] = frame
+        valid[i, :len(frame)] = True
+        ids[i, :len(text)] = torch.tensor(text)
+    return padded, valid, ids
