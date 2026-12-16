@@ -41,6 +41,11 @@ def l2norm(x: np.ndarray) -> np.ndarray:
     return x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-12)
 
 
+def _as_tensor(f):
+    """transformers 5.x get_*_features bir çıktı nesnesi döndürür; 4.x doğrudan tensör."""
+    return f if hasattr(f, "float") else f.pooler_output
+
+
 def softmax(x: np.ndarray) -> np.ndarray:
     e = np.exp(x - x.max(axis=-1, keepdims=True))
     return e / e.sum(axis=-1, keepdims=True)
@@ -65,14 +70,14 @@ class ClipEncoder:
             for i in range(0, len(imgs), batch_size):
                 px = self.proc(images=imgs[i:i + batch_size], return_tensors="pt")["pixel_values"]
                 f = self.model.get_image_features(pixel_values=px.to(self.device, self.dtype))
-                out.append(f.float().cpu().numpy())
+                out.append(_as_tensor(f).float().cpu().numpy())
         return l2norm(np.concatenate(out)) if out else np.zeros((0, self.model.config.projection_dim))
 
     def texts(self, texts: list[str]) -> np.ndarray:
         with self.torch.no_grad():
             tok = self.proc(text=texts, return_tensors="pt", padding=True).to(self.device)
             f = self.model.get_text_features(**tok)
-        return l2norm(f.float().cpu().numpy())
+        return l2norm(_as_tensor(f).float().cpu().numpy())
 
     def video(self, video_path: str | Path, k: int) -> np.ndarray | None:
         """Video özelliği: k karenin özelliklerinin ortalaması (yeniden normalize)."""

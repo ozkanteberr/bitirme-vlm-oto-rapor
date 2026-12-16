@@ -84,6 +84,8 @@ def run_detector(model, image_path: str, cfg: dict) -> tuple[list[dict], int, in
     dets = []
     for i, (xyxy, conf, c) in enumerate(zip(r.boxes.xyxy.tolist(), r.boxes.conf.tolist(),
                                             r.boxes.cls.tolist())):
+        if int(c) >= len(names):  # ağırlık bu sınıf listesiyle eğitilmemiş (ör. COCO modeli)
+            continue
         dets.append(make_detection(f"d{i}", names[int(c)], names_tr[int(c)], conf, xyxy, w, h))
     return dets, w, h
 

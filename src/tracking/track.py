@@ -132,6 +132,7 @@ def run_tracker(model, source: str | Path, cfg: dict) -> list[Obs]:
 def build_evidence(obs: list[Obs], info: dict, cfg: dict, det_cfg: dict, *, source_id: str,
                    dataset: str, path: str, config_path: str, base: dict | None = None) -> dict:
     _, names, names_tr = class_maps(det_cfg["classes"])
+    obs = [o for o in obs if o.cls < len(names)]  # sınıf listesinde olmayan model sınıflarını at
     W, H, fps = info["width"], info["height"], info["fps"]
     n_frames = max(info["n_frames"], max((o.frame for o in obs), default=-1) + 1)
     tracks, id_map = build_tracks(obs, names, names_tr, W, H, fps,
