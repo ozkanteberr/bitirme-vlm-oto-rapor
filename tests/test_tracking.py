@@ -61,3 +61,25 @@ def test_gt_counts_unique_ids():
           Box(1, 4, 0, 0, 10, 10, 0, 4, 0, 0)]  # score 0: sayılmaz
     c = gt_counts(gt, VIS2YOLO)
     assert c[CAR] == 2 and c[PED] == 1
+
+
+def test_split_tune_test_disjoint_and_deterministic():
+    from src.tracking.tune import split_tune_test
+    seqs = [f"s{i}" for i in range(6)]
+    a, b = split_tune_test(seqs, 0.5)
+    assert (a, b) == split_tune_test(list(reversed(seqs)), 0.5)
+    assert len(a) == 3 and not set(a) & set(b) and sorted(a + b) == seqs
+
+
+def test_offline_bytetrack_keeps_one_id_for_moving_box():
+    from src.tracking.tune import Dets, run_offline
+    frames = []
+    for f in range(40):
+        x = 10 + 2 * f
+        conf = 0.15 if f % 5 == 0 else 0.9  # ara sıra düşük güven: ikinci eşleştirme yakalamalı
+        frames.append(Dets(np.array([[x, 50, x + 30, 80]], np.float32), np.array([conf], np.float32),
+                           np.array([CAR], np.float32)))
+    params = dict(TRK["tune"]["default"], conf=0.1)
+    obs = run_offline(frames, params, 30.0, len(NAMES))
+    assert len({o.track_id for o in obs}) == 1
+    assert len(obs) >= 35 and all(o.cls == CAR for o in obs)

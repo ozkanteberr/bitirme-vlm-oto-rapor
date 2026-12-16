@@ -41,6 +41,26 @@ def l2norm(x: np.ndarray) -> np.ndarray:
     return x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-12)
 
 
+POOLINGS = ("mean", "mean_max")
+
+
+def pool_frames(frames: np.ndarray, k: int, pooling: str = "mean") -> np.ndarray:
+    """Kare başı özelliklerden (..., K, D) video özelliği.
+
+    K karelik örneklemden k tanesi eşit aralıkla alınır (sample_frame_indices(16, 8) = 1, 3, ..., 15,
+    yani 16 karenin içinden 8 karelik eşit aralıklı örneklem). pooling:
+      mean     : karelerin ortalaması (yeniden normalize)  -> D boyut
+      mean_max : ortalama ve eleman bazında maksimum yan yana -> 2D boyut
+    """
+    sub = frames[..., sample_frame_indices(frames.shape[-2], k), :].astype(np.float32)
+    mean = l2norm(sub.mean(axis=-2))
+    if pooling == "mean":
+        return mean
+    if pooling == "mean_max":
+        return np.concatenate([mean, l2norm(sub.max(axis=-2))], axis=-1)
+    raise ValueError(f"bilinmeyen pooling: {pooling}")
+
+
 def _as_tensor(f):
     """transformers 5.x get_*_features bir çıktı nesnesi döndürür; 4.x doğrudan tensör."""
     return f if hasattr(f, "float") else f.pooler_output
@@ -85,6 +105,16 @@ class ClipEncoder:
         if not frames:
             return None
         return l2norm(self.images(frames).mean(axis=0))
+
+    def video_frames(self, video_path: str | Path, k: int) -> np.ndarray | None:
+        """Kare başı özellikler (k, D). Videoda k'dan az kare okunursa kareler tekrarlanarak k'ya tamamlanır."""
+        frames = read_frames(video_path, k)
+        if not frames:
+            return None
+        f = self.images(frames)
+        if len(f) < k:
+            f = f[np.linspace(0, len(f) - 1, k).round().astype(int)]
+        return f
 
 
 def event_block(probs: np.ndarray, classes: list[str], class_cfg: dict, top_k: int = 3) -> dict:

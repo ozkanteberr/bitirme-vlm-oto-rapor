@@ -4,6 +4,7 @@
     python -m src.events.features --config configs/events.yaml --split test
 
 Çıktı: <out_dir>/features/<clip_model>_<split>_k<n_frames>.npz  (ids, labels, feats)
+--per-frame ile her karenin özelliği ayrı saklanır (parametre araması: src/events/tune.py).
 Videolar tek tek işlenir; yarıda kesilirse ara dosyadan (.partial.npz) devam eder.
 Bölünme CapERA'nın kendi train/test JSON'larından alınır (1.473 / 1.391 video).
 """
@@ -41,9 +42,12 @@ def split_ids(paths: dict, split: str, index: dict[str, Path] | None = None) -> 
     raise FileNotFoundError(cap[key])
 
 
-def feature_path(cfg: dict, split: str) -> Path:
+def feature_path(cfg: dict, split: str, per_frame: bool = False) -> Path:
+    """Ortalama özellik: <clip>_<split>_k<n>.npz (feats: N x D).
+    Kare başı özellik (parametre araması için): <clip>_<split>_k<n>_kare.npz (feats: N x n x D, float16)."""
     tag = cfg["clip_model"].split("/")[-1]
-    return Path(cfg["out_dir"]) / "features" / f"{tag}_{split}_k{cfg['n_frames']}.npz"
+    k = cfg["tune"]["n_frames_max"] if per_frame else cfg["n_frames"]
+    return Path(cfg["out_dir"]) / "features" / f"{tag}_{split}_k{k}{'_kare' if per_frame else ''}.npz"
 
 
 def load_features(path: str | Path) -> tuple[list[str], list[str], np.ndarray]:
@@ -56,11 +60,13 @@ def main(argv=None) -> int:
     ap.add_argument("--config", default="configs/events.yaml")
     ap.add_argument("--split", choices=["train", "test"], required=True)
     ap.add_argument("--limit", type=int, help="yalnızca ilk N video (hızlı deneme)")
+    ap.add_argument("--per-frame", action="store_true",
+                    help="kare başı özellikleri tune.n_frames_max kareyle kaydet (tune.py için)")
     args = ap.parse_args(argv)
 
     cfg = load_config(args.config)
     paths = load_config(cfg["paths"])
-    out = feature_path(cfg, args.split)
+    out = feature_path(cfg, args.split, args.per_frame)
     if out.exists() and not args.limit:
         print("Zaten var:", out)
         return 0
@@ -79,7 +85,13 @@ def main(argv=None) -> int:
     missing = []
     for i, vid in enumerate(tqdm([v for v in ids if v not in done], desc=args.split)):
         path = index.get(video_key(args.split, vid))
-        f = enc.video(path, cfg["n_frames"]) if path else None
+        if not path:
+            f = None
+        elif args.per_frame:
+            f = enc.video_frames(path, cfg["tune"]["n_frames_max"])
+            f = None if f is None else f.astype(np.float16)
+        else:
+            f = enc.video(path, cfg["n_frames"])
         if f is None:
             missing.append(vid)
             continue

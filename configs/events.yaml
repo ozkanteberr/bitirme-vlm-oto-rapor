@@ -21,6 +21,29 @@ classifier:
   cv_grid: [0.1, 0.3, 1.0, 3.0, 10.0]
   max_iter: 3000
 
+# Parametre araması (src/events/tune.py). Hiçbir değer test kümesine bakılarak seçilmez:
+# doğrusal sınıflandırıcı train içinde 5 katlı CV makro-F1 ile, sıfır-atış istemi train makro-F1 ile seçilir;
+# test yalnızca seçilen ayarla bir kez ölçülür. Kare başı özellikler tek sefer n_frames_max kareyle çıkarılır
+# (features.py --per-frame), daha az kare bu örneklemden eşit aralıkla alınır.
+tune:
+  n_frames_max: 16
+  n_frames: [2, 4, 8, 16]
+  pooling: [mean, mean_max]
+  C: [0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0]
+  class_weight: [none, balanced]
+  cv_folds: 5
+  # karşılaştırma için kütüphane varsayılanları (sklearn C=1, ağırlıksız; CLIP makalesi istemi)
+  default: {n_frames: 8, pooling: mean, C: 1.0, class_weight: none, prompt: "a photo of {}."}
+  zero_shot_prompts:
+    - "{}"
+    - "a photo of {}."
+    - "an aerial drone video frame of {}"
+    - "an aerial photo of {}."
+    - "a drone view of {}."
+    - "an aerial view of a scene with {}."
+    - "a low-altitude UAV image of {}."
+  zero_shot_ensemble: true   # tüm istemlerin metin özelliklerinin ortalaması da bir aday
+
 eval_subset: data/subsets/capera_eval_200.txt
 top_k: 3
 
