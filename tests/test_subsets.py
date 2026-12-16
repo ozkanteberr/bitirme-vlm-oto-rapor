@@ -55,3 +55,28 @@ def test_refuses_overwrite(tmp_path):
     assert main(["--config", str(c), "--paths", str(p)]) == 0
     assert main(["--config", str(c), "--paths", str(p)]) == 1
     assert main(["--config", str(c), "--paths", str(p), "--force"]) == 0
+
+
+def test_train_sample_added_without_touching_others(tmp_path):
+    cfg, paths = fake_data(tmp_path)
+    c, p, d = tmp_path / "s.yaml", tmp_path / "p.yaml", tmp_path / "subsets"
+    c.write_text(yaml.safe_dump(cfg)); p.write_text(yaml.safe_dump(paths))
+    assert main(["--config", str(c), "--paths", str(p)]) == 0
+    before = {f.name: f.read_bytes() for f in d.glob("*.txt")}
+
+    def rec(img, tag):
+        return {"image": img, "conversations": [{"value": f"<image>\n[{tag}] x"}, {"value": "cevap"}]}
+    train = [rec(f"P{i:04d}_0001.png", "caption") for i in range(50, 80)]   # P0050-59 değerlendirmede de var
+    train += [rec(f"{i:05d}_0001.png", "caption") for i in range(100, 110)] + [rec("99999_0001.png", "vqa")]
+    json.dump(train, open(tmp_path / "VRSBench/train.json", "w"))
+    paths["datasets"]["vrsbench"]["captions_train"] = str(tmp_path / "VRSBench/train.json")
+    cfg["subsets"]["vrs_train_5000"] = {"n": 12}
+    c.write_text(yaml.safe_dump(cfg)); p.write_text(yaml.safe_dump(paths))
+    assert main(["--config", str(c), "--paths", str(p)]) == 0
+
+    ids = (d / "vrs_train_5000.txt").read_text().split()
+    assert collections.Counter(map(vrsbench_source, ids)) == {"DOTA": 6, "DIOR": 6}
+    assert "99999_0001.png" not in ids and not any("P0050" <= i[:5] <= "P0059" for i in ids)
+    assert all((d / n).read_bytes() == b for n, b in before.items())
+    m = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
+    assert set(m["subsets"]) == set(cfg["subsets"]) and len(m["source_sha256"]) == 4

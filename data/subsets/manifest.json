@@ -4,7 +4,8 @@
   "source_sha256": {
     "VRSBench_EVAL_Cap.json": "d45fea7288bd7b243c968add4f9d1d2fae473826a4dccb32df0663e209826be2",
     "CapERA_DATASET_test.json": "c721cbbece865d154ffac6c3d407e406b4b02cd902c23f7cabba21b220c2dec8",
-    "dataset_rsicd.json": "5e342037d469d074711676bdb9c02b6942a624530b1959d24d2734e68af9cede"
+    "dataset_rsicd.json": "5e342037d469d074711676bdb9c02b6942a624530b1959d24d2734e68af9cede",
+    "VRSBench_train.json": "8a126b8342eeeb364e5673c166be09f92ebaae81a60dd43885d64dc084be7e73"
   },
   "subsets": {
     "vrs_eval_500": {
@@ -73,6 +74,17 @@
         "Swimming"
       ],
       "n": 35
+    },
+    "vrs_train_5000": {
+      "population": 20262,
+      "eval_overlap_removed": 0,
+      "by_group": {
+        "DIOR": 2500,
+        "DOTA": 2500
+      },
+      "n": 5000,
+      "source": "VRSBench_train.json",
+      "created": "2026-12-15"
     }
   }
 }

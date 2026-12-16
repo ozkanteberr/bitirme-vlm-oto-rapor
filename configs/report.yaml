@@ -1,0 +1,18 @@
+# Rapor üreteci ayarları (src/report/r1.py)
+template_version: r1-0.1
+classes: configs/classes_tr.yaml
+
+# Belirsizlik kuralları. Değerler başlangıç değeridir; modeller çalışınca doğrulama
+# verisinde ayarlanacak (gold_40 üzerinde AYARLANMAZ, o yalnızca son ölçüm içindir).
+thresholds:
+  event_min_score: 0.5        # olay skoru bunun altındaysa olay BELİRSİZ
+  event_min_margin: 0.1       # ilk iki olay adayının skor farkı bundan azsa BELİRSİZ
+  object_min_score: 0.5       # bunun altındaki tespit/iz "düşük güvenli" sayılır
+  max_low_conf_share: 0.34    # sınıftaki düşük güvenli payı bunu aşarsa sayı BELİRSİZ
+  time_tolerance_s: 0.5       # saniye ile kare/fps arasındaki izin verilen fark
+
+# VLM'in verdiği sayılar tek başına kesin kabul edilmez (tespit veya takip gerekir).
+trust_vlm_counts: false
+
+max_boxes_per_claim: 20       # konum iddiasına eklenen örnek kutu sayısı (en yüksek skorlular)
+max_motions_per_class: 5      # metinde tek tek anlatılan yer değiştirme sayısı

@@ -1,0 +1,80 @@
+# Modellerin sınıf adları -> raporda kullanılacak Türkçe ad.
+# Adlar glossary_tr.yaml ile aynı tutulur (tests/test_report.py denetler).
+# Yazım farkı önemsizdir: "small-vehicle", "Small_Vehicle", "small vehicle" aynı sayılır.
+
+objects:
+  # DOTA / VRSBench
+  plane: uçak
+  ship: gemi
+  storage tank: depolama tankı
+  baseball diamond: beyzbol sahası
+  tennis court: tenis kortu
+  basketball court: basketbol sahası
+  ground track field: atletizm pisti
+  harbor: liman
+  bridge: köprü
+  large vehicle: büyük taşıt
+  small vehicle: küçük taşıt
+  helicopter: helikopter
+  roundabout: döner kavşak
+  soccer ball field: futbol sahası
+  swimming pool: yüzme havuzu
+  container crane: konteyner vinci
+  airport: havalimanı
+  helipad: helikopter pisti
+  # DIOR
+  airplane: uçak
+  baseball field: beyzbol sahası
+  chimney: baca
+  dam: baraj
+  expressway service area: otoyol dinlenme tesisi
+  expressway toll station: otoyol gişesi
+  golf field: golf sahası
+  overpass: üst geçit
+  stadium: stadyum
+  train station: tren istasyonu
+  vehicle: taşıt
+  windmill: rüzgâr türbini
+  # VisDrone
+  pedestrian: yaya
+  people: insan
+  person: insan
+  bicycle: bisiklet
+  car: otomobil
+  van: kamyonet
+  truck: kamyon
+  tricycle: üç tekerlekli araç
+  awning tricycle: tenteli üç tekerlekli araç
+  bus: otobüs
+  motor: motosiklet
+  boat: tekne
+
+# Betimleme ile tespiti karşılaştırırken aynı şeyi anlatan sözcükler.
+# words: sözcüğün değişmeyen başlangıcı. covers: bu sözcüğün kapsadığı sınıflar (toplamları karşılaştırılır).
+caption_terms:
+  - {words: [küçük taşıt, küçük araç, küçük arac], covers: [small vehicle]}
+  - {words: [büyük taşıt, büyük araç, büyük arac], covers: [large vehicle]}
+  - {words: [taşıt, araç, arac], covers: [vehicle, small vehicle, large vehicle, car, van, truck, bus, tricycle, awning tricycle, motor]}
+  - {words: [otomobil, araba], covers: [car]}
+  - {words: [kamyonet], covers: [van]}
+  - {words: [kamyon], covers: [truck]}
+  - {words: [otobüs], covers: [bus]}
+  - {words: [motosiklet], covers: [motor]}
+  - {words: [bisiklet], covers: [bicycle]}
+  - {words: [yaya, insan, kişi], covers: [pedestrian, people, person]}
+  - {words: [uçak, uçağ], covers: [plane, airplane]}
+  - {words: [helikopter], covers: [helicopter]}
+  - {words: [gemi], covers: [ship]}
+  - {words: [tekne], covers: [boat, ship]}
+  - {words: [depolama tank], covers: [storage tank]}
+  - {words: [tenis kort], covers: [tennis court]}
+  - {words: [basketbol saha], covers: [basketball court]}
+  - {words: [beyzbol saha], covers: [baseball diamond, baseball field]}
+  - {words: [futbol saha], covers: [soccer ball field]}
+  - {words: [yüzme havuz], covers: [swimming pool]}
+  - {words: [köprü], covers: [bridge]}
+
+# CapERA olay sınıfları
+no_event: NonEvent
+# Olay adları burada tekrarlanmaz, olay modülünün ayar dosyasından (classes: ... tr) okunur.
+events_config: configs/events.yaml

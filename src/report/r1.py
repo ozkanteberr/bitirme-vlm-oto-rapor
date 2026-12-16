@@ -1,0 +1,368 @@
+"""R1: evidence.json -> şablonla doldurulmuş Türkçe rapor.
+
+Model çağırmaz, rastgelelik içermez: aynı kanıt her zaman aynı raporu verir.
+Kanıtta olmayan ya da güvenilir bulunmayan bilgi "BELİRSİZ" yazılır; nedeni de belirtilir.
+
+Kullanım:
+    python -m src.report.r1 schemas/examples/*.json --out outputs/rapor_deneme
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from src.common.config import load_config
+from src.common.text import tr_capitalize
+from src.evidence.schema import REGIONS, validate_evidence
+from src.report.lexicon import Lexicon, load_lexicon, norm_class
+from src.report.schema import evidence_hash, validate_report
+
+ROOT = Path(__file__).resolve().parents[2]
+REGION_ORDER = [r for row in REGIONS for r in row]
+CAPTION, MODEL, SOURCE = "metinsel_aciklama", "model_tespiti", "kaynak_bilgisi"
+
+
+def _num(x: float, digits: int = 1) -> str:
+    return f"{x:.{digits}f}".replace(".", ",")
+
+
+def _regions_text(counter: dict) -> str:
+    return ", ".join(f"{r} bölgede {counter[r]}" for r in REGION_ORDER if counter.get(r))
+
+
+class _Builder:
+    def __init__(self, ev: dict, cfg: dict, lex: Lexicon):
+        self.ev, self.cfg, self.lex = ev, cfg, lex
+        self.thr = cfg["thresholds"]
+        self.video = ev["source"]["media_type"] == "video"
+        self.modules = {m["name"] for m in ev["modules"]}
+        self.claims: list[dict] = []
+
+    def add(self, kind, question, text, basis, refs=None, reason=None, cls=None, value=None):
+        c = {"claim_id": f"c{len(self.claims) + 1}", "kind": kind, "question": question}
+        if cls:
+            c["class"] = cls
+        c["status"] = "BELİRSİZ" if reason else "BELİRLİ"
+        if reason:
+            c["reason"] = reason
+            text = f"{text}: BELİRSİZ ({reason})."
+        c["text_tr"] = text
+        if value is not None:
+            c["value"] = value
+        c["basis"], c["refs"] = basis, refs or {}
+        self.claims.append(c)
+
+    # ---- sınıf başına dayanak ----
+    def facts(self) -> list[dict]:
+        """Her nesne sınıfı için sayı, dayanak tespit/izler ve varsa belirsizlik nedeni."""
+        dets, tracks = defaultdict(list), defaultdict(list)
+        for d in self.ev.get("detections", []):
+            dets[d["class"]].append(d)
+        for t in self.ev.get("tracks", []):
+            tracks[t["class"]].append(t)
+        given: dict[str, dict] = {}
+        rank = {"tracking": 0, "detection": 1, "vlm": 2}
+        for c in self.ev.get("counts", []):  # aynı sınıf iki yöntemle sayılmışsa güvenilir olanı al
+            if c["class"] not in given or rank[c["method"]] < rank[given[c["class"]]["method"]]:
+                given[c["class"]] = c
+
+        out = []
+        for cls in sorted(set(dets) | set(tracks) | set(given)):
+            c = given.get(cls, {})
+            cut = c.get("score_threshold", self.thr["object_min_score"])
+            good = [d for d in dets[cls] if d["score"] >= cut]
+            method = c.get("method") or ("tracking" if tracks[cls] else "detection")
+            per_frame = Counter(d["frame"] for d in good) if self.video else {}
+            peak = max(per_frame.items(), key=lambda kv: (kv[1], -kv[0]), default=None)
+            if method == "tracking":
+                support = tracks[cls]
+                scores = [t["mean_score"] for t in support]
+            else:
+                support, scores = good, [d["score"] for d in good]
+            count = c.get("count", len(support))
+            if not count and not support and cls not in given:
+                continue  # yalnızca eşik altı tespit var
+
+            reason = None
+            if method == "vlm" and not self.cfg["trust_vlm_counts"]:
+                reason = f"sayı yalnızca görüntü-dil modelinin tahmini ({count}), tespitle doğrulanmadı"
+            elif method == "detection" and self.video:
+                reason = "nesne takibi yapılmadı, aynı nesne farklı karelerde yeniden sayılmış olabilir"
+            elif method != "vlm" and len(support) != count:
+                reason = f"bildirilen sayı {count}, dayanağı bulunan {'iz' if method == 'tracking' else 'tespit'} {len(support)}"
+            elif scores:
+                low = sum(s < self.thr["object_min_score"] for s in scores)
+                if low / len(scores) > self.thr["max_low_conf_share"]:
+                    reason = f"{len(scores)} {'izin' if method == 'tracking' else 'tespitin'} {low} tanesi düşük güvenli"
+            given_tr = c.get("class_tr") or next((x.get("class_tr") for x in dets[cls] + tracks[cls]), None)
+            out.append({"class": cls, "tr": self.lex.object_tr(cls, given_tr), "count": count, "method": method,
+                        "dets": good, "tracks": tracks[cls], "peak": peak, "per_frame": per_frame, "reason": reason})
+        return sorted(out, key=lambda f: (-f["count"], f["tr"], f["class"]))
+
+    def caption_conflicts(self, facts: list[dict]) -> tuple[list[str], dict[str, str]]:
+        """Betimlemedeki kesin sayılar tespitle uyuşmuyorsa: (sahne nedenleri, sınıf -> neden)."""
+        scene, by_class = [], {}
+        if "caption" not in self.ev or "detection" not in self.modules:
+            return scene, by_class
+        groups = defaultdict(list)
+        for m in self.lex.caption_counts(self.ev["caption"]["text_tr"]):
+            groups[m["covers"]].append(m)
+        for covers, mentions in groups.items():
+            hit = [f for f in facts if norm_class(f["class"]) in covers and f["method"] != "vlm"]
+            total = sum(f["count"] for f in hit)
+            ok = {total}
+            if self.video:  # videoda betimleme tek bir anı da anlatıyor olabilir
+                frames = Counter()
+                for f in hit:
+                    frames.update(f["per_frame"])
+                ok |= set(frames.values())
+            # "Solda iki, sağda üç uçak": tek tek ya da toplamı tutuyorsa çelişki yok.
+            # "Dört küçük saha" ise bir alt grup olabilir; yalnızca toplamı aşarsa çelişkidir.
+            exact = [m["count"] for m in mentions if not m["partial"]]
+            said = sum(m["count"] for m in mentions)
+            agrees = said in ok or any(n in ok for n in exact) or (not exact and said <= max(ok))
+            if not agrees:
+                m = {"phrase": "\" ve \"".join(m["phrase"] for m in mentions)}
+                found = f"tespitte {total}" if total else "tespitte yok"
+                scene.append(f"betimlemede \"{m['phrase']}\" geçiyor, {found}")
+                for f in hit:
+                    by_class.setdefault(f["class"], f"betimlemede \"{m['phrase']}\" geçiyor, {found}")
+        return scene, by_class
+
+    # ---- iddialar ----
+    def build(self) -> list[dict]:
+        facts = self.facts()
+        scene_reasons, conflicts = self.caption_conflicts(facts)
+        self.scene(scene_reasons)
+        if self.video:
+            self.event()
+        self.objects(facts, conflicts)
+        return self.claims
+
+    def scene(self, reasons):
+        cap = self.ev.get("caption")
+        if not cap:
+            self.add("scene", "ne", "Sahne özeti", [], reason="betimleme yok")
+            return
+        text = cap["text_tr"].strip()
+        self.add("scene", "ne", text.rstrip(".") if reasons else text, [CAPTION], {"blocks": ["caption"]},
+                 reason="; ".join(reasons) or None, value={"caption": text})
+
+    def event(self):
+        e = self.ev.get("event")
+        if not e:
+            self.add("event", "ne", "Olay", [], reason="olay sınıflandırma sonucu yok")
+            return
+        name = self.lex.event_tr(e["label"], e.get("label_tr"))
+        others = [k for k in e.get("top_k", []) if k["label"] != e["label"]]
+        second = max(others, key=lambda k: k["score"], default=None)
+        reason = None
+        if e["score"] < self.thr["event_min_score"]:
+            reason = f"en olası sınıf \"{name}\", skor {_num(e['score'], 2)}"
+        elif second and e["score"] - second["score"] < self.thr["event_min_margin"]:
+            reason = f"\"{name}\" ile \"{self.lex.event_tr(second['label'])}\" skorları birbirine çok yakın"
+        if reason:
+            text = "Olay"
+        elif e["label"].lower() == self.lex.no_event:
+            text = f"Belirgin bir olay görülmüyor (skor {_num(e['score'], 2)})."
+        else:
+            text = f"Olay: {name} (skor {_num(e['score'], 2)})."
+        self.add("event", "ne", text, [MODEL], {"blocks": ["event"]}, reason=reason,
+                 value={"label": e["label"], "score": e["score"]})
+
+    def objects(self, facts, conflicts):
+        if not facts:
+            if "detection" in self.modules:
+                self.add("count", "kaç", "Eşik üstünde güvenle tespit edilen nesne yok.", [MODEL], value={"count": 0})
+            else:
+                self.add("count", "kaç", "Nesneler ve sayıları", [], reason="nesne tespiti yapılmadı")
+            return
+        for f in facts:
+            self.count(f, conflicts.get(f["class"]))
+            if f["method"] == "vlm" or not (f["dets"] or f["tracks"]):
+                if f["count"]:
+                    self.add("location", "nerede", f"{tr_capitalize(f['tr'])} konumu", [], cls=f["class"],
+                             reason="konum veren tespit yok")
+                continue
+            self.location(f)
+            if self.video:
+                self.time(f)
+                self.motion(f)
+
+    def count(self, f, conflict):
+        name, n = tr_capitalize(f["tr"]), f["count"]
+        refs = {"track_ids": [t["track_id"] for t in f["tracks"]]} if f["method"] == "tracking" \
+            else {"det_ids": [d["det_id"] for d in f["dets"]]}
+        if any(c["class"] == f["class"] for c in self.ev.get("counts", [])):
+            refs["blocks"] = ["counts"]
+        value = {"count": n, "method": f["method"]}
+        basis = [CAPTION] if f["method"] == "vlm" else [MODEL]
+        reason = f["reason"] or conflict
+        if reason:
+            text = f"{name} sayısı"
+        elif not n:
+            text = f"{name} tespit edilmedi."
+        elif f["method"] == "tracking":
+            text = f"{name}: video boyunca {n} farklı nesne."
+        else:
+            text = f"{name}: {n} adet."
+        self.add("count", "kaç", text, basis, refs, reason=reason, cls=f["class"], value=value)
+        if f["peak"]:  # takip sayısından ayrı: tek karede görülen en yüksek sayı
+            frame, k = f["peak"]
+            self.add("count", "kaç", f"{name}: incelenen karelerde aynı anda en çok {k} adet (kare {frame}).", [MODEL],
+                     {"det_ids": [d["det_id"] for d in f["dets"] if d["frame"] == frame], "frames": [frame, frame]},
+                     cls=f["class"], value={"max_in_frame": k, "frame": frame})
+
+    def location(self, f):
+        name = tr_capitalize(f["tr"])
+        best = sorted(f["dets"], key=lambda d: -d["score"])[:self.cfg["max_boxes_per_claim"]]
+        refs = {"boxes": [{k: d[k] for k in ("det_id", "bbox", "frame") if k in d} for d in best]}
+        if f["tracks"]:
+            by = Counter(t["start_region"] for t in f["tracks"])
+            text = f"{name} konumu (ilk görüldüğü yer): {_regions_text(by)}."
+            refs["track_ids"] = [t["track_id"] for t in f["tracks"]]
+        elif self.video:
+            frame = f["peak"][0]
+            shown = [d for d in f["dets"] if d["frame"] == frame]
+            by = Counter(d["region"] for d in shown)
+            text = f"{name} konumu (kare {frame}): {_regions_text(by)}."
+            refs = {"boxes": [b for b in refs["boxes"] if b["frame"] == frame],
+                    "det_ids": [d["det_id"] for d in shown], "frames": [frame, frame]}
+        else:
+            by = Counter(d["region"] for d in f["dets"])
+            text = f"{name} konumu: {_regions_text(by)}."
+            refs["det_ids"] = [d["det_id"] for d in f["dets"]]
+        self.add("location", "nerede", text, [MODEL], refs, cls=f["class"], value={"by_region": dict(by)})
+
+    def time(self, f):
+        name, fps = tr_capitalize(f["tr"]), self.ev["source"]["fps"]
+        if f["tracks"]:
+            a = min(f["tracks"], key=lambda t: t["first_frame"])
+            b = max(f["tracks"], key=lambda t: t["last_frame"])
+            f0, f1, s0, s1 = a["first_frame"], b["last_frame"], a["start_s"], b["end_s"]
+            refs = {"track_ids": sorted({a["track_id"], b["track_id"]})}
+        else:
+            a, b = min(f["dets"], key=lambda d: d["frame"]), max(f["dets"], key=lambda d: d["frame"])
+            f0, f1 = a["frame"], b["frame"]
+            s0, s1 = a.get("time_s", f0 / fps), b.get("time_s", f1 / fps)
+            refs = {"det_ids": sorted({a["det_id"], b["det_id"]})}
+        refs["frames"] = [f0, f1]
+        tol = self.thr["time_tolerance_s"]
+        ok = abs(s0 - f0 / fps) <= tol and abs(s1 - f1 / fps) <= tol
+        # İlk ve son görülme bildirilir; arada hiç kaybolmadığı iddia edilmez.
+        self.add("time", "ne zaman",
+                 f"{name}: ilk {_num(s0)}. saniyede, son {_num(s1)}. saniyede görüldü (kare {f0}–{f1})." if ok
+                 else f"{name} görülme zamanı (kare {f0}–{f1})",
+                 [MODEL, SOURCE], refs, cls=f["class"],
+                 reason=None if ok else "saniye bilgisi kare numarası ve kare hızıyla uyuşmuyor",
+                 value={"start_s": s0, "end_s": s1, "first_frame": f0, "last_frame": f1})
+
+    def motion(self, f):
+        moved = [t for t in f["tracks"] if t["start_region"] != t["end_region"]
+                 and t["mean_score"] >= self.thr["object_min_score"]]
+        if not moved:
+            return
+        moved.sort(key=lambda t: (-(t["last_frame"] - t["first_frame"]), t["track_id"]))
+        for t in moved[:self.cfg["max_motions_per_class"]]:
+            self.add("motion", "nerede",
+                     f"{tr_capitalize(f['tr'])} (iz {t['track_id']}): görüntüde {t['start_region']} bölgeden "
+                     f"{t['end_region']} bölgeye geçti ({_num(t['start_s'])}–{_num(t['end_s'])} sn).",
+                     [MODEL], {"track_ids": [t["track_id"]], "frames": [t["first_frame"], t["last_frame"]]},
+                     cls=f["class"], value={"from": t["start_region"], "to": t["end_region"]})
+
+
+def _render(ev: dict, claims: list[dict], version: str) -> str:
+    s = ev["source"]
+    video = s["media_type"] == "video"
+    size = f"{s['width']}×{s['height']} piksel"
+    if video:
+        size += f", {_num(s['duration_s'])} sn, {s['n_frames']} kare, saniyede {s['fps']:g} kare"
+    lines = [f"# Rapor: {s['id']}", "",
+             f"**Kaynak:** {s['dataset']}, {'video' if video else 'görüntü'}, {size}", ""]
+
+    def section(title, kinds, empty=None):
+        rows = [c for c in claims if c["kind"] in kinds and c["status"] == "BELİRLİ"]
+        if not rows:
+            rows_txt = [empty or "BELİRSİZ (ayrıntı: Belirsiz bilgiler)"]
+        elif title == "Sahne özeti":
+            rows_txt = [c["text_tr"] for c in rows]
+        else:
+            rows_txt = [f"- {c['text_tr']}" for c in rows]
+        lines.extend([f"## {title}", "", *rows_txt, ""])
+
+    section("Sahne özeti", {"scene"})
+    if video:
+        section("Olay", {"event"})
+    section("Nesneler", {"count", "location", "time", "motion"})
+    unclear = [c for c in claims if c["status"] == "BELİRSİZ"]
+    lines += ["## Belirsiz bilgiler", "", *([f"- {c['text_tr']}" for c in unclear] or ["Yok."]), ""]
+    if ev.get("warnings"):
+        lines += ["## Uyarılar", "", *[f"- {w}" for w in ev["warnings"]], ""]
+    notes = ["Konumlar görüntünün 3×3 bölünmesine göredir; coğrafi yön belirtmez."]
+    if any(c["kind"] == "motion" for c in claims):
+        notes.append("Yer değiştirmeler görüntü içindedir; kameranın hareketinden de kaynaklanabilir.")
+    mods = ", ".join(f"{m['name']}: {m['model']}" + (f" ({m['version']})" if m.get("version") else "")
+                     for m in ev["modules"])
+    lines += ["---", "", *notes, "", f"Modeller: {mods}. Şablon: {version}."]
+    return "\n".join(lines) + "\n"
+
+
+def build_report(ev: dict, cfg: dict, lex: Lexicon | None = None) -> dict:
+    """Geçerli bir kanıt sözlüğünden rapor sözlüğü üretir. Kanıt bozuksa ValueError."""
+    if errs := validate_evidence(ev):
+        raise ValueError("Geçersiz kanıt: " + "; ".join(errs))
+    lex = lex or load_lexicon(str(ROOT / cfg["classes"]))
+    claims = _Builder(ev, cfg, lex).build()
+    rep = {
+        "schema_version": "0.1",
+        "source": ev["source"],
+        "system": {"generator": "R1", "template_version": cfg["template_version"],
+                   "evidence_sha256": evidence_hash(ev), "thresholds": cfg["thresholds"],
+                   "modules": ev["modules"]},
+        "claims": claims,
+        "warnings": ev.get("warnings", []),
+        "text_tr": _render(ev, claims, cfg["template_version"]),
+    }
+    if errs := validate_report(rep, ev):
+        raise RuntimeError("Üretilen rapor şemaya uymuyor (koddaki hata): " + "; ".join(errs))
+    return rep
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="evidence.json dosyalarından şablonlu Türkçe rapor üretir.")
+    ap.add_argument("evidence", nargs="+")
+    ap.add_argument("--out", required=True, help="report_*.json ve report_*.md dosyalarının yazılacağı klasör")
+    ap.add_argument("--config", default=str(ROOT / "configs" / "report.yaml"))
+    a = ap.parse_args(argv)
+    cfg = load_config(a.config)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    paths = [p for pat in a.evidence for p in (sorted(glob.glob(pat)) or [pat])]  # PowerShell * açmaz
+    bad, written = 0, set()
+    for p in paths:
+        try:
+            rep = build_report(json.loads(Path(p).read_text(encoding="utf-8")), cfg)
+            s = rep["source"]
+            name = "report_" + re.sub(r"[^\w.-]+", "_", f"{s['dataset']}_{s['id']}")
+            if name in written:
+                raise ValueError(f"{s['id']} bu çalıştırmada ikinci kez geldi, ilk rapor korunuyor")
+        except (OSError, ValueError) as e:
+            print(f"HATA  {p}: {e}")
+            bad += 1
+            continue
+        written.add(name)
+        (out / f"{name}.json").write_text(json.dumps(rep, ensure_ascii=False, indent=2), encoding="utf-8")
+        (out / f"{name}.md").write_text(rep["text_tr"], encoding="utf-8")
+        n = sum(c["status"] == "BELİRSİZ" for c in rep["claims"])
+        print(f"TAMAM {name}: {len(rep['claims'])} iddia, {n} belirsiz")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())

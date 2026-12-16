@@ -31,7 +31,7 @@ def check_splits(train, val):
         raise ValueError("TRAIN/doğrulama örnekleri çakışıyor")
     # Dondurulmuş test listeleri yanlışlıkla source_split=train etiketlense de engellenir.
     for dataset, subset in (("vrsbench", "vrs_eval_500"), ("capera", "capera_eval_200")):
-        heldout = set((ROOT / "data/subsets" / f"{subset}.txt").read_text().splitlines())
+        heldout = set((ROOT / "data/subsets" / f"{subset}.txt").read_text(encoding="utf-8").splitlines())
         if any(ds == dataset and sid in heldout for ds, sid in a | b):
             raise ValueError("Dondurulmuş değerlendirme örneği eğitime karışmış")
 

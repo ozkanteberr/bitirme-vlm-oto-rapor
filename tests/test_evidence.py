@@ -13,7 +13,7 @@ def load(name):
     return json.loads((EX / name).read_text(encoding="utf-8"))
 
 
-@pytest.mark.parametrize("name", ["evidence_image.json", "evidence_video.json"])
+@pytest.mark.parametrize("name", ["evidence_image.json", "evidence_video.json", "evidence_belirsiz.json"])
 def test_examples_valid(name):
     assert validate_evidence(load(name)) == []
 

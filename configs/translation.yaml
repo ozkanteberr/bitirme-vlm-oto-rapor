@@ -8,14 +8,15 @@ max_tokens: 1024
 extra_body:
   chat_template_kwargs: {enable_thinking: false}
 
-# Çevrilecek alt kümeler (data/subsets/*.txt). Aynı İngilizce cümle bir kez çevrilir.
-inputs: [vrs_eval_500, capera_eval_200, rsicd_eval_300]
-
-# QLoRA eğitimi için VRSBench train örneklemi: VRSBench_train.json'un biçimi
-# incelendikten sonra etkinleştirilecek.
-qlora_train_sample: {enabled: false, dataset: vrsbench, n: 5000, seed: 42}
-
-manual_check: {n: 100, seed: 42}         # elle kontrol tablosu (CSV)
+# Çevrilecek kümeler (--set ile seçilir). Aynı İngilizce metin bir kez çevrilir.
+# manual_check: elle kontrol tablosu. Dosya varsa üzerine yazılmaz (doldurulmuş işaretler silinmesin).
+sets:
+  eval:    # değerlendirme referansları
+    inputs: [vrs_eval_500, capera_eval_200, rsicd_eval_300]
+    manual_check: {file: manual_check.csv, n: 100, seed: 42}
+  train:   # küçük VLM'in Türkçe ince ayarı
+    inputs: [vrs_train_5000]
+    manual_check: {file: manual_check_train.csv, n: 50, seed: 42}
 
 # Otomatik kalite kontrolleri (şüpheli çeviriler işaretlenir, elle bakılır)
 checks:

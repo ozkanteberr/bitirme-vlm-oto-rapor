@@ -9,7 +9,9 @@ Yalnızca betimleme JSON'larını okur; görüntü/video gerekmez.
     data/subsets/vrs_eval_500.txt, capera_eval_200.txt, rsicd_eval_300.txt, gold_40.txt
     data/subsets/manifest.json   -> seed, kaynak dosyaların SHA-256 özeti, sayılar, sınıf dağılımları
 
-Dosyalar zaten varsa üzerine YAZMAZ (alt kümeler bir kez dondurulur). Bilerek yeniden
+    data/subsets/vrs_train_5000.txt  (eğitim örneklemi)
+
+Dosyalar zaten varsa üzerine YAZMAZ (alt kümeler bir kez dondurulur); yalnızca eksik olanı ekler. Bilerek yeniden
 üretmek için --force verin ve nedenini commit mesajına yazın.
 """
 from __future__ import annotations
@@ -41,6 +43,17 @@ def sha256(path: str | Path) -> str:
 def vrsbench_ids(path) -> list[str]:
     data = json.load(open(path, encoding="utf-8"))
     return sorted({x["image_id"] for x in data if x.get("type", "caption") == "caption"})
+
+
+def vrsbench_train_captions(path) -> dict[str, str]:
+    """VRSBench_train.json'da betimleme, tespit ve soru-cevap kayıtları karışıktır; yalnızca [caption] alınır.
+    Aynı görüntü iki kez geçerse (2 görüntü) ilk betimleme kullanılır."""
+    out: dict[str, str] = {}
+    for x in json.load(open(path, encoding="utf-8")):
+        human, answer = x["conversations"][:2]
+        if "[caption]" in human["value"]:
+            out.setdefault(x["image"], answer["value"])
+    return out
 
 
 def vrsbench_source(image_id: str) -> str:
@@ -120,6 +133,17 @@ def build(cfg_subsets: dict, paths: dict) -> tuple[dict[str, list[str]], dict]:
     info["gold_40"] = {"note": f"VisDrone val'den {g.get('visdrone_val', 0)} dizi, val zip'i açıldığında eklenecek",
                        "capera_classes": sorted(classes)}
 
+    if c := S.get("vrs_train_5000"):
+        src = ds["vrsbench"]["captions_train"]
+        ids = sorted(vrsbench_train_captions(src))
+        # Görüntüler büyük görüntülerden kesilmiş (P0003_0002 -> P0003): değerlendirmeyle ortak olan elenir.
+        parent = lambda i: i.split("_")[0]
+        held = {parent(i) for i in vrsbench_ids(ds["vrsbench"]["captions_eval"])}
+        free = [i for i in ids if parent(i) not in held]
+        out["vrs_train_5000"] = sample_stratified(free, vrsbench_source, c["n"], random.Random(f"{seed}-vrs-train"), equal=True)
+        info["vrs_train_5000"] = {"source_file": src, "population": len(ids), "eval_overlap_removed": len(ids) - len(free),
+                                  "by_group": dict(collections.Counter(map(vrsbench_source, out["vrs_train_5000"])))}
+
     for k in info:
         info[k]["n"] = len(out[k])
     return out, info
@@ -140,9 +164,15 @@ def main(argv=None) -> int:
 
     subsets, info = build(cfg, paths)
     existing = [k for k in subsets if (out_dir / f"{k}.txt").exists()]
+    old = {}
     if existing and not a.force:
-        print(f"Zaten dondurulmuş: {existing}. Üzerine yazmak için --force (nedenini commit'e yazın).")
-        return 1
+        print(f"Zaten dondurulmuş, dokunulmadı: {existing}. Üzerine yazmak için --force (nedenini commit'e yazın).")
+        if len(existing) == len(subsets):
+            return 1
+        subsets = {k: v for k, v in subsets.items() if k not in existing}  # yalnızca yeni eklenenler
+        info = {k: v for k, v in info.items() if k in subsets}
+        if (out_dir / "manifest.json").exists():
+            old = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
 
     for name, ids in subsets.items():
         (out_dir / f"{name}.txt").write_text("\n".join(ids) + "\n", encoding="utf-8", newline="\n")
@@ -152,8 +182,11 @@ def main(argv=None) -> int:
             p = v.pop("source_file")
             sources[Path(p).name] = sha256(p)
             v["source"] = Path(p).name
-    manifest = {"seed": cfg["seed"], "created": dt.date.today().isoformat(),
-                "source_sha256": sources, "subsets": info}
+    for v in info.values():
+        v["created"] = dt.date.today().isoformat()
+    manifest = {"seed": cfg["seed"], "created": old.get("created", dt.date.today().isoformat()),
+                "source_sha256": {**old.get("source_sha256", {}), **sources},
+                "subsets": {**old.get("subsets", {}), **info}}
     (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
                                            encoding="utf-8", newline="\n")
     for name, ids in subsets.items():
