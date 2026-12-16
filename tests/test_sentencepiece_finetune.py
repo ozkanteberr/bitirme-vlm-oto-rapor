@@ -167,3 +167,15 @@ def test_training_manifest_resume_restores_local_media_without_overwriting(tmp_p
     media.unlink()
     assert prepare_data(args + ["--resume"]) == 0
     assert media.exists() and digest(out / "train.jsonl") == manifest_hash
+    moved_archive = tmp_path / "drive-copy.zip"
+    archive.rename(moved_archive)
+    relocated = yaml.safe_load(paths.read_text())
+    relocated["datasets"]["vrsbench"]["images_train_zip"] = str(moved_archive)
+    paths.write_text(yaml.safe_dump(relocated))
+    provenance_hash = digest(out / "provenance.json")
+    assert prepare_data(args + ["--resume"]) == 0
+    assert digest(out / "provenance.json") == provenance_hash
+    assert digest(out / "train.jsonl") == manifest_hash
+    source.write_text(source.read_text() + "\n")
+    with pytest.raises(ValueError, match="kaynağı değişmiş"):
+        prepare_data(args + ["--resume"])

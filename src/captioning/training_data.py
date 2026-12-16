@@ -103,7 +103,13 @@ def main(argv=None):
         for name, records in (("train", train), ("validation", val)):
             if list(read_jsonl(a.out / f"{name}.jsonl")) != records:
                 raise ValueError("Eğitim manifesti değişmiş; mevcut deneyin üzerine yazılmadı")
-        if json.loads((a.out / "provenance.json").read_text(encoding="utf-8")) != provenance:
+        previous = json.loads((a.out / "provenance.json").read_text(encoding="utf-8"))
+        # Colab yerel kopyası ve Drive'daki ZIP aynı SHA'ya sahipse konumu değişebilir.
+        # Manifest yolları, arşiv içeriği ve diğer tüm kaynak özetleri yine eşleşmelidir.
+        for value in (previous, provenance):
+            if "archive_sha256" in value["media"]:
+                value["media"].pop("archive", None)
+        if previous != provenance:
             raise ValueError("Eğitim verisi veya çeviri kaynağı değişmiş")
         print("Eğitim/doğrulama manifestleri doğrulandı; yerel medya hazır.")
         return 0

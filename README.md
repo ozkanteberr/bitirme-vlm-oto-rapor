@@ -226,6 +226,8 @@ kaybolduysa yeniden hazırlanır; mevcut manifest aynıysa korunur. Değişmiş 
 medya, config veya tokenizer ile mevcut deney sürdürülmez. İkinci aşama ilk aşamanın
 dosyalarını değiştirmez. `--prepare-only` medyayı/tokenizer'ı hazırlar; `--dry-run`
 yalnızca çeviri şartını kontrol eder.
+SHA-256 özeti aynı olan ZIP, Colab yerel diski ile Drive arasında taşınabilir;
+bu durumda mevcut manifest ve kaynak kayıtları yeniden yazılmaz.
 
 Aşamaları ayrı çağırmak için:
 
@@ -234,6 +236,20 @@ python -m src.captioning.train --train-manifest <deney>/data/train.jsonl --val-m
 python -m src.captioning.train --train-manifest <deney>/data/train.jsonl --val-manifest <deney>/data/validation.jsonl --stage finetune --init-checkpoint <deney>/frozen/best.pt --out <deney>/layer4_finetune
 python -m src.captioning.compare_baselines --frozen <deney>/frozen --finetune <deney>/layer4_finetune --out <deney>
 ```
+
+2026-12-16 Tesla T4 koşusu (`736ba11`, PyTorch 2.14.1+cu130, SentencePiece 0.2.3):
+
+| Aşama | Tamamlanan epoch | Seçilen epoch | Doğrulama token kaybı | Perplexity |
+|---|---:|---:|---:|---:|
+| frozen | 12 | 8 | 2,893153 | 18,050139 |
+| finetune | 4 | 1 | 2,870861 | 17,652209 |
+
+Her iki aşama erken durdurmayla tamamlandı. Checkpoint karşılaştırması yalnızca
+layer4'te 15 encoder tensörünün değiştiğini; önceki bloklar ve BatchNorm çalışma
+istatistiklerinin korunduğunu doğruladı. Her model, eğitim içi doğrulamadan aynı
+üç görüntüde açıklama üretti (3/3 başarılı). Bu bir çıkarım kontrolüdür.
+[Drive deney klasörü](https://drive.google.com/drive/folders/1Gek9mRCSRtS1-QkHkh6-fx-WkLT37eE_)
+iki modeli, karşılaştırma CSV/JSON'unu, öğrenme eğrilerini ve `verification.json` kaydını içerir.
 
 Tezde test başarımı için iki checkpoint'i **aynı** değerlendirme manifestinde
 `src.captioning.infer_baseline`, aynı referanslarla `src.eval.captions` üzerinden
