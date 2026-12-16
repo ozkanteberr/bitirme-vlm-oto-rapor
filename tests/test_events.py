@@ -24,6 +24,24 @@ def test_video_class():
     assert video_class("NonEvent_3") == "NonEvent"
 
 
+def test_index_keeps_train_and_test_apart(tmp_path):
+    """ERA'da Train ve Test klasörlerinde aynı adlı farklı videolar var; karışmamalı."""
+    from src.events.common import build_index, video_key
+    from src.events.features import split_ids
+    for split in ["Tra", "Test"]:  # gerçek zip'te train klasörünün adı "Tra"
+        d = tmp_path / "Videos" / split / "Baseball"
+        d.mkdir(parents=True)
+        (d / "Baseball_001 .mp4").write_bytes(b"Train" if split == "Tra" else b"Test")
+    (tmp_path / "Videos" / "Tra" / "Baseball" / "Baseball_009 .mp4").write_bytes(b"x")
+    idx = build_index(tmp_path)
+    assert idx[video_key("train", "Baseball_001.mp4")].read_bytes() == b"Train"
+    assert idx[video_key("test", "Baseball_001.mp4")].read_bytes() == b"Test"
+    paths = {"datasets": {"capera": {"captions_train": str(tmp_path / "yok.json"),
+                                     "captions_test": str(tmp_path / "yok2.json")}}}
+    assert split_ids(paths, "train", idx) == ["Baseball_001.mp4", "Baseball_009.mp4"]
+    assert split_ids(paths, "test", idx) == ["Baseball_001.mp4"]
+
+
 def test_sample_frame_indices():
     assert sample_frame_indices(120, 8) == [7, 22, 37, 52, 67, 82, 97, 112]
     assert sample_frame_indices(3, 8) == [0, 1, 2]

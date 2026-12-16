@@ -95,15 +95,39 @@ def event_block(probs: np.ndarray, classes: list[str], class_cfg: dict, top_k: i
             "top_k": [{"label": classes[i], "score": round(float(probs[i]), 4)} for i in order]}
 
 
+def norm_name(name: str) -> str:
+    """'Baseball_001 .mp4' -> 'Baseball_001.mp4' (ERA zip'teki adlarda uzantıdan önce boşluk var)."""
+    return Path(name).name.replace(" ", "")
+
+
+def video_key(split: str, name: str) -> str:
+    """Video dizini anahtarı. ERA'da Train ve Test klasörlerinde AYNI adlı farklı videolar var
+    (ör. Videos/Train/Baseball/Baseball_001.mp4 ve Videos/Test/Baseball/Baseball_001.mp4),
+    bu yüzden yalnızca dosya adı yetmez; bölünme de anahtara girer."""
+    return f"{split.lower()}/{norm_name(name)}"
+
+
+_TRAIN_DIRS = {"train", "training", "tra"}  # ERA zip'inde train klasörünün adı "Videos/Tra"
+
+
+def _split_of(path: Path) -> str:
+    parts = {p.lower() for p in path.parts[:-1]}
+    return "test" if "test" in parts else "train" if parts & _TRAIN_DIRS else ""
+
+
+def build_index(extract_dir: Path) -> dict[str, Path]:
+    return {video_key(_split_of(p.relative_to(extract_dir)), p.name): p for p in extract_dir.rglob("*.mp4")}
+
+
 def ensure_extracted(zip_path: str | Path, extract_dir: str | Path) -> dict[str, Path]:
-    """ERA_Dataset.zip'ten yalnızca videoları (.mp4) bir kez açar; video adı -> yol sözlüğü döndürür.
+    """ERA_Dataset.zip'ten yalnızca videoları (.mp4) bir kez açar; 'train/Ad.mp4' / 'test/Ad.mp4' -> yol.
     Zip'teki tek kare görüntüleri kullanılmadığı için açılmaz (disk ve süre tasarrufu)."""
     extract_dir = Path(extract_dir)
-    index = {p.name.replace(" ", ""): p for p in extract_dir.rglob("*.mp4")} if extract_dir.exists() else {}
+    index = build_index(extract_dir) if extract_dir.exists() else {}
     if not index:
         print(f"Açılıyor (yalnızca .mp4): {zip_path} -> {extract_dir}")
         extract_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(zip_path) as z:
             z.extractall(extract_dir, members=[m for m in z.namelist() if m.lower().endswith(".mp4")])
-        index = {p.name.replace(" ", ""): p for p in extract_dir.rglob("*.mp4")}
+        index = build_index(extract_dir)
     return index
