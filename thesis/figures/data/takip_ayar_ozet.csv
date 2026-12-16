@@ -1,0 +1,5 @@
+kume,dizi_sayisi,takipci,ayar,mota,idf1,id_degisimi,sayim_mae
+TEST,3,ByteTrack,ultralytics varsayılanı,0.351,0.607,159,10.70
+TEST,3,ByteTrack,ayarlı (tune.py),0.365,0.594,37,9.95
+TUMU,6,ByteTrack,ultralytics varsayılanı,0.448,0.682,374,7.46
+TUMU,6,BoT-SORT,ultralytics varsayılanı,0.452,0.696,276,6.59

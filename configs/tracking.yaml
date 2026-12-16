@@ -6,15 +6,16 @@
 detection: configs/detection.yaml   # sınıflar ve ağırlıklar buradan okunur
 paths: configs/paths.yaml
 
-tracker: bytetrack.yaml   # ultralytics içindeki hazır ayar (alternatif: botsort.yaml)
-conf: 0.25                # ByteTrack düşük güvenli kutuları da kullanır; eşik düşük tutulur
-iou: 0.6
+# Aşağıdaki değerler src/tracking/tune.py ile seçildi (2026-12-16; eski/ultralytics değeri parantezde).
+tracker: configs/trackers/bytetrack_ayarli.yaml   # (bytetrack.yaml) alternatif: botsort.yaml
+conf: 0.05                # (0.25) = track_low_thresh; ikinci eşleştirme düşük güvenli kutuları alsın
+iou: 0.5                  # (0.6) NMS; 0.5 ile 0.6 aynı IDF1'i verdi
 imgsz: 960
 fps_default: 30           # VisDrone kare klasörlerinde fps bilgisi yok; 30 kabul edilir
 
 # Kısa, titrek izler çift sayıma yol açar: bundan az karede görülen iz sayılmaz.
-min_track_frames: 15
-count_score_threshold: 0.5   # izin ortalama güveni bunun altındaysa sayılmaz
+min_track_frames: 10         # (15)
+count_score_threshold: 0.4   # (0.5) izin ortalama güveni bunun altındaysa sayılmaz
 
 # evidence.json'a her karenin tespiti değil, her N karede bir örnek yazılır (dosya küçük kalsın)
 evidence_det_stride: 30
