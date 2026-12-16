@@ -30,6 +30,9 @@ convert:
   # Kısmen kesik/örtülü kutuları atma eşiği (VisDrone: truncation 0-2, occlusion 0-2). 2 = hepsini tut.
   max_occlusion: 2
   min_box_px: 2          # bundan küçük kenarı olan kutular atılır
+  # VisDrone val zip'i indirilemezse (ör. Drive indirme kotası) train'den bu kadar dizi
+  # doğrulamaya ayrılır (seed 42, listesi out_dir/holdout_val_sequences.txt). Takip değerlendirmesi de bunları kullanır.
+  holdout_val: 6
 
 train:
   model: yolo11m.pt      # COCO ön eğitimli; Colab T4'te ~1,5 saat (20 epoch, 960 px)
