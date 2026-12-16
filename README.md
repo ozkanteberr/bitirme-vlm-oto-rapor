@@ -251,10 +251,38 @@ istatistiklerinin korunduğunu doğruladı. Her model, eğitim içi doğrulamada
 [Drive deney klasörü](https://drive.google.com/drive/folders/1Gek9mRCSRtS1-QkHkh6-fx-WkLT37eE_)
 iki modeli, karşılaştırma CSV/JSON'unu, öğrenme eğrilerini ve `verification.json` kaydını içerir.
 
-Tezde test başarımı için iki checkpoint'i **aynı** değerlendirme manifestinde
-`src.captioning.infer_baseline`, aynı referanslarla `src.eval.captions` üzerinden
-ölçün. `comparison.csv` eğitim içi doğrulama kaybıdır; BLEU/CIDEr veya test sonucu
-yerine kullanılamaz. VRSBench değerlendirme ve RSICD test görüntüleri eğitime alınmaz.
+2026-12-16'da iki checkpoint, VRSBench'in resmi evaluation/val bölümünden dondurulan
+**aynı 500 görüntüde** değerlendirildi (`vrs_eval_500`, her model 500/500 başarılı).
+Bu görüntüler eğitim ve eğitim içi doğrulama örneklerinden ayrıdır. Checkpoint'ler
+değerlendirme puanlarına göre değiştirilmedi; aynı greedy üretim ve 160 token sınırı
+kullanıldı. Referanslar ve `configs/evaluation.yaml` iki model için aynıdır.
+
+| Metrik | frozen | layer4_finetune |
+|---|---:|---:|
+| BLEU-4 (0–100) | 7,852680 | 7,958428 |
+| ROUGE-L | 0,270513 | 0,268194 |
+| CIDEr (ham) | 0,198049 | 0,176689 |
+| chrF (0–100) | 38,156999 | 38,480156 |
+| BERTScore-F1 | 0,662377 | 0,665346 |
+
+İnce ayar bu koşuda BLEU, chrF ve BERTScore'u artırırken ROUGE-L ve CIDEr'ı
+düşürdü; her metrikte iyileşme elde edilmedi. CIDEr pycocoevalcap ham ölçeğindedir
+(100 ile çarpılmadı); BERTScore Türkçe BERT'in 9. katmanından, IDF ve baseline
+rescaling kapalı olarak hesaplandı.
+
+Hazır Türkçe test referansı bulunmadığından, kullanıcı onayıyla yalnızca bu 500
+İngilizce referans `gemma-4-31b` ve mevcut istem/terim sözlüğüyle çevrildi
+(thinking kapalı, sıcaklık 0). 500 yeni çeviri isteği, 118.365 giriş ve 38.878 çıkış
+tokenı kullanıldı; eksik veya otomatik işaretli çeviri yok. Bu çeviriler eğitime
+eklenmedi. Referanslar **otomatik çeviridir**; `manual_check.csv` içindeki 100 örneğin
+insan kontrolü henüz tamamlanmadı.
+
+[500 görüntülük değerlendirme klasörü](https://drive.google.com/drive/folders/1wnSoduObJG0yfY84yMwzvtAUWBLKLM_d)
+tahminleri, referansları, tüm BLEU-1..4/ROUGE-L/CIDEr/chrF/BERTScore-P/R/F1 puanlarını,
+metrik imzalarını, kaynak özetlerini, `metrics_comparison.csv/json` ve PNG/SVG grafiğini içerir.
+`comparison.csv` yalnızca eğitim içi doğrulama kaybıdır; değerlendirme metrikleri
+`test_vrs_eval_500_20261216/metrics_comparison.csv` dosyasındadır.
+VRSBench değerlendirme ve RSICD test görüntüleri eğitime alınmaz.
 Medya, çeviriler, tokenizer ve ağırlıklar Git dışındaki çıktı dizininde kalır.
 
 Küçük gerçek eğitim adımlarıyla SentencePiece checkpoint yükleme, iki aşama/devam,
