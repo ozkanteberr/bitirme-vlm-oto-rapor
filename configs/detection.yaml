@@ -39,13 +39,18 @@ train:
   epochs: 20
   imgsz: 960             # VisDrone nesneleri küçük: 640 yerine 960
   batch: 8               # T4 (16 GB) için; bellek hatasında 4
-  patience: 5
+  # İlk eğitim patience 5 ile 8. epoch'ta durdu (en iyi: 3. epoch, mAP50-95 0.253); val yalnızca 6 dizi
+  # olduğu için mAP epoch'tan epoch'a dalgalanıyor ve 5 epoch sabır bu dalgalanmaya yetmiyor.
+  # 20 = erken durdurma fiilen kapalı: 20 epoch'un tamamı koşar, öğrenme hızı planın sonuna kadar iner.
+  patience: 20           # (5)
   workers: 2
   project: /content/drive/MyDrive/Bitirme_Projesi/outputs/detection
-  name: yolo11m_visdrone
+  # İlk eğitim yolo11m_visdrone/ klasöründe duruyor; yeni eğitim üzerine yazmasın diye ayrı ad.
+  name: yolo11m_visdrone_p20   # (yolo11m_visdrone)
 
 infer:
-  # Eğitimden sonra en iyi ağırlık buraya kopyalanır (Drive'da kalıcı)
+  # Eğitimden sonra en iyi ağırlık buraya kopyalanır (Drive'da kalıcı).
+  # Şimdilik ilk eğitim; src.detection.compare ile karşılaştırıldıktan sonra iyi olana çevrilecek.
   weights: /content/drive/MyDrive/Bitirme_Projesi/outputs/detection/yolo11m_visdrone/weights/best.pt
   model_name: yolo11m-visdrone   # evidence.json modules[].model
   conf: 0.25

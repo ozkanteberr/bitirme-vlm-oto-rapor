@@ -116,3 +116,17 @@ def test_detection_evidence_valid():
     assert car["count"] == 2 and car["by_region"] == {"sol-üst": 1, "sağ-alt": 1}
     assert all(c["class"] != "pedestrian" for c in ev["counts"])  # eşik altı sayılmaz
     assert ev["caption"]["text_tr"] == "örnek"  # birleştirme başka modülü bozmaz
+
+
+def test_summarize_training_picks_best_map_epoch(tmp_path):
+    from src.detection.compare import summarize_training
+
+    p = tmp_path / "results.csv"
+    p.write_text(
+        "epoch,time,  metrics/mAP50(B),  metrics/mAP50-95(B)\n"
+        "1,288.8,0.392,0.221\n2,579.3,0.412,0.243\n3,868.7,0.415,0.2534\n4,1165.3,0.444,0.2528\n",
+        encoding="utf-8")
+    s = summarize_training(p)
+    assert s["epochs_run"] == 4 and s["best_epoch"] == 3
+    assert s["best_map50_95"] == 0.2534 and s["best_map50"] == 0.415
+    assert s["train_minutes"] == 19.4
