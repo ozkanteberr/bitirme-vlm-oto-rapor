@@ -25,11 +25,14 @@ classifier:
 # doğrusal sınıflandırıcı train içinde 5 katlı CV makro-F1 ile, sıfır-atış istemi train makro-F1 ile seçilir;
 # test yalnızca seçilen ayarla bir kez ölçülür. Kare başı özellikler tek sefer n_frames_max kareyle çıkarılır
 # (features.py --per-frame), daha az kare bu örneklemden eşit aralıkla alınır.
+# Seçilen (2026-12-16, thesis/figures/data/olay_ayar_*): LR 16 kare, ortalama, C=300, ağırlıksız
+#   (CV makro-F1 0.927); sıfır-atış 16 kare, "an aerial drone video frame of {}".
+#   Rapor hattında tune.py'nin classifier.joblib'i kullanılır (kare sayısı ve birleştirme içinde).
 tune:
   n_frames_max: 16
   n_frames: [2, 4, 8, 16]
   pooling: [mean, mean_max]
-  C: [0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0]
+  C: [0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0]
   class_weight: [none, balanced]
   cv_folds: 5
   # karşılaştırma için kütüphane varsayılanları (sklearn C=1, ağırlıksız; CLIP makalesi istemi)

@@ -1,0 +1,33 @@
+n_frames,prompt,train_macro_f1,train_accuracy
+2,{},0.654,0.6565
+2,a photo of {}.,0.6991,0.7081
+2,an aerial drone video frame of {},0.7305,0.7312
+2,an aerial photo of {}.,0.6979,0.7074
+2,a drone view of {}.,0.7029,0.7067
+2,an aerial view of a scene with {}.,0.7127,0.7223
+2,a low-altitude UAV image of {}.,0.7033,0.7155
+2,ortalama,0.7256,0.7339
+4,{},0.6509,0.6524
+4,a photo of {}.,0.6911,0.6999
+4,an aerial drone video frame of {},0.7367,0.7373
+4,an aerial photo of {}.,0.7,0.7101
+4,a drone view of {}.,0.7064,0.7101
+4,an aerial view of a scene with {}.,0.7092,0.7223
+4,a low-altitude UAV image of {}.,0.7025,0.7176
+4,ortalama,0.7307,0.7379
+8,{},0.6559,0.6578
+8,a photo of {}.,0.69,0.6993
+8,an aerial drone video frame of {},0.7374,0.7407
+8,an aerial photo of {}.,0.6978,0.7081
+8,a drone view of {}.,0.7072,0.7135
+8,an aerial view of a scene with {}.,0.7124,0.7251
+8,a low-altitude UAV image of {}.,0.7015,0.7162
+8,ortalama,0.7237,0.7332
+16,{},0.6545,0.6551
+16,a photo of {}.,0.6887,0.6986
+16,an aerial drone video frame of {},0.7382,0.7407
+16,an aerial photo of {}.,0.6976,0.7081
+16,a drone view of {}.,0.701,0.7074
+16,an aerial view of a scene with {}.,0.709,0.721
+16,a low-altitude UAV image of {}.,0.7052,0.7203
+16,ortalama,0.7288,0.7386
