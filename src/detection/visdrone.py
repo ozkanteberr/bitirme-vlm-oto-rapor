@@ -82,18 +82,30 @@ def find_split_dir(extract_dir: str | Path, split: str) -> Path:
 
 
 def ensure_extracted(paths_cfg: dict, split: str, extract_dir: str | Path) -> Path:
-    """Zip'i (Drive'dan) yerel diske bir kez açar; açılmış klasörün yolunu döndürür."""
+    """Zip'i yerel diske bir kez açar; açılmış klasörün yolunu döndürür.
+    Açma tamamlanınca '.<split>.tamam' işareti yazılır. İşaret yoksa (ör. hücre yarıda
+    durduruldu) yarım kalmış klasör silinip zip baştan açılır."""
+    import shutil
     extract_dir = Path(extract_dir)
-    try:
+    marker = extract_dir / f".{split}.tamam"
+    if marker.exists():
         return find_split_dir(extract_dir, split)
+    zpath = Path(paths_cfg["datasets"]["visdrone_mot"][SPLIT_ZIP_KEY[split]])
+    if not zpath.exists():
+        raise FileNotFoundError(f"VisDrone {split} zip'i yok: {zpath}")
+    try:
+        partial = find_split_dir(extract_dir, split)
+        print(f"Yarım kalmış açma bulundu, siliniyor: {partial}")
+        shutil.rmtree(partial)
     except FileNotFoundError:
         pass
-    zpath = paths_cfg["datasets"]["visdrone_mot"][SPLIT_ZIP_KEY[split]]
     print(f"Açılıyor: {zpath} -> {extract_dir}")
     extract_dir.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(zpath) as z:
         z.extractall(extract_dir)
-    return find_split_dir(extract_dir, split)
+    split_dir = find_split_dir(extract_dir, split)
+    marker.write_text("ok\n", encoding="utf-8")
+    return split_dir
 
 
 def list_sequences(split_dir: Path) -> list[str]:

@@ -77,6 +77,26 @@ def test_convert_only_given_sequences(tmp_path):
     assert [p.stem for p in (tmp_path / "y" / "labels" / "val").iterdir()] == ["b_0000001"]
 
 
+def test_ensure_extracted_redoes_partial(tmp_path):
+    import zipfile
+    from src.detection.visdrone import ensure_extracted
+    zp = tmp_path / "VisDrone2019-MOT-train.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("VisDrone2019-MOT-train/sequences/s1/0000001.jpg", b"x")
+        z.writestr("VisDrone2019-MOT-train/annotations/s1.txt", "")
+    ext = tmp_path / "ext"
+    partial = ext / "VisDrone2019-MOT-train" / "sequences" / "yarim"   # durdurulmuş açmadan kalan
+    partial.mkdir(parents=True)
+    paths = {"datasets": {"visdrone_mot": {"train_zip": str(zp), "val_zip": str(tmp_path / "yok.zip")}}}
+    d = ensure_extracted(paths, "train", ext)
+    assert sorted(p.name for p in (d / "sequences").iterdir()) == ["s1"]   # yarım klasör silindi
+    assert (ext / ".train.tamam").exists()
+    assert ensure_extracted(paths, "train", ext) == d                       # ikinci çağrı açmaz
+    import pytest
+    with pytest.raises(FileNotFoundError):
+        ensure_extracted(paths, "val", ext)
+
+
 def _image_ev(dets):
     ev = {"schema_version": "0.1",
           "source": {"id": "x.jpg", "dataset": "other", "media_type": "image", "width": 300, "height": 300},
