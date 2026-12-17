@@ -277,6 +277,14 @@ tokenı kullanıldı; eksik veya otomatik işaretli çeviri yok. Bu çeviriler e
 eklenmedi. Referanslar **otomatik çeviridir**; `manual_check.csv` içindeki 100 örneğin
 insan kontrolü henüz tamamlanmadı.
 
+Bu 100 örneğin Codex tarafından yapılan **AI incelemesi** tamamlandı: 84 örnekte
+düzeltme gerektiren sorun görülmedi, 15 örnek için düzeltme önerildi ve 1 kaynak
+ifadesi belirsiz kaldı. Belirsiz üç örneğin görselleri de karşılaştırıldı. Bulgular
+[kontrol tablosuna](https://drive.google.com/file/d/1E2KtsdMVWof6H0ZqGmHhnYG5EZl42Tzk/view)
+ve [inceleme kaydına](https://drive.google.com/file/d/1B4IRqg2im8cdtUh2RDGsfloVOxZ-0gan/view)
+yazıldı. Öneriler ayrı sütunda tutuldu; yukarıdaki metrikler ilk referans sürümüne
+aittir. Bu kayıt insan değerlendirmesi olarak etiketlenmedi.
+
 [500 görüntülük değerlendirme klasörü](https://drive.google.com/drive/folders/1wnSoduObJG0yfY84yMwzvtAUWBLKLM_d)
 tahminleri, referansları, tüm BLEU-1..4/ROUGE-L/CIDEr/chrF/BERTScore-P/R/F1 puanlarını,
 metrik imzalarını, kaynak özetlerini, `metrics_comparison.csv/json` ve PNG/SVG grafiğini içerir.
