@@ -230,7 +230,86 @@ def takip_varsayilan_ayarli():
     kaydet(fig, "takip_varsayilan_ayarli")
 
 
+# ------------------------------------------------------------------------- tespit
+
+TESPIT_TR = {"pedestrian": "yaya", "people": "insan", "bicycle": "bisiklet", "car": "otomobil",
+             "van": "kamyonet", "truck": "kamyon", "tricycle": "üç tekerlekli", "bus": "otobüs",
+             "motor": "motosiklet"}
+
+
+def tespit_egitim_egrisi():
+    """Doğrulama mAP50-95'in epoch'a göre değişimi: patience 5 (erken durdu) ve patience 20."""
+    seri = {}
+    with open(DATA / "tespit_egitim_egrisi.csv", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            seri.setdefault(r["egitim"], []).append((int(r["epoch"]), float(r["map50_95"])))
+    stil = {"patience5": (GRI, "patience 5 (8. epoch'ta erken durdu)"),
+            "patience20": (MAVI, "patience 20 (20 epoch)")}
+    fig, ax = plt.subplots(figsize=(GENISLIK, 6.5 * CM))
+    for ad, (renk, etiket) in stil.items():
+        ep, m = zip(*sorted(seri[ad]))
+        ax.plot(ep, m, color=renk, lw=2, marker="o", ms=3.5, label=etiket)
+        i = int(np.argmax(m))
+        ax.plot(ep[i], m[i], marker="o", ms=9, mfc="none", mec=renk, mew=1.3)
+        ax.annotate(f"en iyi: {ep[i]}. epoch\n{virgul(m[i], 3)}", (ep[i], m[i]), xytext=(0, 10),
+                    textcoords="offset points", ha="center", va="bottom", fontsize=8, color=METIN)
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("Doğrulama mAP50-95")
+    ax.set_xticks(range(1, 21))
+    ax.set_xlim(0.5, 20.5)
+    ax.set_ylim(0.19, 0.275)
+    eksen_virgul(ax, "y", 2)
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="lower left")
+    kaydet(fig, "tespit_egitim_egrisi")
+
+
+def tespit_sinif_map():
+    """Sınıf başına mAP50-95: iki eğitimin en iyi ağırlığı aynı val verisinde."""
+    with open(DATA / "tespit_sinif_map.csv", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if r["sinif"] != "tum"]
+    rows.sort(key=lambda r: float(r["map50_95_patience20"]), reverse=True)
+    x = np.arange(len(rows))
+    w = 0.38
+    fig, ax = plt.subplots(figsize=(GENISLIK, 6.5 * CM))
+    ax.bar(x - w / 2, [float(r["map50_95_patience5"]) for r in rows], w, color=GRI, label="patience 5 (ilk eğitim)")
+    ax.bar(x + w / 2, [float(r["map50_95_patience20"]) for r in rows], w, color=MAVI, label="patience 20 (yeni eğitim)")
+    ax.set_xticks(x, [TESPIT_TR[r["sinif"]] for r in rows], rotation=30, ha="right")
+    ax.set_ylabel("mAP50-95 (doğrulama)")
+    ax.set_ylim(0, 0.65)
+    eksen_virgul(ax, "y", 1)
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="upper right")
+    kaydet(fig, "tespit_sinif_map")
+
+
+def takip_model_karsilastirma():
+    """Aynı (aranmış) ByteTrack ayarlarıyla iki tespit modeli, ayrılmış 6 dizi."""
+    with open(DATA / "takip_model_karsilastirma.csv", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    olcut = [("mota", "MOTA (↑)", 3), ("idf1", "IDF1 (↑)", 3), ("id_degisimi", "ID değişimi (↓)", 0),
+             ("sayim_mae", "Sayım MAE (↓)", 2)]
+    fig, axs = plt.subplots(1, 4, figsize=(GENISLIK, 5.6 * CM))
+    for ax, (kol, baslik, nd) in zip(axs, olcut):
+        vals = [float(r[kol]) for r in rows]
+        bars = ax.bar([0, 1], vals, 0.62, color=[GRI, MAVI])
+        bar_etiket(ax, bars, fmt=lambda h, nd=nd: virgul(h, nd) if nd else f"{h:.0f}")
+        ax.set_title(baslik)
+        ax.set_xticks([0, 1], ["patience\n5", "patience\n20"])
+        ax.set_ylim(0, max(vals) * 1.18)
+        ax.grid(axis="x", visible=False)
+        if kol in ("sayim_mae", "id_degisimi"):
+            ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+        else:
+            eksen_virgul(ax, "y", 1)
+    fig.tight_layout(w_pad=1.2)
+    kaydet(fig, "takip_model_karsilastirma")
+
+
 SEKILLER = {
+    "tespit_egitim_egrisi": tespit_egitim_egrisi,
+    "tespit_sinif_map": tespit_sinif_map,
+    "takip_model_karsilastirma": takip_model_karsilastirma,
     "olay_karisiklik": olay_karisiklik,
     "olay_f1": olay_f1,
     "olay_varsayilan_ayarli": olay_varsayilan_ayarli,
