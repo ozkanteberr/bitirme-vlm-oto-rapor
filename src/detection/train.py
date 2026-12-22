@@ -27,6 +27,7 @@ def main(argv=None) -> int:
     ap.add_argument("--batch", type=int)
     ap.add_argument("--optimizer", help="ör. SGD; 'auto' lr0'ı yok sayar")
     ap.add_argument("--lr0", type=float)
+    ap.add_argument("--close-mosaic", type=int, help="son kaç epoch'ta mosaic kapalı (ultralytics varsayılanı 10)")
     ap.add_argument("--name", help="çıktı klasörü adı (train.name yerine)")
     args = ap.parse_args(argv)
 
@@ -37,7 +38,7 @@ def main(argv=None) -> int:
     for k in ("imgsz", "batch", "name"):
         if getattr(args, k):
             tr[k] = getattr(args, k)
-    extra = {k: getattr(args, k) for k in ("optimizer", "lr0") if getattr(args, k) is not None}
+    extra = {k: getattr(args, k) for k in ("optimizer", "lr0", "close_mosaic") if getattr(args, k) is not None}
     run_dir = Path(tr["project"]) / tr["name"]
 
     if args.resume:

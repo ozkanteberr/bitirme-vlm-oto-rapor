@@ -7,7 +7,9 @@ Neden aşamalı: her eğitim ~1 saat; tam ızgara (3 lr x 2 imgsz) yerine
   2. aşama: en iyi lr0 ile imgsz 1280 denenir.
 Optimizer açıkça AdamW: ultralytics 'auto' iken lr0'ı yok sayar ve bu veri boyunda
 AdamW lr0 = 0.002*5/(4+nc) ≈ 0.0007 seçer; 0.0007 bu yüzden "varsayılan" adaydır.
-Tüm adaylar aynı epoch bütçesiyle eğitilir (adil karşılaştırma). Seçim ölçütü: en iyi
+Tüm adaylar aynı epoch bütçesiyle eğitilir (adil karşılaştırma). Mosaic artırımı ilk yarıda açık,
+son yarıda kapalı (close_mosaic = epochs/2): 20 epoch'luk eğitimdeki oranın aynısı; ultralytics
+varsayılanı (10) 10 epoch'ta mosaic'i hiç açmaz. Seçim ölçütü: en iyi
 epoch'un val mAP50-95'i. Takip/sayım üzerindeki etki notebook'ta ayrıca ölçülür.
 
 Colab kopsa da tekrar çalıştırılabilir: bitmiş eğitimler atlanır, yarım kalan last.pt'den sürer.
@@ -57,7 +59,8 @@ def train_one(config: str, project: Path, imgsz: int, lr0: float, epochs: int, b
         if state == "yarim":
             argv.append("--resume")
         else:
-            argv += ["--epochs", str(epochs), "--imgsz", str(imgsz), "--optimizer", "AdamW", "--lr0", str(lr0)]
+            argv += ["--epochs", str(epochs), "--imgsz", str(imgsz), "--optimizer", "AdamW", "--lr0", str(lr0),
+                     "--close-mosaic", str(epochs // 2)]
             if batch:
                 argv += ["--batch", str(batch)]
         train_main(argv)
