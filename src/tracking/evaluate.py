@@ -117,6 +117,7 @@ def main(argv=None) -> int:
     ap.add_argument("--ilk", type=int, help="yalnızca ilk N dizi (hızlı deneme)")
     ap.add_argument("--weights")
     ap.add_argument("--tag", help="çıktı klasörü adına eklenir (ör. aynı gün iki farklı ağırlık)")
+    ap.add_argument("--imgsz", type=int, help="config'teki imgsz'yi geçersiz kılar (model başka boyutta eğitildiyse)")
     args = ap.parse_args(argv)
 
     import motmetrics as mm
@@ -127,6 +128,8 @@ def main(argv=None) -> int:
     paths = load_config(cfg["paths"])
     if args.weights:
         det_cfg["infer"]["weights"] = args.weights
+    if args.imgsz:
+        cfg["imgsz"] = args.imgsz
     vis2yolo, names, names_tr = class_maps(det_cfg["classes"])
     ev_cfg = cfg["eval"]
     split_name = ev_cfg["split"]

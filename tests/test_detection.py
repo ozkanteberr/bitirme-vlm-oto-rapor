@@ -130,3 +130,26 @@ def test_summarize_training_picks_best_map_epoch(tmp_path):
     assert s["epochs_run"] == 4 and s["best_epoch"] == 3
     assert s["best_map50_95"] == 0.2534 and s["best_map50"] == 0.415
     assert s["train_minutes"] == 19.4
+
+
+def test_tune_run_state_and_best(tmp_path):
+    from src.detection.tune import pick_best, run_name, run_state
+
+    assert run_name(960, 0.0007) == "ayar_i960_lr0p0007"
+    run = tmp_path / "r"
+    assert run_state(run, 2) == "yok"
+    (run / "weights").mkdir(parents=True)
+    (run / "weights" / "last.pt").write_bytes(b"")
+    assert run_state(run, 2) == "yarim"
+    (run / "results.csv").write_text(
+        "epoch,metrics/mAP50(B),metrics/mAP50-95(B)\n1,0.40,0.22\n2,0.41,0.24\n", encoding="utf-8")
+    assert run_state(run, 2) == "bitti" and run_state(run, 3) == "yarim"
+    assert pick_best([{"best_map50_95": 0.2}, {"best_map50_95": 0.25}])["best_map50_95"] == 0.25
+
+
+def test_compare_uses_run_imgsz(tmp_path):
+    from src.detection.compare import run_imgsz
+
+    assert run_imgsz(tmp_path, 960) == 960
+    (tmp_path / "args.yaml").write_text("imgsz: 1280\nbatch: 4\n", encoding="utf-8")
+    assert run_imgsz(tmp_path, 960) == 1280
