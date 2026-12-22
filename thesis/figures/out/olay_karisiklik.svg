@@ -1,0 +1,798 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="461.091663pt" height="395.349998pt" viewBox="0 0 461.091663 395.349998" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-22T14:07:55.600500</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 395.349998 
+L 461.091663 395.349998 
+L 461.091663 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 95.351797 313.409764 
+L 406.601561 313.409764 
+L 406.601561 2.16 
+L 95.351797 2.16 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g clip-path="url(#p42fb34b7ba)">
+    <image xlink:href="data:image/png;base64,
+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" id="imaged1a24e1cba" transform="scale(1 -1) translate(0 -311.04)" x="95.04" y="-2.229998" width="311.76" height="311.04"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <defs>
+       <path id="mcad802c2e9" d="M 0 0 
+L 0 3.5 
+" style="stroke: #666666; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#mcad802c2e9" x="101.576792" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_1">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(103.251734 357.923201) rotate(-90)">beyzbol maçı</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="114.026783" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_2">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(115.701724 362.59242) rotate(-90)">basketbol maçı</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="126.476773" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_3">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(128.151715 353.647733) rotate(-90)">tekne gezisi</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="138.926764" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_4">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(140.601705 352.864608) rotate(-90)">araba yarışı</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="151.376754" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_5">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(153.051696 339.07242) rotate(-90)">konser</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="163.826745" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_6">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(165.498132 341.790389) rotate(-90)">çatışma</text>
+     </g>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_7">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="176.276735" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_7">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(177.951677 336.738358) rotate(-90)">inşaat</text>
+     </g>
+    </g>
+    <g id="xtick_8">
+     <g id="line2d_8">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="188.726726" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_8">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(190.401667 359.877733) rotate(-90)">bisiklet sürme</text>
+     </g>
+    </g>
+    <g id="xtick_9">
+     <g id="line2d_9">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="201.176717" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_9">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(202.848103 339.461795) rotate(-90)">yangın</text>
+     </g>
+    </g>
+    <g id="xtick_10">
+     <g id="line2d_10">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="213.626707" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_10">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(215.301649 328.186326) rotate(-90)">sel</text>
+     </g>
+    </g>
+    <g id="xtick_11">
+     <g id="line2d_11">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="226.076698" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_11">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(227.751639 334.79367) rotate(-90)">hasat</text>
+     </g>
+    </g>
+    <g id="xtick_12">
+     <g id="line2d_12">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="238.526688" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_12">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(240.20163 342.176483) rotate(-90)">heyelan</text>
+     </g>
+    </g>
+    <g id="xtick_13">
+     <g id="line2d_13">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="250.976679" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_13">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(252.65162 360.260545) rotate(-90)">çamur akıntısı</text>
+     </g>
+    </g>
+    <g id="xtick_14">
+     <g id="line2d_14">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="263.426669" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_14">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(265.101611 344.711795) rotate(-90)">olay yok</text>
+     </g>
+    </g>
+    <g id="xtick_15">
+     <g id="line2d_15">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="275.87666" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_15">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(277.551601 380.088045) rotate(-90)">geçit töreni / protesto</text>
+     </g>
+    </g>
+    <g id="xtick_16">
+     <g id="line2d_16">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="288.32665" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_16">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(290.001592 361.230701) rotate(-90)">parti / kutlama</text>
+     </g>
+    </g>
+    <g id="xtick_17">
+     <g id="line2d_17">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="300.776641" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_17">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(302.451582 351.701951) rotate(-90)">tarla sürme</text>
+     </g>
+    </g>
+    <g id="xtick_18">
+     <g id="line2d_18">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="313.226632" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_18">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(314.901573 373.868983) rotate(-90)">polis kovalamacası</text>
+     </g>
+    </g>
+    <g id="xtick_19">
+     <g id="line2d_19">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="325.676622" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_19">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(327.351563 379.501795) rotate(-90)">deprem sonrası hasar</text>
+     </g>
+    </g>
+    <g id="xtick_20">
+     <g id="line2d_20">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="338.126613" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_20">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(339.801554 354.435233) rotate(-90)">dini etkinlik</text>
+     </g>
+    </g>
+    <g id="xtick_21">
+     <g id="line2d_21">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="350.576603" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_21">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(352.251545 333.634295) rotate(-90)">koşu</text>
+     </g>
+    </g>
+    <g id="xtick_22">
+     <g id="line2d_22">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="363.026594" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_22">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(364.701535 352.483983) rotate(-90)">futbol maçı</text>
+     </g>
+    </g>
+    <g id="xtick_23">
+     <g id="line2d_23">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="375.476584" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_23">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(377.147971 339.069139) rotate(-90)">yüzme</text>
+     </g>
+    </g>
+    <g id="xtick_24">
+     <g id="line2d_24">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="387.926575" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_24">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(389.601516 354.809295) rotate(-90)">trafik kazası</text>
+     </g>
+    </g>
+    <g id="xtick_25">
+     <g id="line2d_25">
+      <g>
+       <use xlink:href="#mcad802c2e9" x="400.376565" y="313.409764" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_25">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; fill: #666666" transform="translate(402.051507 364.935233) rotate(-90)">trafik sıkışıklığı</text>
+     </g>
+    </g>
+    <g id="text_26">
+     <text style="font-size: 10px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="250.976679" y="391.031795" transform="rotate(-0 250.976679 391.031795)">Tahmin edilen sınıf</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_26">
+      <defs>
+       <path id="m4499ebea05" d="M 0 0 
+L -3.5 0 
+" style="stroke: #666666; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="8.384995" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_27">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="10.815308" transform="rotate(-0 88.351797 10.815308)">beyzbol maçı (50)</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_27">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="20.834986" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_28">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="23.265298" transform="rotate(-0 88.351797 23.265298)">basketbol maçı (48)</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_28">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="33.284976" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_29">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="35.715289" transform="rotate(-0 88.351797 35.715289)">tekne gezisi (51)</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_29">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="45.734967" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_30">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="48.165279" transform="rotate(-0 88.351797 48.165279)">araba yarışı (19)</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_30">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="58.184957" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_31">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="60.61527" transform="rotate(-0 88.351797 60.61527)">konser (49)</text>
+     </g>
+    </g>
+    <g id="ytick_6">
+     <g id="line2d_31">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="70.634948" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_32">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="73.065261" transform="rotate(-0 88.351797 73.065261)">çatışma (25)</text>
+     </g>
+    </g>
+    <g id="ytick_7">
+     <g id="line2d_32">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="83.084939" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_33">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="85.515251" transform="rotate(-0 88.351797 85.515251)">inşaat (59)</text>
+     </g>
+    </g>
+    <g id="ytick_8">
+     <g id="line2d_33">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="95.534929" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_34">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="97.965242" transform="rotate(-0 88.351797 97.965242)">bisiklet sürme (53)</text>
+     </g>
+    </g>
+    <g id="ytick_9">
+     <g id="line2d_34">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="107.98492" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_35">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="110.415232" transform="rotate(-0 88.351797 110.415232)">yangın (56)</text>
+     </g>
+    </g>
+    <g id="ytick_10">
+     <g id="line2d_35">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="120.43491" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_36">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="122.865223" transform="rotate(-0 88.351797 122.865223)">sel (49)</text>
+     </g>
+    </g>
+    <g id="ytick_11">
+     <g id="line2d_36">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="132.884901" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_37">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="135.315213" transform="rotate(-0 88.351797 135.315213)">hasat (64)</text>
+     </g>
+    </g>
+    <g id="ytick_12">
+     <g id="line2d_37">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="145.334891" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_38">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="147.765204" transform="rotate(-0 88.351797 147.765204)">heyelan (49)</text>
+     </g>
+    </g>
+    <g id="ytick_13">
+     <g id="line2d_38">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="157.784882" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_39">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="160.215194" transform="rotate(-0 88.351797 160.215194)">çamur akıntısı (51)</text>
+     </g>
+    </g>
+    <g id="ytick_14">
+     <g id="line2d_39">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="170.234872" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_40">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="172.665185" transform="rotate(-0 88.351797 172.665185)">olay yok (155)</text>
+     </g>
+    </g>
+    <g id="ytick_15">
+     <g id="line2d_40">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="182.684863" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_41">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="185.115175" transform="rotate(-0 88.351797 185.115175)">geçit töreni / protesto (49)</text>
+     </g>
+    </g>
+    <g id="ytick_16">
+     <g id="line2d_41">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="195.134854" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_42">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="197.565166" transform="rotate(-0 88.351797 197.565166)">parti / kutlama (50)</text>
+     </g>
+    </g>
+    <g id="ytick_17">
+     <g id="line2d_42">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="207.584844" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_43">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="210.015157" transform="rotate(-0 88.351797 210.015157)">tarla sürme (52)</text>
+     </g>
+    </g>
+    <g id="ytick_18">
+     <g id="line2d_43">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="220.034835" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_44">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="222.465147" transform="rotate(-0 88.351797 222.465147)">polis kovalamacası (51)</text>
+     </g>
+    </g>
+    <g id="ytick_19">
+     <g id="line2d_44">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="232.484825" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_45">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="234.915138" transform="rotate(-0 88.351797 234.915138)">deprem sonrası hasar (55)</text>
+     </g>
+    </g>
+    <g id="ytick_20">
+     <g id="line2d_45">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="244.934816" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_46">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="247.365128" transform="rotate(-0 88.351797 247.365128)">dini etkinlik (54)</text>
+     </g>
+    </g>
+    <g id="ytick_21">
+     <g id="line2d_46">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="257.384806" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_47">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="259.815119" transform="rotate(-0 88.351797 259.815119)">koşu (86)</text>
+     </g>
+    </g>
+    <g id="ytick_22">
+     <g id="line2d_47">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="269.834797" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_48">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="272.265109" transform="rotate(-0 88.351797 272.265109)">futbol maçı (62)</text>
+     </g>
+    </g>
+    <g id="ytick_23">
+     <g id="line2d_48">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="282.284787" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_49">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="284.7151" transform="rotate(-0 88.351797 284.7151)">yüzme (51)</text>
+     </g>
+    </g>
+    <g id="ytick_24">
+     <g id="line2d_49">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="294.734778" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_50">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="297.16509" transform="rotate(-0 88.351797 297.16509)">trafik kazası (53)</text>
+     </g>
+    </g>
+    <g id="ytick_25">
+     <g id="line2d_50">
+      <g>
+       <use xlink:href="#m4499ebea05" x="95.351797" y="307.184769" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_51">
+      <text style="font-size: 7px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: end; fill: #666666" x="88.351797" y="309.615081" transform="rotate(-0 88.351797 309.615081)">trafik sıkışıklığı (50)</text>
+     </g>
+    </g>
+    <g id="text_52">
+     <text style="font-size: 10px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="9.10375" y="157.784882" transform="rotate(-90 9.10375 157.784882)">Gerçek sınıf (test örneği sayısı)</text>
+    </g>
+   </g>
+   <g id="text_53">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="101.576792" y="9.698228" transform="rotate(-0 101.576792 9.698228)">90</text>
+   </g>
+   <g id="text_54">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="263.426669" y="9.698228" transform="rotate(-0 263.426669 9.698228)">6</text>
+   </g>
+   <g id="text_55">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="114.026783" y="22.148218" transform="rotate(-0 114.026783 22.148218)">94</text>
+   </g>
+   <g id="text_56">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="126.476773" y="34.598209" transform="rotate(-0 126.476773 34.598209)">94</text>
+   </g>
+   <g id="text_57">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="138.926764" y="47.048199" transform="rotate(-0 138.926764 47.048199)">89</text>
+   </g>
+   <g id="text_58">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="263.426669" y="47.048199" transform="rotate(-0 263.426669 47.048199)">5</text>
+   </g>
+   <g id="text_59">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="300.776641" y="47.048199" transform="rotate(-0 300.776641 47.048199)">5</text>
+   </g>
+   <g id="text_60">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="151.376754" y="59.49819" transform="rotate(-0 151.376754 59.49819)">90</text>
+   </g>
+   <g id="text_61">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="263.426669" y="59.49819" transform="rotate(-0 263.426669 59.49819)">6</text>
+   </g>
+   <g id="text_62">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="163.826745" y="71.94818" transform="rotate(-0 163.826745 71.94818)">72</text>
+   </g>
+   <g id="text_63">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="275.87666" y="71.94818" transform="rotate(-0 275.87666 71.94818)">28</text>
+   </g>
+   <g id="text_64">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="176.276735" y="84.398171" transform="rotate(-0 176.276735 84.398171)">83</text>
+   </g>
+   <g id="text_65">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="263.426669" y="84.398171" transform="rotate(-0 263.426669 84.398171)">14</text>
+   </g>
+   <g id="text_66">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="188.726726" y="96.848162" transform="rotate(-0 188.726726 96.848162)">72</text>
+   </g>
+   <g id="text_67">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="263.426669" y="96.848162" transform="rotate(-0 263.426669 96.848162)">17</text>
+   </g>
+   <g id="text_68">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="350.576603" y="96.848162" transform="rotate(-0 350.576603 96.848162)">6</text>
+   </g>
+   <g id="text_69">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="201.176717" y="109.298152" transform="rotate(-0 201.176717 109.298152)">96</text>
+   </g>
+   <g id="text_70">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="213.626707" y="121.748143" transform="rotate(-0 213.626707 121.748143)">92</text>
+   </g>
+   <g id="text_71">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="263.426669" y="121.748143" transform="rotate(-0 263.426669 121.748143)">6</text>
+   </g>
+   <g id="text_72">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="226.076698" y="134.198133" transform="rotate(-0 226.076698 134.198133)">94</text>
+   </g>
+   <g id="text_73">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="238.526688" y="146.648124" transform="rotate(-0 238.526688 146.648124)">67</text>
+   </g>
+   <g id="text_74">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="250.976679" y="146.648124" transform="rotate(-0 250.976679 146.648124)">12</text>
+   </g>
+   <g id="text_75">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="325.676622" y="146.648124" transform="rotate(-0 325.676622 146.648124)">12</text>
+   </g>
+   <g id="text_76">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="250.976679" y="159.098114" transform="rotate(-0 250.976679 159.098114)">90</text>
+   </g>
+   <g id="text_77">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="263.426669" y="171.548105" transform="rotate(-0 263.426669 171.548105)">80</text>
+   </g>
+   <g id="text_78">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="275.87666" y="183.998095" transform="rotate(-0 275.87666 183.998095)">90</text>
+   </g>
+   <g id="text_79">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="151.376754" y="196.448086" transform="rotate(-0 151.376754 196.448086)">6</text>
+   </g>
+   <g id="text_80">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="288.32665" y="196.448086" transform="rotate(-0 288.32665 196.448086)">80</text>
+   </g>
+   <g id="text_81">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="226.076698" y="208.898077" transform="rotate(-0 226.076698 208.898077)">6</text>
+   </g>
+   <g id="text_82">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="300.776641" y="208.898077" transform="rotate(-0 300.776641 208.898077)">94</text>
+   </g>
+   <g id="text_83">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="313.226632" y="221.348067" transform="rotate(-0 313.226632 221.348067)">84</text>
+   </g>
+   <g id="text_84">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="387.926575" y="221.348067" transform="rotate(-0 387.926575 221.348067)">12</text>
+   </g>
+   <g id="text_85">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="263.426669" y="233.798058" transform="rotate(-0 263.426669 233.798058)">5</text>
+   </g>
+   <g id="text_86">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="325.676622" y="233.798058" transform="rotate(-0 325.676622 233.798058)">87</text>
+   </g>
+   <g id="text_87">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="338.126613" y="246.248048" transform="rotate(-0 338.126613 246.248048)">93</text>
+   </g>
+   <g id="text_88">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="188.726726" y="258.698039" transform="rotate(-0 188.726726 258.698039)">14</text>
+   </g>
+   <g id="text_89">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="263.426669" y="258.698039" transform="rotate(-0 263.426669 258.698039)">22</text>
+   </g>
+   <g id="text_90">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="275.87666" y="258.698039" transform="rotate(-0 275.87666 258.698039)">23</text>
+   </g>
+   <g id="text_91">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="350.576603" y="258.698039" transform="rotate(-0 350.576603 258.698039)">34</text>
+   </g>
+   <g id="text_92">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="114.026783" y="271.148029" transform="rotate(-0 114.026783 271.148029)">8</text>
+   </g>
+   <g id="text_93">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="263.426669" y="271.148029" transform="rotate(-0 263.426669 271.148029)">10</text>
+   </g>
+   <g id="text_94">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="363.026594" y="271.148029" transform="rotate(-0 363.026594 271.148029)">81</text>
+   </g>
+   <g id="text_95">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="126.476773" y="283.59802" transform="rotate(-0 126.476773 283.59802)">6</text>
+   </g>
+   <g id="text_96">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="375.476584" y="283.59802" transform="rotate(-0 375.476584 283.59802)">90</text>
+   </g>
+   <g id="text_97">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="138.926764" y="296.04801" transform="rotate(-0 138.926764 296.04801)">8</text>
+   </g>
+   <g id="text_98">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="250.976679" y="296.04801" transform="rotate(-0 250.976679 296.04801)">13</text>
+   </g>
+   <g id="text_99">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="313.226632" y="296.04801" transform="rotate(-0 313.226632 296.04801)">6</text>
+   </g>
+   <g id="text_100">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="387.926575" y="296.04801" transform="rotate(-0 387.926575 296.04801)">55</text>
+   </g>
+   <g id="text_101">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="400.376565" y="296.04801" transform="rotate(-0 400.376565 296.04801)">6</text>
+   </g>
+   <g id="text_102">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="263.426669" y="308.498001" transform="rotate(-0 263.426669 308.498001)">14</text>
+   </g>
+   <g id="text_103">
+    <text style="font-size: 5.5px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #ffffff" x="400.376565" y="308.498001" transform="rotate(-0 400.376565 308.498001)">84</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_3">
+    <path d="M 413.411797 276.964016 
+L 425.32971 276.964016 
+L 425.32971 38.605748 
+L 413.411797 38.605748 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="matplotlib.axis_3"/>
+   <g id="matplotlib.axis_4">
+    <g id="ytick_26">
+     <g id="line2d_51">
+      <defs>
+       <path id="m9bfa0bdc41" d="M 0 0 
+L 3.5 0 
+" style="stroke: #666666; stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#m9bfa0bdc41" x="425.32971" y="276.964016" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_104">
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: start; fill: #666666" x="432.32971" y="280.084133" transform="rotate(-0 432.32971 280.084133)">0</text>
+     </g>
+    </g>
+    <g id="ytick_27">
+     <g id="line2d_52">
+      <g>
+       <use xlink:href="#m9bfa0bdc41" x="425.32971" y="217.374449" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_105">
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: start; fill: #666666" x="432.32971" y="220.494566" transform="rotate(-0 432.32971 220.494566)">25</text>
+     </g>
+    </g>
+    <g id="ytick_28">
+     <g id="line2d_53">
+      <g>
+       <use xlink:href="#m9bfa0bdc41" x="425.32971" y="157.784882" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_106">
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: start; fill: #666666" x="432.32971" y="160.904999" transform="rotate(-0 432.32971 160.904999)">50</text>
+     </g>
+    </g>
+    <g id="ytick_29">
+     <g id="line2d_54">
+      <g>
+       <use xlink:href="#m9bfa0bdc41" x="425.32971" y="98.195315" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_107">
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: start; fill: #666666" x="432.32971" y="101.315432" transform="rotate(-0 432.32971 101.315432)">75</text>
+     </g>
+    </g>
+    <g id="ytick_30">
+     <g id="line2d_55">
+      <g>
+       <use xlink:href="#m9bfa0bdc41" x="425.32971" y="38.605748" style="fill: #666666; stroke: #666666; stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_108">
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: start; fill: #666666" x="432.32971" y="41.725865" transform="rotate(-0 432.32971 41.725865)">100</text>
+     </g>
+    </g>
+    <g id="text_109">
+     <text style="font-size: 10px; font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', serif; text-anchor: middle; fill: #191919" x="456.77346" y="157.784882" transform="rotate(-90 456.77346 157.784882)">Satır içi oran (%)</text>
+    </g>
+   </g>
+   <image xlink:href="data:image/png;base64,
+iVBORw0KGgoAAAANSUhEUgAAABEAAAFLCAYAAAAwD2ffAAAB10lEQVR4nO2aQW5kQQhDPRb3v24WI5Vnn15CS08MHMAyrwy/qpM/P38TNcsaqOr7kCrqq9SAhoaYaEIkI07SF9GB/QpYi5ITb3OiYAZQuwYwi8BalNOpA/ulnIiSWPcltO1qYdIA9qsOLBisB4yIc6OuAwsGa63aJ3VgwWDdlxBon9RdLT7qwJIT6wEj4uyTGgH7Bsh6wIg4OSnOZnuUdmrZAL4D+53ZeRe233Vgv7ft0xd5oIdkBkQEceIBIxo5nZoBmwknEuZqkb5IJpxkW9g04CSQxLovoaF23sgARpiwBRM2bcpJKEwKtNlCEcmyx3U2rUf3JURiEgyTp01MihS2LFqP1qp3cXG+gFm1lOrAkh/XwSylUBLrvoS2gXXfh0B/B6xlOcmqT4a3DaAwA5hdYLMK7LsB5CbWfR8CtVOY7477EgK1Uxe2jzqw5MS6LyFQO4VZj24rCMZElN+oH6Sdupz8B2BD+T/qrGISjIgwmy0YJsGETZTZKQ6TUNopzOm470PbwHoZk1BE3FYQaXaKwySUduoG8KNKM2AfZgDDaKcmnLitoLl23qLTcVtBpHZqXdiyyInbChpr50HAuq0g0hEXiUkmRN4iJ24riNRObVtKgYD9BxtKG1JET6yRAAAAAElFTkSuQmCC" id="image4771be3b8a" transform="scale(1 -1) translate(0 -238.32)" x="413.28" y="-38.88" width="12.24" height="238.32"/>
+   <g id="LineCollection_1"/>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p42fb34b7ba">
+   <rect x="95.351797" y="2.16" width="311.249764" height="311.249764"/>
+  </clipPath>
+ </defs>
+</svg>
