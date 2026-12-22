@@ -39,6 +39,16 @@ def summarize_training(results_csv: Path) -> dict:
     }
 
 
+def run_imgsz(run: Path, default: int) -> int:
+    """Eğitimin kendi args.yaml'ındaki imgsz (her model eğitildiği boyutta doğrulanır)."""
+    args_yaml = run / "args.yaml"
+    if not args_yaml.exists():
+        return default
+    import yaml
+
+    return int((yaml.safe_load(args_yaml.read_text(encoding="utf-8")) or {}).get("imgsz", default))
+
+
 def validate(weights: Path, data_yaml: Path, names: list[str], imgsz: int, batch: int, out_dir: Path, tag: str):
     from ultralytics import YOLO
 
@@ -69,7 +79,9 @@ def main(argv=None) -> int:
     for run in map(Path, args.runs):
         tag = run.name
         info = summarize_training(run / "results.csv") if (run / "results.csv").exists() else {}
-        val_rows = validate(run / "weights" / "best.pt", data_yaml, names, tr["imgsz"], tr["batch"], out, tag)
+        imgsz = run_imgsz(run, tr["imgsz"])
+        val_rows = validate(run / "weights" / "best.pt", data_yaml, names, imgsz, tr["batch"], out, tag)
+        info["imgsz"] = imgsz
         info["val_map50"] = val_rows[0]["map50"]
         info["val_map50_95"] = val_rows[0]["map50_95"]
         summary[tag] = info
