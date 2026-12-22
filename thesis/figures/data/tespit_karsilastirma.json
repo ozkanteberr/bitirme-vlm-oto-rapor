@@ -1,0 +1,5 @@
+{
+  "not": "Iki egitimin best.pt agirligi ayni val verisinde (train'den ayrilan 6 VisDrone-MOT dizisi, 152 kare) ayni ayarlarla (imgsz 960) yeniden dogrulandi. src/detection/compare.py, 2026-12-22.",
+  "yolo11m_visdrone": {"patience": 5, "epochs_run": 8, "best_epoch": 3, "best_map50_95": 0.25341, "best_map50": 0.41518, "train_minutes": 38.6, "val_map50": 0.4159, "val_map50_95": 0.2540},
+  "yolo11m_visdrone_p20": {"patience": 20, "epochs_run": 20, "best_epoch": 9, "best_map50_95": 0.24478, "best_map50": 0.4193, "train_minutes": 112.1, "val_map50": 0.4205, "val_map50_95": 0.2456}
+}

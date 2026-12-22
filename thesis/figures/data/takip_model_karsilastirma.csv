@@ -1,0 +1,3 @@
+model,dizi_sayisi,takipci,mota,idf1,id_degisimi,sayim_mae
+patience5 (ilk egitim),6,ByteTrack ayarli,0.469,0.690,51,6.84
+patience20 (yeni egitim),6,ByteTrack ayarli,0.486,0.695,55,5.17

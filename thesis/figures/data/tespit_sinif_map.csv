@@ -1,0 +1,11 @@
+sinif,map50_95_patience5,map50_95_patience20
+tum,0.254,0.246
+pedestrian,0.154,0.179
+people,0.079,0.114
+bicycle,0.054,0.037
+car,0.586,0.591
+van,0.106,0.164
+truck,0.155,0.119
+tricycle,0.384,0.267
+bus,0.554,0.522
+motor,0.214,0.218

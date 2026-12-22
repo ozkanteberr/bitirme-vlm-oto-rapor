@@ -49,9 +49,13 @@ train:
   name: yolo11m_visdrone_p20   # (yolo11m_visdrone)
 
 infer:
-  # Eğitimden sonra en iyi ağırlık buraya kopyalanır (Drive'da kalıcı).
-  # Şimdilik ilk eğitim; src.detection.compare ile karşılaştırıldıktan sonra iyi olana çevrilecek.
-  weights: /content/drive/MyDrive/Bitirme_Projesi/outputs/detection/yolo11m_visdrone/weights/best.pt
+  # İki eğitim karşılaştırıldı (src.detection.compare + takip değerlendirmesi, ayrılmış 6 dizi):
+  #   patience 5  (8 epoch, en iyi 3.):  val mAP50-95 0.254 | MOTA 0.469 IDF1 0.690 sayım MAE 6.84
+  #   patience 20 (20 epoch, en iyi 9.): val mAP50-95 0.246 | MOTA 0.486 IDF1 0.695 sayım MAE 5.17
+  # Asıl çıktı sayım/takip olduğu için patience 20 seçildi. 9. epoch'tan sonra val düşüyor,
+  # train kaybı düşmeye devam ediyor (aşırı öğrenme) → 20 epoch yeterli, daha uzun eğitim gereksiz.
+  # Eski ağırlık: .../yolo11m_visdrone/weights/best.pt
+  weights: /content/drive/MyDrive/Bitirme_Projesi/outputs/detection/yolo11m_visdrone_p20/weights/best.pt
   model_name: yolo11m-visdrone   # evidence.json modules[].model
   conf: 0.25
   iou: 0.6
