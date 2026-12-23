@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Referans rapor formu</title>
+<style>
+:root{--ink:#1d2329;--soft:#5d6873;--line:#d3d9df;--bg:#f4f6f8;--acc:#1f5f99;--bad:#a8321f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header input{width:120px}
+#durum{color:var(--soft);font-size:13px;margin-left:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.ana{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select,textarea{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:#fff}
+input:disabled{background:var(--bg)}
+textarea{width:100%;resize:vertical;min-height:74px}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:10px 16px 0}
+nav button{padding:3px 8px;font-size:13px}
+nav .tamam{background:#e2f1e7;border-color:#9ccbae}
+nav .basladi{background:#fff4d6;border-color:#dfc677}
+nav .acik{outline:2px solid var(--acc)}
+main{display:grid;grid-template-columns:minmax(360px,1fr) minmax(460px,1fr);gap:16px;padding:12px 16px 60px;align-items:start}
+.sol{position:sticky;top:62px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.sol{position:static}}
+.kutu{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+.ekran{overflow:auto;max-height:calc(100vh - 230px);background:#10151a;border-radius:6px}
+#sahne{position:relative;width:100%}
+#sahne img,#sahne video{display:block;width:100%}
+.izgara{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);pointer-events:none}
+.izgara span{border:1px solid #ffffffa0;color:#fff;font-size:12px;padding:1px 5px;text-shadow:0 0 3px #000,0 0 3px #000}
+.arac,.alt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.arac{margin-top:8px;font-size:14px}
+h2{font-size:16px;margin:0 0 4px}
+.ip{color:var(--soft);font-size:13px;margin:0 0 8px}
+.nesne{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 14px}
+.nesne>div:first-child{flex:1 1 300px}
+.satir{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.satir label{display:flex;gap:5px;align-items:center;font-size:14px}
+.satir input[type=number]{width:74px}
+.satir .genis{flex:1;min-width:120px}
+.b9{display:grid;grid-template-columns:repeat(3,62px);gap:3px;align-content:start}
+.b9 button{padding:5px 0;font-size:12px}
+.b9 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.sil{color:var(--bad)}
+#sorun{color:var(--bad);margin:8px 0 0;padding-left:20px}
+pre{white-space:pre-wrap;font:14px/1.5 "Segoe UI",sans-serif;margin:8px 0 0}
+#kilavuz{max-width:820px;margin:14px auto 60px;padding:22px 28px}
+#kilavuz h2{margin-top:20px}
+#kilavuz li{margin-bottom:5px}
+#kilavuz table{border-collapse:collapse;width:100%}
+#kilavuz td,#kilavuz th{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+@media print{header,nav,main{display:none!important}#kilavuz{display:block!important;border:0}}
+</style></head><body>
+<header><b>Referans rapor formu</b><label>Yazar <input id="yazar" placeholder="adın"></label>
+<button id="bk">Kılavuz</button><button id="disa" class="ana">Yedek al</button><button id="ice">Yedeği aç</button>
+<input type="file" id="dosya" accept=".json" hidden><span id="durum" role="status"></span></header>
+<nav id="nav" aria-label="Örnekler"></nav>
+
+<section id="kilavuz" class="kutu" hidden>
+<h1 style="font-size:22px;margin:0">Referans rapor yazım kılavuzu</h1>
+<p>Bu formda yazdıkların “doğru cevap” olacak: sistemin ürettiği raporlar bunlarla karşılaştırılacak. İki kişi formu birbirinden habersiz doldurur, farklar sonra birlikte görüşülür.</p>
+<h2>Temel kurallar</h2><ol>
+<li><b>Yalnızca gördüğünü yaz.</b> Yer adı, tarih, kişilerin niyeti veya olayın nedeni görüntüden anlaşılmıyorsa yazma.</li>
+<li><b>Sistemin ürettiği rapora, veri setindeki hazır açıklamaya veya diğer kişinin formuna bakma.</b> Yapay zekâdan da yardım alma. Yoksa karşılaştırma anlamını yitirir.</li>
+<li><b>Emin değilsen tahmin etme.</b> “Belirlenemeyenler” bölümüne ne olduğunu ve nedenini yaz.</li>
+<li>Önce bir iki görüntü ve bir video doldurup dur. Kurallar işliyorsa devam et.</li></ol>
+<h2>Bölümler</h2><table>
+<tr><th>Bölüm</th><th>Ne yazılır?</th></tr>
+<tr><td>Sahne özeti</td><td>Bir ile üç cümle: burası nasıl bir yer, en dikkat çeken şey ne? Sayıları buraya değil nesnelere yaz.</td></tr>
+<tr><td>Olay (video)</td><td>Listeden videoyu en iyi anlatan tek olay. Belirgin bir olay yoksa “olay yok”, birkaç olay arasında kaldıysan “belirlenemiyor”.</td></tr>
+<tr><td>Nesneler</td><td>Her nesne türü için bir satır. Adı listede yoksa “diğer” seçip yaz (ör. bina, ağaç). Aynı türü iki satıra bölme.</td></tr>
+<tr><td>Diğer gözlemler</td><td>Nesne satırına sığmayan önemli bilgiler. Her satıra tek bir bilgi (ör. “Yolun sağ şeridi su altında”).</td></tr>
+<tr><td>Belirlenemeyenler</td><td>Bir analistin merak edeceği ama görüntüden anlaşılamayan bilgi ve nedeni.</td></tr></table>
+<h2>Sayma</h2><ul>
+<li>20'ye kadar tek tek say ve “kesin” seç. Daha fazlaysa veya kalabalıksa “yaklaşık” seç. Sayı veremiyorsan “sayılamıyor”.</li>
+<li>Kenarda kesilen nesneyi türünü tanıyabiliyorsan say. Gölge ve yansımaları sayma.</li>
+<li>Çok küçük taşıtlarda otomobil mi kamyonet mi anlaşılmıyorsa “taşıt” seç. Yürüyen, duran, oturan herkes “insan”dır.</li>
+<li><b>Videoda iki ayrı sayı var:</b> “Toplam”, video boyunca görülen farklı nesnelerin sayısıdır; çıkıp geri giren nesne bir kez sayılır. “Aynı anda en çok”, tek karede birlikte görülen en yüksek sayıdır.</li></ul>
+<h2>Konum ve zaman</h2><ul>
+<li>“Bölgeleri göster” düğmesi görüntüyü dokuz parçaya ayırır. Nesnenin <b>ortası</b> hangi parçadaysa onu seç. Birden fazla nesne varsa bulundukları bütün parçaları seç.</li>
+<li>Videoda nesnelerin ilk göründükleri andaki bölgelerini seç. Yer değiştirdilerse “Hareket” alanına kısaca yaz (ör. “soldan sağa”).</li>
+<li>“İlk” ve “son” saniye, o türden bir nesnenin ilk ve son görüldüğü andır. Videoyu o ana getirip “şu an” düğmesine bas.</li></ul>
+<h2>“Önemli” işareti</h2>
+<p>Kendine şunu sor: bu bilgi raporda olmasa rapor eksik kalır mı? Evetse işaretle. Çoğu örnekte iki ile beş önemli bilgi yeterlidir. Sistemin kapsamı bu işaretlere göre ölçülecek.</p>
+<h2>Uydurma bir örnek</h2>
+<table><tr><td>Sahne özeti</td><td>İki şeritli bir yol ve yolun yanında küçük bir otopark görülüyor.</td></tr>
+<tr><td>Nesneler</td><td>otomobil: 6, kesin; sol-alt, alt; önemli<br>kamyon: 1, kesin; sağ; önemli<br>diğer (ağaç): sayılamıyor; üst, sağ-üst</td></tr>
+<tr><td>Diğer gözlemler</td><td>Otoparkın yaklaşık yarısı boş.</td></tr>
+<tr><td>Belirlenemeyenler</td><td>Kamyonun hareket edip etmediği: tek görüntüden anlaşılmıyor.</td></tr></table>
+<h2>Kaydetme</h2><p>Form yazdıkça tarayıcıda kendiliğinden kaydedilir. Tarayıcı verileri silinirse bu kayıt da gider. Her çalışmanın sonunda “Yedek al” düğmesine bas ve inen dosyayı sakla.</p>
+<p><button class="ana" id="kapat">Forma geç</button></p></section>
+
+<main id="main"><div class="sol"><div class="kutu">
+<div class="alt" style="margin-bottom:8px"><button id="onc">‹ Önceki</button><b id="kod"></b><button id="son">Sonraki ›</button></div>
+<div class="ekran"><div id="sahne"></div></div>
+<p id="yok" class="ip" hidden></p>
+<div class="arac"><button id="bg" aria-pressed="false">Bölgeleri göster</button><label>Yakınlaştır <input type="range" id="zoom" min="100" max="400" step="25" value="100"></label></div>
+<div class="arac" id="varac"><button data-k="-1">‹ kare</button><button data-k="1">kare ›</button><label>Hız <select id="hiz"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option></select></label><span id="an"></span></div>
+</div></div>
+<div><div id="form"></div>
+<div class="kutu"><label><input type="checkbox" id="tamam"> Bu örnek tamamlandı</label><ul id="sorun"></ul></div>
+<details class="kutu"><summary>Rapor önizlemesi</summary><pre id="oniz"></pre></details></div></main>
+
+<script>
+const V=/*VERI*/null, AD="gold_40_form_v1", $=s=>document.querySelector(s);
+const BOS=()=>({sahne:"",olay:"",nesneler:[],gozlemler:[],belirsizler:[],not:"",tamam:false});
+let D={surum:1,yazar:"",kayitlar:{}}, i=0;
+try{D=JSON.parse(localStorage.getItem(AD))||D}catch(e){}
+const o=()=>V.ornekler[i], r=()=>D.kayitlar[o().kod]??=BOS();
+const say=x=>String(x).replace(".",",");
+function el(t,a={},...c){
+  const e=document.createElement(t);
+  for(const k in a){ if(k in e) e[k]=a[k]; else e.setAttribute(k,a[k]); }
+  e.append(...c); return e;
+}
+const dolu=k=>!!k&&!!(k.sahne||k.olay||k.nesneler.length||k.gozlemler.length||k.belirsizler.length);
+
+function sakla(){
+  try{localStorage.setItem(AD,JSON.stringify(D));return true}catch(e){return false}
+}
+function kaydet(){
+  $("#durum").textContent=sakla()?"Kaydedildi. Son yedekten sonra değişiklik var.":"Tarayıcı kaydedemedi, hemen yedek al!";
+  cizAlt();
+}
+
+function sorunlar(){
+  const k=r(),s=[];
+  if(!k.sahne.trim())s.push("Sahne özeti boş.");
+  if(o().video&&!k.olay)s.push("Olay seçilmedi.");
+  k.nesneler.forEach((n,j)=>{
+    const ad=n.ad.trim()||(j+1)+". nesne";
+    if(!n.ad.trim())s.push(ad+": adı yazılmadı.");
+    if(n.kesinlik!="sayilamiyor"&&!(Number.isInteger(n.sayi)&&n.sayi>0))s.push(ad+": sayı eksik.");
+    if(!n.bolgeler.length)s.push(ad+": bölge seçilmedi.");
+    if(!o().video)return;
+    if(n.ilk_s==null||n.son_s==null)s.push(ad+": ilk veya son saniye eksik.");
+    else if(n.ilk_s<0||n.ilk_s>n.son_s)s.push(ad+": ilk saniye son saniyeden büyük.");
+    if(n.kesinlik=="kesin"&&n.ayni_anda!=null&&n.ayni_anda>(n.sayi||0))s.push(ad+": aynı anda görülen sayı toplamdan büyük.");
+  });
+  return s;
+}
+
+function rapor(){
+  const k=r(),s=["Sahne özeti",k.sahne.trim()||"—",""];
+  if(o().video)s.push("Olay",(V.olaylar.find(x=>x[0]==k.olay)||[,"—"])[1],"");
+  s.push("Nesneler");
+  for(const n of k.nesneler){
+    let t="- "+(n.ad||"?")+": ";
+    t+=n.kesinlik=="sayilamiyor"?"sayılamıyor":(n.kesinlik=="yaklasik"?"yaklaşık ":"")+(n.sayi??"?")+(o().video?" farklı nesne":" adet");
+    if(n.ayni_anda!=null)t+=", aynı anda en çok "+n.ayni_anda;
+    if(n.bolgeler.length)t+="; "+V.bolgeler.filter(b=>n.bolgeler.includes(b)).join(", ");
+    if(n.ilk_s!=null&&n.son_s!=null)t+="; "+say(n.ilk_s)+"–"+say(n.son_s)+" sn";
+    if(n.hareket)t+="; "+n.hareket;
+    s.push(t+(n.onemli?" (önemli)":""));
+  }
+  if(!k.nesneler.length)s.push("—");
+  if(k.gozlemler.length)s.push("","Diğer gözlemler",...k.gozlemler.map(g=>"- "+g.metin+(g.onemli?" (önemli)":"")));
+  s.push("","Belirsiz bilgiler",...(k.belirsizler.length?k.belirsizler.map(b=>"- "+b.konu+": BELİRSİZ"+(b.neden?" ("+b.neden+")":"")):["Yok."]));
+  return s.join("\n");
+}
+
+function cizAlt(){
+  const s=sorunlar();
+  if(s.length&&r().tamam){r().tamam=false;sakla()}
+  $("#tamam").checked=r().tamam; $("#tamam").disabled=s.length>0;
+  $("#sorun").replaceChildren(...(dolu(r())?s:["Zorunlu alanlar dolunca işaretlenebilir."]).map(x=>el("li",{},x)));
+  $("#oniz").textContent=rapor();
+  $("#nav").replaceChildren(...V.ornekler.map((x,j)=>{
+    const k=D.kayitlar[x.kod];
+    return el("button",{className:(k?.tamam?"tamam ":dolu(k)?"basladi ":"")+(j==i?"acik":""),title:x.video?"video":"görüntü",onclick:()=>git(j)},x.kod+(k?.tamam?" ✓":""));
+  }));
+}
+
+function sayi(n,a,ad,adim,min){
+  const g=el("input",{type:"number",min,step:adim,value:n[a]??"",oninput:e=>{const v=e.target.value;n[a]=v===""?null:Number(v);kaydet()}});
+  return [el("label",{},ad,g),g];
+}
+const tik=n=>el("label",{},el("input",{type:"checkbox",checked:n.onemli,onchange:e=>{n.onemli=e.target.checked;kaydet()}}),"Önemli");
+const sil=(d,n,ad)=>el("button",{className:"sil",title:ad,onclick:()=>{d.splice(d.indexOf(n),1);kaydet();cizForm()}},"Sil");
+const metin=(n,a,ad,ip="")=>el("input",{className:"genis",value:n[a]||"","aria-label":ad,placeholder:ip,oninput:e=>{n[a]=e.target.value;kaydet()}});
+
+function secim(deger,ad,secenek,degisti){
+  const s=el("select",{"aria-label":ad,onchange:e=>degisti(e.target.value)},...secenek.map(([v,t])=>el("option",{value:v},t)));
+  s.value=deger; return s;
+}
+
+function nesne(n){
+  const k=r(),video=o().video;
+  const yaz=metin(n,"ad","Nesnenin adı","adını yaz"); yaz.hidden=!n.diger;
+  const sec=secim(n.diger?"*":n.ad,"Nesne türü",[["","nesne seç"],...V.nesneler.map(a=>[a,a]),["*","diğer (yaz)"]],v=>{
+    n.diger=v=="*"; n.ad=n.diger?"":v; yaz.hidden=!n.diger; yaz.value=""; if(n.diger)yaz.focus(); kaydet()});
+  sec.className="tur";
+  const [sl,sg]=sayi(n,"sayi",video?"Toplam":"Sayı",1,1); sg.disabled=n.kesinlik=="sayilamiyor";
+  const kes=secim(n.kesinlik,"Sayının kesinliği",[["kesin","kesin"],["yaklasik","yaklaşık"],["sayilamiyor","sayılamıyor"]],v=>{
+    n.kesinlik=v; sg.disabled=v=="sayilamiyor"; if(sg.disabled){n.sayi=null;sg.value=""} kaydet()});
+  const s2=el("div",{className:"satir"},sl,kes);
+  const sol=el("div",{},el("div",{className:"satir"},sec,yaz,tik(n),sil(k.nesneler,n,"Nesneyi sil")),s2);
+  if(video){
+    s2.append(sayi(n,"ayni_anda","Aynı anda en çok",1,1)[0]);
+    const s=el("div",{className:"satir"});
+    for(const [a,ad] of [["ilk_s","İlk sn"],["son_s","Son sn"]]){
+      const [l,g]=sayi(n,a,ad,0.1,0);
+      s.append(l,el("button",{title:ad+": videonun şu anki saniyesini yaz",onclick:()=>{const v=$("#sahne video");if(v){n[a]=Math.round(v.currentTime*10)/10;g.value=n[a];kaydet()}}},"şu an"));
+    }
+    const h=metin(n,"hareket","Hareket","isteğe bağlı, ör. soldan sağa");
+    sol.append(s,el("div",{className:"satir"},el("span",{style:"font-size:14px"},"Hareket"),h));
+  }
+  const b=el("div",{className:"b9",role:"group","aria-label":"Bölgeler"},...V.bolgeler.map(x=>{
+    const t=el("button",{"aria-pressed":n.bolgeler.includes(x),onclick:()=>{
+      n.bolgeler=n.bolgeler.includes(x)?n.bolgeler.filter(y=>y!=x):[...n.bolgeler,x];
+      t.setAttribute("aria-pressed",n.bolgeler.includes(x));kaydet()}},x);
+    return t;
+  }));
+  return el("div",{className:"nesne"},sol,b);
+}
+
+const bolum=(b,ip,...c)=>el("div",{className:"kutu"},el("h2",{},b),el("p",{className:"ip"},ip),...c);
+const alan=(a,ad,y)=>el("textarea",{"aria-label":ad,style:y||"",value:r()[a],oninput:e=>{r()[a]=e.target.value;kaydet()}});
+const ekle=(ad,d,yeni,odak)=>el("button",{onclick:()=>{d.push(yeni());kaydet();cizForm();[...document.querySelectorAll(odak)].at(-1)?.focus()}},ad);
+
+function cizForm(){
+  const k=r(),c=[bolum("Sahne özeti","Bir ile üç cümle. Nasıl bir yer, en dikkat çeken şey ne?",alan("sahne","Sahne özeti"))];
+  if(o().video)c.push(bolum("Olay","Videoyu en iyi anlatan tek olay.",secim(k.olay,"Olay",[["","olay seç"],...V.olaylar],v=>{k.olay=v;kaydet()})));
+  c.push(bolum("Nesneler","Her nesne türü için bir satır. Yandaki dokuz kareden bulunduğu bölgeleri seç.",...k.nesneler.map(nesne),
+    ekle("+ Nesne ekle",k.nesneler,()=>({ad:"",diger:false,sayi:null,kesinlik:"kesin",bolgeler:[],onemli:true}),".tur")));
+  c.push(bolum("Diğer gözlemler","İsteğe bağlı. Her satıra tek bir bilgi.",
+    ...k.gozlemler.map(g=>el("div",{className:"satir gz"},metin(g,"metin","Gözlem"),tik(g),sil(k.gozlemler,g,"Gözlemi sil"))),
+    ekle("+ Gözlem ekle",k.gozlemler,()=>({metin:"",onemli:true}),".gz .genis")));
+  c.push(bolum("Belirlenemeyenler","İsteğe bağlı. Görüntüden anlaşılamayan bilgi ve nedeni.",
+    ...k.belirsizler.map(b=>el("div",{className:"satir bl"},metin(b,"konu","Belirlenemeyen bilgi","ne belirlenemiyor?"),metin(b,"neden","Nedeni","neden?"),sil(k.belirsizler,b,"Satırı sil"))),
+    ekle("+ Satır ekle",k.belirsizler,()=>({konu:"",neden:""}),".bl .genis:first-child")));
+  c.push(bolum("Not","Rapora girmez. Kararsız kaldığın yeri kendine veya ekibe yaz.",alan("not","Not","min-height:44px")));
+  $("#form").replaceChildren(...c);
+}
+
+function medya(){
+  const x=o();
+  $("#kod").textContent=x.kod+(x.video?" (video)":" (görüntü)");
+  $("#yok").hidden=true; $("#varac").hidden=!x.video; $("#an").textContent="";
+  const hata=()=>{$("#yok").hidden=false;$("#yok").textContent="Açılamadı: "+x.dosya+". Formun yanında medya klasörü olmalı."};
+  const m=x.video
+    ?el("video",{controls:true,loop:true,muted:true,onerror:hata,src:x.dosya,
+        ontimeupdate:e=>{$("#an").textContent=say(e.target.currentTime.toFixed(1))+" / "+say((e.target.duration||0).toFixed(1))+" sn"},
+        onloadedmetadata:e=>{e.target.playbackRate=$("#hiz").value}})
+    :el("img",{alt:x.kod,onerror:hata,src:x.dosya});
+  const g=el("div",{className:"izgara"},...V.bolgeler.map(b=>el("span",{},b)));
+  g.hidden=$("#bg").getAttribute("aria-pressed")!="true";
+  $("#sahne").replaceChildren(m,g);
+}
+function git(j){i=Math.max(0,Math.min(V.ornekler.length-1,j));medya();cizForm();cizAlt();scrollTo(0,0)}
+function kilavuz(a){$("#kilavuz").hidden=!a;$("#main").hidden=$("#nav").hidden=a;$("#bk").textContent=a?"Forma dön":"Kılavuz";scrollTo(0,0)}
+
+$("#yazar").value=D.yazar; $("#yazar").oninput=e=>{D.yazar=e.target.value;kaydet()};
+$("#onc").onclick=()=>git(i-1); $("#son").onclick=()=>git(i+1);
+$("#bk").onclick=()=>kilavuz($("#kilavuz").hidden); $("#kapat").onclick=()=>kilavuz(false);
+$("#tamam").onchange=e=>{r().tamam=e.target.checked;kaydet()};
+$("#bg").onclick=e=>{
+  const a=e.target.getAttribute("aria-pressed")!="true";
+  e.target.setAttribute("aria-pressed",a); e.target.textContent=a?"Bölgeleri gizle":"Bölgeleri göster"; $(".izgara").hidden=!a};
+$("#zoom").oninput=e=>{$("#sahne").style.width=e.target.value+"%"};
+$("#hiz").onchange=e=>{const v=$("#sahne video");if(v)v.playbackRate=e.target.value};
+for(const b of document.querySelectorAll("[data-k]"))b.onclick=()=>{
+  const v=$("#sahne video"); if(v){v.pause();v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+b.dataset.k/24))}};
+$("#disa").onclick=()=>{
+  if(!D.yazar.trim()){$("#durum").textContent="Önce yazar alanına adını yaz.";$("#yazar").focus();return}
+  const u=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:"application/json"}));
+  el("a",{href:u,download:"gold_40_"+D.yazar.trim().toLocaleLowerCase("tr").replace(/\s+/g,"_")+".json"}).click();
+  setTimeout(()=>URL.revokeObjectURL(u),5000); $("#durum").textContent="Yedek indirildi."};
+$("#ice").onclick=()=>$("#dosya").click();
+$("#dosya").onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{
+    const y=JSON.parse(await f.text()); if(y.surum!=1||!y.kayitlar)throw 0;
+    if(Object.values(D.kayitlar).some(dolu)&&!confirm("Formdaki bilgiler yedek dosyasındakilerle değişecek. Devam edilsin mi?"))return;
+    D=y; $("#yazar").value=D.yazar||""; sakla(); git(i); $("#durum").textContent="Yedek açıldı.";
+  }catch(x){$("#durum").textContent="Bu dosya bir form yedeği değil."}
+  finally{e.target.value=""}};
+const ilk=V.ornekler.findIndex(x=>!D.kayitlar[x.kod]?.tamam);
+git(Math.max(0,ilk)); kilavuz(!Object.values(D.kayitlar).some(dolu));
+</script></body></html>
