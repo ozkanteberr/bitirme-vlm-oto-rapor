@@ -17,6 +17,7 @@ import asyncio
 import datetime as dt
 import random
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from src.common.config import load_config
 from src.common.secrets import get_secret
@@ -26,7 +27,8 @@ PEAK_HOURS = range(9, 18)  # hafta içi 09:00-18:00 fiyat x2
 
 
 def is_peak(now: dt.datetime | None = None) -> bool:
-    now = now or dt.datetime.now()
+    # Colab UTC çalışır; fiyat dilimi Türkiye saatine göredir.
+    now = now or dt.datetime.now(ZoneInfo("Europe/Istanbul"))
     return now.weekday() < 5 and now.hour in PEAK_HOURS
 
 

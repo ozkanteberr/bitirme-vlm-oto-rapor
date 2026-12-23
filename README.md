@@ -169,6 +169,29 @@ referans kümesinden hesaplanır; tek örnekli sonuç anlamlı değildir.
 BERTScore Türkçe BERT modelini ilk kullanımda indirir; model, katman ve metrik imzası kaydedilir.
 Çevirilerin `manual_check.csv` ile insan kontrolü metriklerden ayrı tamamlanmalıdır.
 
+## Betimleme sonuçlarını karşılaştırma ve inceleme (Çağatay)
+
+`notebooks/04_simdi_c2_c3_c5.ipynb`: RSICD'de iki ResNet modeli, büyük modelle 5 örneklik deneme ve ilk rapor videosu.
+
+```bash
+# Ortak tablo. Aynı veri kümesinde referans, örnek veya metrik ayarı farklıysa durur.
+python -m src.eval.compare_captions --run "ResNet donmuş@VRSBench=<...>/metrics.json" --run "Qwen3-VL-30B@VRSBench=<...>/metrics.json" --run "Qwen3-VL-30B@RSICD=<...>/metrics.json" --out <klasör>
+
+# Eski düzeltme önerilerinden hangileri onaylı referans dosyasında hâlâ geçerli? Dosyayı değiştirmez.
+python -m src.eval.reference_review --review <review_summary.json> --old <eski_refs.jsonl> --new <vrs_eval_500.jsonl> --out <oneriler.md>
+
+# Uydurma bilgi: 50 görüntü + 25 video, iki ayrı boş tablo; sonra hata türü başına sayı, örnek, uyum ve kappa.
+python -m src.eval.hallucination sample --run <vrs_vlm>:50 --run <capera_vlm>:25 --out <klasör>
+python -m src.eval.hallucination summarize <klasör>/isaretleme_1.csv <klasör>/isaretleme_2.csv --out <klasör>/ozet
+
+# S1/S2 kanıt dosyaları; S3-S5 üretildikten sonra betimlemenin değişmediği denetlenir.
+python -m src.evidence.export_records export --run <koşu> --system S2 --out <kanit>/S2
+python -m src.evidence.export_records check --reference <kanit>/S2 <kanit>/S3 <kanit>/S4 <kanit>/S5
+```
+
+Fiyat dilimi (hafta içi 09–18, x2) artık Türkiye saatine göre hesaplanır; Colab UTC çalıştığından eski kontrol
+3 saat kayıyordu. 50'den fazla örnekli `batch` bu saatlerde `--yes-peak` verilmeden başlamaz.
+
 ## SentencePiece + ResNet18/Transformer: donmuş ve ince ayarlı karşılaştırma
 
 `notebooks/02_baseline_egitim.ipynb` aynı veri ve tokenizer ile iki aşamayı çalıştırır.
