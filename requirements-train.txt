@@ -1,6 +1,6 @@
 -r requirements.txt
-transformers>=4.45
-peft
+transformers>=4.57   # Qwen3-VL desteği
+peft>=0.17
 bitsandbytes
 accelerate
 sentencepiece

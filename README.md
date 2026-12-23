@@ -326,3 +326,25 @@ Uygulama kaynakları: [SacreBLEU](https://github.com/mjpost/sacrebleu),
 [Türkçe BERTScore](https://github.com/Tiiiger/bert_score),
 [PyTorch ResNet18](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html),
 [COCOeval](https://github.com/cocodataset/cocoapi), [motmetrics](https://github.com/cheind/py-motmetrics).
+
+## Küçük görüntü-dil modelinin Türkçe ince ayarı: QLoRA (Çağatay)
+
+`notebooks/05_qlora_ince_ayar.ipynb` · ayarlar `configs/qlora.yaml` · kod `src/captioning/qlora.py`, `infer_vlm.py`, `vlm.py`.
+Model: **Qwen3-VL-4B-Instruct** (Apache-2.0). Yedek Qwen2.5-VL-3B-Instruct "Qwen Research" lisanslı olduğundan ikinci sıradadır.
+
+```bash
+python -m src.captioning.infer_vlm --manifest <vrs_eval_500.jsonl> --out <deney>/egitimsiz/vrs_eval_500
+python -m src.captioning.qlora --data <baseline>/data --out <deney>/deneme_100 --limit-train 100 --limit-val 20 --epochs 1
+python -m src.captioning.qlora --data <baseline>/data --out <deney>/arama --search
+python -m src.captioning.qlora --data <baseline>/data --out <deney>/egitim --learning-rate <seçilen>
+python -m src.captioning.infer_vlm --manifest <vrs_eval_500.jsonl> --adapter <deney>/egitim/best --out <deney>/ince_ayarli/vrs_eval_500
+```
+
+- Eğitim ve doğrulama, ResNet modeliyle aynı 4.500 + 500 örnektir. Eğitimsiz ve ince ayarlı ölçümler aynı 4-bit
+  niceleme ve istemle yapılır; istem büyük modelinkiyle aynıdır (`configs/captioning.yaml`).
+- Yalnızca dil katmanlarının LoRA ağırlıkları eğitilir. Kayıp yalnızca betimleme metninde hesaplanır.
+- Öğrenme hızı 1.000 örneklik kısa eğitimlerle ve yalnızca doğrulama kaybına göre seçilir.
+- `--resume`, son kayıttan (en fazla 50 güncelleme geriden) sürdürür.
+- **Sonucu okurken:** Eğitim metinlerinde de "GoogleEarth" gibi görüntüden bilinemeyecek ifadeler var. Eğitilen modeller
+  bu kalıbı öğrenip puan kazanabilir; bu kazanç daha iyi betimleme demek değildir. Uydurma bilgi incelemesiyle birlikte okunmalı.
+- Gerçek ağırlıklarla henüz çalıştırılmadı; testler aynı mimaride küçük rastgele bir modelle yapılır.
