@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -174,7 +173,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
 
     from src.common.config import load_config
-    from src.report.r1 import build_report
+    from src.report.r1 import build_report, report_name
     try:
         ev, kayitlar = hat(a)
     except (OSError, ValueError) as e:
@@ -187,7 +186,7 @@ def main(argv=None) -> int:
     rapor = out / "rapor"
     rapor.mkdir(exist_ok=True)
     rep = build_report(ev, load_config(ROOT / "configs/report.yaml"))
-    ad = "report_" + re.sub(r"[^\w.-]+", "_", f"{rep['source']['dataset']}_{rep['source']['id']}")  # r1 ile aynı
+    ad = report_name(rep["source"])
     yaz(rapor / f"{ad}.json", rep)
     (rapor / f"{ad}.md").write_text(rep["text_tr"], encoding="utf-8")
     n = sum(c["status"] == "BELİRSİZ" for c in rep["claims"])
