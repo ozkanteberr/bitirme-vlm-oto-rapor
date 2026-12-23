@@ -12,7 +12,7 @@ from pathlib import Path
 from src.captioning.dataset import ROOT, digest, read_manifest
 from src.captioning.infer import make_evidence, prepare
 from src.common.config import load_config
-from src.evren.client import EvrenClient
+from src.evren.client import EvrenClient, is_peak
 from src.evidence.schema import validate_evidence
 
 
@@ -130,8 +130,12 @@ def main(argv=None):
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--video-mode", choices=("native", "frames"), help="Açık yöntem seçimi; deney kaydına işlenir")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--yes-peak", action="store_true", help="Hafta içi 09-18 (x2 fiyat) toplu çalıştırmaya izin ver")
     a = ap.parse_args(argv)
     rows, cfg = read_manifest(a.manifest), load_config(a.config)
+    if len(rows) > 50 and is_peak() and not (a.yes_peak or a.dry_run):
+        print("Hafta içi 09–18: x2 fiyat. Akşam/hafta sonu çalıştırın veya --yes-peak verin.")
+        return 2
     if a.video_mode:
         cfg["video"]["mode"] = a.video_mode
     evren, paths = load_config(a.evren_config), load_config(a.paths)
