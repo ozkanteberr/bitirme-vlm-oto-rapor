@@ -12,4 +12,4 @@ files:
   capera:
     - {id: 1GZvRZBhhuGJZ4BuQ0wPmwUJ-2V22fYLg, path: CapERA/ERA_Dataset.zip}                    # 6,3 GB
     - {id: 1TvrAPWYUTXO4IKAgc2OjXDx-1ReoOUIx, path: CapERA/CapERA_DATASET_test.json}
-    # CapERA_DATASET_train.json klasörde yok: src/events/features.py train'i zip - test olarak çıkarır
+    - {id: 179bPDJkzbkKFvM4UOXCAYQS8p7DScqt8, path: CapERA/CapERA_DATASET_train.json}          # 0,8 MB
