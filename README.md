@@ -346,6 +346,31 @@ VRSBench'teki 0,62–0,63'ten 0,25–0,27'ye düşer.
 İstem yalnızca 20 CapERA TRAIN videosunda, önceden yazılmış uzunluk kuralıyla seçildi (`src/captioning/sentence_trial.py`);
 RSICD'de istem denenmedi. Hedef 7,4 kelime; ortancalar: a = 6, b = 12, c = 13. Kurala yalnızca a uydu.
 
+### Büyük modelin uydurduğu bilgiler (ön inceleme) ve raporlarda kullanılacak betimleme
+
+2026-12-23. Ç2 ve Ç4 çıktılarından tohum 42 ile 50 VRSBench görüntüsü ve 25 CapERA videosu seçildi.
+**İşaretlemeyi tek başına bir yapay zekâ (Claude) yaptı; insan değerlendirmesi değildir ve tezde öyle yazılmamalıdır.**
+Referans metinlere bakılmadı. Videolar 6 kareden incelendi. Yalnızca açık hatalar sayıldı; renk hataları ve belirsiz
+ifadeler not sütununda. İkinci kişinin boş tablosu Drive `outputs/uydurma_inceleme_20261223/isaretleme_2.csv`.
+
+| Hata türü | Hata sayısı | Görüntü (n=50) | Video (n=25) | Örnekler |
+|---|---:|---:|---:|---|
+| Olmayan nesne | 18 | 16 | 1 | tanker için "sarı bir otobüs"; bina gölgesi için "siyah bir yol" |
+| Yanlış sayı | 8 | 8 | 0 | dört basketbol sahası için "iki"; tek iskele için "iki" |
+| Yanlış konum | 7 | 7 | 0 | sağ alttaki soğutma kulesi için "ortasında"; ortadaki iskeleler için "sol üst" |
+| Yanlış hareket | 3 | 0 | 3 | duran oyuncu için "topa koşuyor"; eski kayma için "meydana geliyor" |
+| Görülemeyecek bilgi | 2 | 0 | 2 | su püskürtülürken "yağmurlu"; kaynağı görünmeyen su için "bir araç" |
+| **En az bir hata** | 38 | 27 (%54) | 5 (%20) | %95 güven aralığı: görüntü %42–69, video %9–39 |
+
+Görüntü ve video sütunları hatalı betimleme sayısıdır. Videodaki düşük oran modelin videoda daha iyi olduğunu
+göstermez: video metinleri tek kısa cümledir. Cümle başına hata görüntüde 0,17, videoda 0,24'tür.
+
+**Karar (S2–S5):** Videolarda `caption_tr_cumle_a_v1`, görüntülerde `caption_tr_kisa_e_v1` çıktıları olduğu gibi
+kullanılır, yeniden üretilmez. Gerekçe: (1) puanı ölçülen metinle rapordaki metin aynı olur; (2) `r1` betimlemenin
+tamamını tek iddia sayar, tek cümle tek iddiaya karşılık gelir, üç cümleli metinde ise bir hata bütün iddiayı bozar;
+(3) ek kredi gerekmez. **Sınırı:** kısa metin S2'nin kapsamını düşürür. S5'in kapsam üstünlüğünün bir kısmı bundan
+gelebilir; ana iddia doğrulukla savunulmalı, kapsam bu notla verilmelidir. Karar S2 dosyaları dondurulmadan değişebilir.
+
 ### Büyük model: 200 CapERA videosu
 
 2026-12-23, `qwen3-vl-30b`, eğitimsiz, ham video (`native`), istem `caption_tr_cumle_a_v1`, 200/200 tamam; sınırı aşan
