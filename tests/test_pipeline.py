@@ -157,7 +157,10 @@ def weights(tmp_path):
     from src.detection.centernet import CenterNet
     names = [c["name"] for c in load_config(ROOT / "configs/detection.yaml")["classes"]]
     w = tmp_path / "centernet_deneme.pt"
-    torch.save({"model": CenterNet(len(names)).state_dict(), "names": names}, w)
+    torch.manual_seed(0)
+    model = CenterNet(len(names))
+    torch.nn.init.constant_(model.bbox_head["wh_head"][-1].bias, 20.0)   # eğitimsiz model de kutu üretsin
+    torch.save({"model": model.state_dict(), "names": names}, w)
     return w
 
 
