@@ -41,7 +41,19 @@ class _Builder:
         self.thr = cfg["thresholds"]
         self.video = ev["source"]["media_type"] == "video"
         self.modules = {m["name"] for m in ev["modules"]}
+        self.known = self._detector_classes()
         self.claims: list[dict] = []
+
+    def _detector_classes(self) -> set[str]:
+        """Tespit modelinin tanıdığı sınıflar. Tanımadığı nesneyi bulamaması "yok" anlamına gelmez."""
+        known = set()
+        for m in self.ev["modules"]:
+            if m["name"] == "detection":
+                if m["model"] not in self.cfg["detector_classes"]:
+                    raise ValueError(f"tespit modeli '{m['model']}' için sınıf listesi yok "
+                                     "(configs/report.yaml > detector_classes)")
+                known |= set(map(norm_class, self.cfg["detector_classes"][m["model"]]))
+        return known
 
     def add(self, kind, question, text, basis, refs=None, reason=None, cls=None, value=None):
         c = {"claim_id": f"c{len(self.claims) + 1}", "kind": kind, "question": question}
@@ -104,15 +116,20 @@ class _Builder:
                         "dets": good, "tracks": tracks[cls], "peak": peak, "per_frame": per_frame, "reason": reason})
         return sorted(out, key=lambda f: (-f["count"], f["tr"], f["class"]))
 
-    def caption_conflicts(self, facts: list[dict]) -> tuple[list[str], dict[str, str]]:
-        """Betimlemedeki kesin sayılar tespitle uyuşmuyorsa: (sahne nedenleri, sınıf -> neden)."""
-        scene, by_class = [], {}
+    def caption_conflicts(self, facts: list[dict]) -> tuple[list[str], dict[str, str], list[list[dict]]]:
+        """Betimlemedeki kesin sayılar tespitle uyuşmuyorsa: (sahne nedenleri, sınıf -> neden).
+        Üçüncü değer: tespit modelinin tanımadığı nesneler; bunlar ne çelişki ne doğrulama sayılır."""
+        scene, by_class, unchecked = [], {}, []
         if "caption" not in self.ev or "detection" not in self.modules:
-            return scene, by_class
+            return scene, by_class, unchecked
         groups = defaultdict(list)
         for m in self.lex.caption_counts(self.ev["caption"]["text_tr"]):
             groups[m["covers"]].append(m)
         for covers, mentions in groups.items():
+            if not covers & self.known:
+                if not any(norm_class(f["class"]) in covers for f in facts):
+                    unchecked.append(mentions)
+                continue
             hit = [f for f in facts if norm_class(f["class"]) in covers and f["method"] != "vlm"]
             total = sum(f["count"] for f in hit)
             ok = {total}
@@ -132,16 +149,21 @@ class _Builder:
                 scene.append(f"betimlemede \"{m['phrase']}\" geçiyor, {found}")
                 for f in hit:
                     by_class.setdefault(f["class"], f"betimlemede \"{m['phrase']}\" geçiyor, {found}")
-        return scene, by_class
+        return scene, by_class, unchecked
 
     # ---- iddialar ----
     def build(self) -> list[dict]:
         facts = self.facts()
-        scene_reasons, conflicts = self.caption_conflicts(facts)
+        scene_reasons, conflicts, unchecked = self.caption_conflicts(facts)
         self.scene(scene_reasons)
         if self.video:
             self.event()
         self.objects(facts, conflicts)
+        for mentions in unchecked:
+            phrases = "\" ve \"".join(m["phrase"] for m in mentions)
+            self.add("count", "kaç", f"Betimlemedeki \"{phrases}\" sayısı", [CAPTION], {"blocks": ["caption"]},
+                     reason="tespit modeli bu nesneyi tanımıyor, sayı doğrulanamadı",
+                     value={"caption_counts": [m["count"] for m in mentions]})
         return self.claims
 
     def scene(self, reasons):
@@ -178,7 +200,7 @@ class _Builder:
     def objects(self, facts, conflicts):
         if not facts:
             if "detection" in self.modules:
-                self.add("count", "kaç", "Eşik üstünde güvenle tespit edilen nesne yok.", [MODEL], value={"count": 0})
+                self.add("count", "kaç", "Tespit modelinin tanıdığı nesnelerden eşik üstünde bulunan yok.", [MODEL], value={"count": 0})
             else:
                 self.add("count", "kaç", "Nesneler ve sayıları", [], reason="nesne tespiti yapılmadı")
             return

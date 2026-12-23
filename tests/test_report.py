@@ -66,6 +66,31 @@ def test_caption_object_not_detected():
     assert pick(rep, "count")[0]["status"] == "BELİRLİ"
 
 
+def test_object_unknown_to_detector_is_not_a_conflict():
+    ev = load("image")
+    ev["modules"][1]["model"] = "yolo11m-visdrone"  # uçağı tanımaz
+    ev["detections"], ev["counts"] = [], []
+    ev["caption"]["text_tr"] = "Pistin yanında üç uçak ve iki otomobil görülüyor."
+    rep = build_report(ev, CFG)
+    assert validate_report(rep, ev) == []
+    reason = pick(rep, "scene")[0]["reason"]
+    assert "iki otomobil" in reason and "uçak" not in reason
+    ev["caption"]["text_tr"] = "Pistin yanında üç uçak görülüyor."
+    rep = build_report(ev, CFG)
+    assert pick(rep, "scene")[0]["status"] == "BELİRLİ"
+    unclear = [c for c in rep["claims"] if c["status"] == "BELİRSİZ"]
+    assert len(unclear) == 1 and "üç uçak" in unclear[0]["text_tr"] and "tanımıyor" in unclear[0]["reason"]
+
+
+def test_detector_class_lists():
+    det = load_config(ROOT / "configs" / "detection.yaml")
+    assert CFG["detector_classes"][det["infer"]["model_name"]] == [c["name"] for c in det["classes"]]
+    ev = load("image")
+    ev["modules"][1]["model"] = "bilinmeyen-model"
+    with pytest.raises(ValueError, match="detector_classes"):
+        build_report(ev, CFG)
+
+
 @pytest.mark.parametrize("text,ok", [
     ("Solda bir, ortada iki uçak, sağda üç uçak var.", True),   # üç = toplam
     ("İki uçak solda, iki uçak sağda.", False),
