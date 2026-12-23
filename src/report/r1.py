@@ -100,20 +100,22 @@ class _Builder:
             if not count and not support and cls not in given:
                 continue  # yalnızca eşik altı tespit var
 
-            reason = None
+            reason, low_reason = None, None
+            if scores:
+                low = sum(s < self.thr["object_min_score"] for s in scores)
+                if low / len(scores) > self.thr["max_low_conf_share"]:
+                    low_reason = f"{len(scores)} {'izin' if method == 'tracking' else 'tespitin'} {low} tanesi düşük güvenli"
             if method == "vlm" and not self.cfg["trust_vlm_counts"]:
                 reason = f"sayı yalnızca görüntü-dil modelinin tahmini ({count}), tespitle doğrulanmadı"
             elif method == "detection" and self.video:
                 reason = "nesne takibi yapılmadı, aynı nesne farklı karelerde yeniden sayılmış olabilir"
             elif method != "vlm" and len(support) != count:
                 reason = f"bildirilen sayı {count}, dayanağı bulunan {'iz' if method == 'tracking' else 'tespit'} {len(support)}"
-            elif scores:
-                low = sum(s < self.thr["object_min_score"] for s in scores)
-                if low / len(scores) > self.thr["max_low_conf_share"]:
-                    reason = f"{len(scores)} {'izin' if method == 'tracking' else 'tespitin'} {low} tanesi düşük güvenli"
+            else:
+                reason = low_reason
             given_tr = c.get("class_tr") or next((x.get("class_tr") for x in dets[cls] + tracks[cls]), None)
             out.append({"class": cls, "tr": self.lex.object_tr(cls, given_tr), "count": count, "method": method,
-                        "dets": good, "tracks": tracks[cls], "peak": peak, "per_frame": per_frame, "reason": reason})
+                        "dets": good, "tracks": tracks[cls], "peak": peak, "per_frame": per_frame, "reason": reason, "low": low_reason})
         return sorted(out, key=lambda f: (-f["count"], f["tr"], f["class"]))
 
     def caption_conflicts(self, facts: list[dict]) -> tuple[list[str], dict[str, str], list[list[dict]]]:
@@ -236,9 +238,11 @@ class _Builder:
         self.add("count", "kaç", text, basis, refs, reason=reason, cls=f["class"], value=value)
         if f["peak"]:  # takip sayısından ayrı: tek karede görülen en yüksek sayı
             frame, k = f["peak"]
-            self.add("count", "kaç", f"{name}: incelenen karelerde aynı anda en çok {k} adet (kare {frame}).", [MODEL],
+            # Sayı düşük güvenliyse aynı tespitlere dayanan bu bilgi de, konum ve zaman da kesin verilmez.
+            self.add("count", "kaç", f"{name}, aynı anda görülen en yüksek sayı" if f["low"] else
+                     f"{name}: incelenen karelerde aynı anda en çok {k} adet (kare {frame}).", [MODEL],
                      {"det_ids": [d["det_id"] for d in f["dets"] if d["frame"] == frame], "frames": [frame, frame]},
-                     cls=f["class"], value={"max_in_frame": k, "frame": frame})
+                     reason=f["low"], cls=f["class"], value={"max_in_frame": k, "frame": frame})
 
     def location(self, f):
         name = tr_capitalize(f["tr"])
@@ -259,7 +263,8 @@ class _Builder:
             by = Counter(d["region"] for d in f["dets"])
             text = f"{name} konumu: {_regions_text(by)}."
             refs["det_ids"] = [d["det_id"] for d in f["dets"]]
-        self.add("location", "nerede", text, [MODEL], refs, cls=f["class"], value={"by_region": dict(by)})
+        self.add("location", "nerede", f"{name} konumu" if f["low"] else text, [MODEL], refs, reason=f["low"], cls=f["class"],
+                 value={"by_region": dict(by)})
 
     def time(self, f):
         name, fps = tr_capitalize(f["tr"]), self.ev["source"]["fps"]
@@ -276,12 +281,13 @@ class _Builder:
         refs["frames"] = [f0, f1]
         tol = self.thr["time_tolerance_s"]
         ok = abs(s0 - f0 / fps) <= tol and abs(s1 - f1 / fps) <= tol
+        reason = f["low"] if ok else "saniye bilgisi kare numarası ve kare hızıyla uyuşmuyor"
         # İlk ve son görülme bildirilir; arada hiç kaybolmadığı iddia edilmez.
         self.add("time", "ne zaman",
-                 f"{name}: ilk {_num(s0)}. saniyede, son {_num(s1)}. saniyede görüldü (kare {f0}–{f1})." if ok
+                 f"{name}: ilk {_num(s0)}. saniyede, son {_num(s1)}. saniyede görüldü (kare {f0}–{f1})." if not reason
                  else f"{name} görülme zamanı (kare {f0}–{f1})",
                  [MODEL, SOURCE], refs, cls=f["class"],
-                 reason=None if ok else "saniye bilgisi kare numarası ve kare hızıyla uyuşmuyor",
+                 reason=reason,
                  value={"start_s": s0, "end_s": s1, "first_frame": f0, "last_frame": f1})
 
     def motion(self, f):

@@ -69,10 +69,19 @@ def test_supported_sentences_pass(name, line):
     ("video", "Otomobil sol-alt, yaya merkez bölgede görüldü. [c5, c10]", "birden fazla nesne"),
     ("belirsiz", "Kavşakta üç otomobil çarpıştı. [c1]", "geçersiz dayanak"),  # c1 BELİRSİZ
     ("belirsiz", "Videoda 2 otomobil var. [c4]", "aynı anda"),
-    ("belirsiz", "Aynı anda 2 yaya ve 1 otomobil görüldü. [c4, c9]", "uyuşmuyor"),  # sayılar yer değiştirmiş
+    ("belirsiz", "Aynı anda 1 yaya görüldü. [c9]", "geçersiz dayanak"),  # düşük güvenli yaya
 ])
 def test_unsupported_sentences_are_rejected(name, line, why):
     assert why in verdict(name, line)
+
+
+def test_swapped_simultaneous_counts_are_rejected():
+    ev = load("belirsiz")
+    for t in ev["tracks"]:
+        t["mean_score"] = 0.9
+    claims = build_report(ev, CFG)["claims"]
+    good, bad = check("Aynı anda 2 yaya ve 1 otomobil görüldü. [c4, c9]", claims, LEX, CFG["r2"])
+    assert not good and "uyuşmuyor" in bad[0]["reason"]
 
 
 def test_prompt_hides_uncertain_claims():

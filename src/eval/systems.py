@@ -209,6 +209,8 @@ def read_report(rep: dict, fam: Families) -> dict:
             continue
         elif c["kind"] == "count" and "count" in v:
             counted[fam.of_class(c["class"])].append((v["count"], sure))
+        elif c["kind"] == "count" and not sure:
+            pass  # düşük güvenli "aynı anda" sayısı raporda kesin bilgi değildir
         elif c["kind"] == "count":
             peaks[fam.of_class(c["class"])].append(v["max_in_frame"])
         elif sure:

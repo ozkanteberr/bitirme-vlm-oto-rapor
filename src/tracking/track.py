@@ -161,8 +161,12 @@ def build_evidence(obs: list[Obs], info: dict, cfg: dict, det_cfg: dict, *, sour
                detections=dets)
     merge_into(ev, module_entry("tracking", Path(cfg["tracker"]).stem, "ultralytics", config_path),
                tracks=tracks, counts=counts_from_tracks(tracks, cfg["count_score_threshold"]))
-    warn = f"{cfg['min_track_frames']} kareden kısa veya ortalama güveni {cfg['count_score_threshold']} altındaki izler sayılmadı."
-    ev["warnings"] = [w for w in ev.get("warnings", []) if w != warn] + [warn]
+    limits = [f"{cfg['min_track_frames']} kareden kısa"] if cfg["min_track_frames"] > 1 else []
+    if cfg["count_score_threshold"] > 0:
+        limits.append(f"ortalama güveni {cfg['count_score_threshold']:g} altındaki".replace(".", ","))
+    if limits:
+        warn = " veya ".join(limits).capitalize() + " izler sayılmadı."
+        ev["warnings"] = [w for w in ev.get("warnings", []) if w != warn] + [warn]
     return ev
 
 

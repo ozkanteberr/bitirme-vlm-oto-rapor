@@ -37,7 +37,8 @@ def test_uncertain_example():
     ev = load("belirsiz")
     rep = build_report(ev, CFG)
     unclear = {(c["kind"], c.get("class")) for c in rep["claims"] if c["status"] == "BELİRSİZ"}
-    assert unclear == {("scene", None), ("event", None), ("count", "car"), ("count", "pedestrian")}
+    assert unclear == {("scene", None), ("event", None), ("count", "car"),
+                       ("count", "pedestrian"), ("location", "pedestrian"), ("time", "pedestrian")}
 
 
 def test_image_has_no_time_or_event():
@@ -145,6 +146,9 @@ def test_low_confidence_count():
     rep = build_report(ev, CFG)
     assert pick(rep, "count", "car")[0]["status"] == "BELİRSİZ"
     assert not pick(rep, "motion", "car")
+    # Aynı zayıf tespitlere dayanan hiçbir bilgi kesin yazılmaz; öbür sınıf etkilenmez.
+    assert {c["status"] for k in ("count", "location", "time") for c in pick(rep, k, "car")} == {"BELİRSİZ"}
+    assert {c["status"] for k in ("count", "location", "time") for c in pick(rep, k, "pedestrian")} == {"BELİRLİ"}
 
 
 def test_video_without_tracking():

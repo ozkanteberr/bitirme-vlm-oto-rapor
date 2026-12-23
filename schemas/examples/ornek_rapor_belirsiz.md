@@ -16,9 +16,6 @@ BELİRSİZ (ayrıntı: Belirsiz bilgiler)
 - Otomobil konumu (ilk görüldüğü yer): sol bölgede 1, merkez bölgede 1.
 - Otomobil: ilk 0,0. saniyede, son 5,0. saniyede görüldü (kare 0–119).
 - Otomobil (iz t1): görüntüde sol bölgeden merkez bölgeye geçti (0,0–5,0 sn).
-- Yaya: incelenen karelerde aynı anda en çok 1 adet (kare 60).
-- Yaya konumu (ilk görüldüğü yer): sol-alt bölgede 1.
-- Yaya: ilk 1,2. saniyede, son 3,8. saniyede görüldü (kare 30–90).
 
 ## Belirsiz bilgiler
 
@@ -26,6 +23,9 @@ BELİRSİZ (ayrıntı: Belirsiz bilgiler)
 - Olay: BELİRSİZ (en olası sınıf "trafik kazası", skor 0,46).
 - Otomobil sayısı: BELİRSİZ (betimlemede "üç otomobil" geçiyor, tespitte 2).
 - Yaya sayısı: BELİRSİZ (1 izin 1 tanesi düşük güvenli).
+- Yaya, aynı anda görülen en yüksek sayı: BELİRSİZ (1 izin 1 tanesi düşük güvenli).
+- Yaya konumu: BELİRSİZ (1 izin 1 tanesi düşük güvenli).
+- Yaya görülme zamanı (kare 30–90): BELİRSİZ (1 izin 1 tanesi düşük güvenli).
 
 ## Uyarılar
 
@@ -36,4 +36,4 @@ BELİRSİZ (ayrıntı: Belirsiz bilgiler)
 Konumlar görüntünün 3×3 bölünmesine göredir; coğrafi yön belirtmez.
 Yer değiştirmeler görüntü içindedir; kameranın hareketinden de kaynaklanabilir.
 
-Modeller: captioning: qwen3-vl-30b-a3b (evren-api), events: resnet18-tf (v1), detection: yolo11m-visdrone (v1), tracking: bytetrack (v1). Şablon: r1-0.1.
+Modeller: captioning: qwen3-vl-30b-a3b (evren-api), events: resnet18-tf (v1), detection: yolo11m-visdrone (v1), tracking: bytetrack (v1). Şablon: r1-0.3.
