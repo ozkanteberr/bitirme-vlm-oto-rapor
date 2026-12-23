@@ -121,7 +121,9 @@
           "mean_score": {"$ref": "#/$defs/score"},
           "start_region": {"$ref": "#/$defs/region"},
           "end_region": {"$ref": "#/$defs/region"},
-          "regions_visited": {"type": "array", "items": {"$ref": "#/$defs/region"}}
+          "regions_visited": {"type": "array", "items": {"$ref": "#/$defs/region"}},
+          "net_shift": {"type": "number", "minimum": 0, "description": "Kamera hareketi çıkarıldıktan sonra ilk ve son görülme arasındaki kayma, nesne boyu cinsinden. Kamera ölçülemediyse yazılmaz."},
+          "moved": {"type": "boolean", "description": "Nesne gerçekten yer değiştirdi mi? Kamera ölçülemediyse ya da nesne karar vermek için çok kısa göründüyse yazılmaz."}
         }
       }
     },

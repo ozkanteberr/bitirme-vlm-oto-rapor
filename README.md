@@ -139,6 +139,13 @@ python -m src.detection.reliability --gt <klasör>/gercek.json --pred <klasör>/
 
 Çıktı `configs/report.yaml` > `detector_min_score` içine yazılır. Yeni bir ağırlık kullanılınca yeniden ölçülmelidir.
 
+### Kamera hareketi
+
+İHA hareket ederken duran nesne de görüntüde yer değiştirir. `src/tracking/camera.py` zemindeki noktalardan kameranın hareketini
+ölçer; takip komutu bunu çıkarıp izlere `moved` ve `net_shift` yazar. Rapor yalnızca gerçekten yer değiştireni "geçti" diye
+yazar, duranları "yerinde kaldı" diye ayrıca bildirir. Ölçüm güvenilir değilse alanlar yazılmaz ve rapor eski notu korur.
+Sınırlar `configs/tracking.yaml` > `motion` içindedir; başlangıç değerleridir, etiketli veriyle ölçülmedi.
+
 ### Video ilerledikçe güncellenen rapor
 
 Takibi bir kez çalıştırır, her birkaç saniyede o ana kadar görülen karelerden rapor üretir (`src/report/stream.py`):

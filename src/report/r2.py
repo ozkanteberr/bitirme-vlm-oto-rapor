@@ -74,7 +74,7 @@ def check_sentence(text: str, cited: list[dict], lex: Lexicon, guarded: list[str
     # Takipte konum yalnızca ilk görülen yerdir; "0–5. saniyeler arasında merkezdeydi" denemez.
     if {"location", "time"} <= {c["kind"] for c in cited} and said and not _has("ilk", low):
         return "ilk görüldüğü yer, görülme süresinin tamamı için söylenmiş"
-    moves = [(c["value"]["from"], c["value"]["to"]) for c in cited if c["kind"] == "motion"]
+    moves = [(c["value"]["from"], c["value"]["to"]) for c in cited if c["kind"] == "motion" and "to" in c["value"]]
     # "soldan alta, sağdan sola": ikişer ikişer eşleşmeli. Aynı yolu izleyenler bir kez anılabilir.
     if len(moves) > 1 and len(said) in (2 * len(moves), 2 * len(set(moves))):
         if set(zip(said[::2], said[1::2])) != set(moves):
@@ -118,6 +118,8 @@ def check_sentence(text: str, cited: list[dict], lex: Lexicon, guarded: list[str
             if "aynı anda" in low:
                 continue
             return f"\"{m['phrase']}\" aynı anda görülen sayıdır, bu belirtilmemiş"
+        if m["count"] in {c["value"]["stationary"] for c in mine if "stationary" in c.get("value", {})} and "yerinde" in low:
+            continue
         return f"\"{m['phrase']}\" dayanaktaki sayıyla uyuşmuyor"
     return None
 
