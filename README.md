@@ -192,6 +192,35 @@ python -m src.evidence.export_records check --reference <kanit>/S2 <kanit>/S3 <k
 Fiyat dilimi (hafta içi 09–18, x2) artık Türkiye saatine göre hesaplanır; Colab UTC çalıştığından eski kontrol
 3 saat kayıyordu. 50'den fazla örnekli `batch` bu saatlerde `--yes-peak` verilmeden başlamaz.
 
+## S1–S5 karşılaştırması (Özkan)
+
+Her sürüm bir öncekinin dosyasına `--merge` ile eklenerek üretilir; betimleme S2'den S5'e kadar aynı kalır.
+
+| Sürüm | Nasıl üretilir |
+|---|---|
+| S3 | S2 + `src.events.predict --merge` (yalnızca video) |
+| S4 | Video: S3 + `src.detection.video --merge` (takipsiz). Görüntü: S2 + `src.detection.infer --merge` |
+| S5 | S3 + `src.tracking.track --merge`. Görüntüde S4 ile aynıdır |
+
+S4, S5'ten izler silinerek üretilmez: takip kütüphanesi ize bağlanamayan tespitleri sonuçtan çıkarır.
+
+Referans, iki kişinin birbirinden habersiz doldurduğu formlardan kurulur:
+
+```bash
+# 1. İki formu karşılaştır: uyum.md (ne kadar anlaşıldığı) ve uzlasma.json yazılır.
+python -m src.eval.gold_merge karsilastir <kisi1>.json <kisi2>.json --out ../gold_40_form/uzlasma
+# 2. uzlasma.json formda "Yedeği aç" ile açılır, boş kalan yerler birlikte doldurulur, "Yedek al" ile indirilir.
+# 3. Bitmiş dosyayı referansa dönüştür, sonra bütün sürümleri aynı örneklerde ölç. Model çağrılmaz.
+python -m src.eval.gold_merge tamamla gold_40_uzlaşma.json --out refs.jsonl
+python -m src.eval.systems --system S1=<kanit>/S1 --system S2=<kanit>/S2 --system S3=<kanit>/S3 --system S4=<kanit>/S4 --system S5=<kanit>/S5 --gold refs.jsonl --out outputs/sistemler
+```
+
+Anlaşılmayan sayı, bölge, saniye ve olay kendiliğinden seçilmez, boş bırakılır. Uyum yalnızca görüşmeden önceki
+formlardan hesaplanır.
+
+`tablo.md` sonuçları ve sürümler arası farkları, `nesneler.csv` hangi örnekte ne olduğunu verir.
+`raporlar/<sürüm>/` klasörleri `src.eval.human_eval hazirla` komutuna doğrudan verilebilir.
+
 ## SentencePiece + ResNet18/Transformer: donmuş ve ince ayarlı karşılaştırma
 
 `notebooks/02_baseline_egitim.ipynb` aynı veri ve tokenizer ile iki aşamayı çalıştırır.
