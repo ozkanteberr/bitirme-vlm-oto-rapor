@@ -257,34 +257,36 @@ Bu görüntüler eğitim ve eğitim içi doğrulama örneklerinden ayrıdır. Ch
 değerlendirme puanlarına göre değiştirilmedi; aynı greedy üretim ve 160 token sınırı
 kullanıldı. Referanslar ve `configs/evaluation.yaml` iki model için aynıdır.
 
+Puanlar 2026-12-23'te **düzeltilmiş ortak referansla** yeniden hesaplandı; modeller yeniden çalıştırılmadı,
+eldeki `predictions.jsonl` dosyaları kullanıldı. Referans:
+`outputs/translations/refs_tr/vrs_eval_500.jsonl` (SHA-256 `1c06d8074504…`).
+
 | Metrik | frozen | layer4_finetune |
 |---|---:|---:|
-| BLEU-4 (0–100) | 7,852680 | 7,958428 |
-| ROUGE-L | 0,270513 | 0,268194 |
-| CIDEr (ham) | 0,198049 | 0,176689 |
-| chrF (0–100) | 38,156999 | 38,480156 |
-| BERTScore-F1 | 0,662377 | 0,665346 |
+| BLEU-4 (0–100) | 7,761129 | 7,951710 |
+| ROUGE-L | 0,269939 | 0,268581 |
+| CIDEr (ham) | 0,195661 | 0,176504 |
+| chrF (0–100) | 38,125669 | 38,505693 |
+| BERTScore-F1 | yeni referansla hesaplanacak | yeni referansla hesaplanacak |
 
-İnce ayar bu koşuda BLEU, chrF ve BERTScore'u artırırken ROUGE-L ve CIDEr'ı
-düşürdü; her metrikte iyileşme elde edilmedi. CIDEr pycocoevalcap ham ölçeğindedir
-(100 ile çarpılmadı); BERTScore Türkçe BERT'in 9. katmanından, IDF ve baseline
-rescaling kapalı olarak hesaplandı.
+İnce ayar BLEU-4 ve chrF'yi artırırken ROUGE-L ve CIDEr'ı düşürdü; her metrikte iyileşme elde edilmedi ve
+farklar küçük. CIDEr pycocoevalcap ham ölçeğindedir (100 ile çarpılmadı). BERTScore Türkçe BERT'in 9.
+katmanından, IDF ve baseline rescaling kapalı olarak hesaplanır.
 
-Hazır Türkçe test referansı bulunmadığından, kullanıcı onayıyla yalnızca bu 500
-İngilizce referans `gemma-4-31b` ve mevcut istem/terim sözlüğüyle çevrildi
-(thinking kapalı, sıcaklık 0). 500 yeni çeviri isteği, 118.365 giriş ve 38.878 çıkış
-tokenı kullanıldı; eksik veya otomatik işaretli çeviri yok. Bu çeviriler eğitime
-eklenmedi. Referanslar **otomatik çeviridir**; `manual_check.csv` içindeki 100 örneğin
-insan kontrolü henüz tamamlanmadı.
+Referanslar `gemma-4-31b` ile yapılan otomatik çevirinin düzeltilmiş sürümüdür: ön kontrolü yapay zekâ yaptı,
+Özkan onayladı. İlk puanlamada kullanılan denetlenmemiş sürümden 144/500 metin farklıdır. Aynı kod eski
+referansla önceki puanları (BERTScore dışında, o denenmedi) birebir yeniden üretti; değişim yalnızca referanstan gelir. Bu çeviriler eğitime eklenmedi.
 
-Bu 100 örneğin Codex tarafından yapılan **AI incelemesi** tamamlandı: 84 örnekte
-düzeltme gerektiren sorun görülmedi, 15 örnek için düzeltme önerildi ve 1 kaynak
-ifadesi belirsiz kaldı. Belirsiz üç örneğin görselleri de karşılaştırıldı. Bulgular
-[kontrol tablosuna](https://drive.google.com/file/d/1E2KtsdMVWof6H0ZqGmHhnYG5EZl42Tzk/view)
-ve [inceleme kaydına](https://drive.google.com/file/d/1B4IRqg2im8cdtUh2RDGsfloVOxZ-0gan/view)
-yazıldı. Öneriler ayrı sütunda tutuldu; yukarıdaki metrikler ilk referans sürümüne
-aittir. Bu kayıt insan değerlendirmesi olarak etiketlenmedi.
+Referansların 424'ünde "GoogleEarth" geçer ve bu, görüntüden bilinemez. Eğitim metinlerinde de bulunduğu için
+iki ResNet modeli bu ifadeyi 500 çıktının 440 ve 441'inde üretir. Eğitilmemiş modellerden bu beklenmez;
+karşılaştırmada bu fark belirtilmelidir.
 
+İlk 100 örneğin Codex ile yapılan AI incelemesindeki 15 öneri ve 1 kaynak belirsizliği yeni dosyayla
+karşılaştırıldı: 4'ü giderilmiş, 12'si hâlâ geçerli. Liste Özkan'a iletilir; referans dosyası burada değiştirilmez.
+[Kontrol tablosu](https://drive.google.com/file/d/1E2KtsdMVWof6H0ZqGmHhnYG5EZl42Tzk/view) ·
+[inceleme kaydı](https://drive.google.com/file/d/1B4IRqg2im8cdtUh2RDGsfloVOxZ-0gan/view).
+
+Aşağıdaki klasördeki puanlar **ilk (denetlenmemiş) referansla** hesaplanan sürümdür.
 [500 görüntülük değerlendirme klasörü](https://drive.google.com/drive/folders/1wnSoduObJG0yfY84yMwzvtAUWBLKLM_d)
 tahminleri, referansları, tüm BLEU-1..4/ROUGE-L/CIDEr/chrF/BERTScore-P/R/F1 puanlarını,
 metrik imzalarını, kaynak özetlerini, `metrics_comparison.csv/json` ve PNG/SVG grafiğini içerir.
