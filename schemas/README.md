@@ -51,6 +51,7 @@ Rapor üretme (model çağırmaz, anahtar gerekmez):
 
 ```bash
 python -m src.report.r1 schemas/examples/*.json --out outputs/rapor_deneme
+python -m src.report.r2 schemas/examples/evidence_*.json --out outputs/rapor_r2 --dry-run   # R2: istemi gösterir, kredi harcamaz
 ```
 
 **BELİRSİZ kuralları** (eşikler `configs/report.yaml`):

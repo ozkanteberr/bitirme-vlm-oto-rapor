@@ -46,7 +46,34 @@
       "properties": {
         "text_tr": {"type": "string", "minLength": 1},
         "model": {"type": "string"},
-        "prompt_id": {"type": "string"}
+        "prompt_id": {"type": "string"},
+        "sentences": {
+          "description": "Denetimden geçen cümleler ve dayandıkları iddialar.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["text_tr", "claim_ids"],
+            "additionalProperties": false,
+            "properties": {
+              "text_tr": {"type": "string", "minLength": 1},
+              "claim_ids": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^c[0-9]+$"}}
+            }
+          }
+        },
+        "rejected": {
+          "description": "Denetimden geçmediği için rapora alınmayan cümleler ve nedenleri (bütün denemeler).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["attempt", "text_tr", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "attempt": {"type": "integer", "minimum": 1},
+              "text_tr": {"type": "string"},
+              "reason": {"type": "string", "minLength": 1}
+            }
+          }
+        }
       }
     },
 

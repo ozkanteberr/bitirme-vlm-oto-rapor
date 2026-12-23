@@ -1,5 +1,5 @@
 # Rapor üreteci ayarları (src/report/r1.py)
-template_version: r1-0.1
+template_version: r1-0.2
 classes: configs/classes_tr.yaml
 
 # Belirsizlik kuralları. Değerler başlangıç değeridir; modeller çalışınca doğrulama
@@ -11,8 +11,50 @@ thresholds:
   max_low_conf_share: 0.34    # sınıftaki düşük güvenli payı bunu aşarsa sayı BELİRSİZ
   time_tolerance_s: 0.5       # saniye ile kare/fps arasındaki izin verilen fark
 
+# Tespit modellerinin tanıdığı sınıflar (evidence.json > modules[].model). Betimlemede geçen bir nesne
+# bu listede yoksa tespitin onu bulamaması çelişki sayılmaz; sayısı "doğrulanamadı" diye bildirilir.
+# Yeni bir tespit modeli kullanılınca buraya eklenmeli.
+detector_classes:
+  yolo11m-visdrone: [pedestrian, people, bicycle, car, van, truck, tricycle, awning-tricycle, bus, motor]
+  yolo11m-dota: [plane, ship, storage tank, baseball diamond, tennis court, basketball court,
+                 ground track field, harbor, bridge, large vehicle, small vehicle, helicopter,
+                 roundabout, soccer ball field, swimming pool]
+
 # VLM'in verdiği sayılar tek başına kesin kabul edilmez (tespit veya takip gerekir).
 trust_vlm_counts: false
 
 max_boxes_per_claim: 20       # konum iddiasına eklenen örnek kutu sayısı (en yüksek skorlular)
 max_motions_per_class: 5      # metinde tek tek anlatılan yer değiştirme sayısı
+
+# R2 (src/report/r2.py): modelin kanıta bağlı yazdığı kısa özet. Model görüntüyü değil,
+# yalnızca R1'in BELİRLİ iddialarını görür. Denetimden geçmeyen cümle rapora alınmaz.
+r2:
+  prompt_id: r2-0.2
+  model_key: translate          # configs/evren.yaml > models (gemma-4-31b); yalnızca metin gönderilir
+  temperature: 0.0
+  max_tokens: 700
+  extra_body:
+    chat_template_kwargs: {enable_thinking: false}
+  max_attempts: 2               # reddedilen cümle varsa nedenleri yazılıp bir kez daha istenir
+  # Dayanak gösterilen iddiada geçmiyorsa cümlede kullanılamayacak sözcük başlangıçları.
+  guarded_words: [yaklaşık, birkaç, birçok, çok sayıda, onlarca, yüzlerce, muhtemel, olası, galiba,
+                  belki, sanırım, kuzey, güney, doğusu, batısı, bugün, dün, sabah, akşam, gece,
+                  tehlike, şüpheli, yaralı, ölü, kaza, yangın, sel, çatışma, bina, ağaç,
+                  beyaz, siyah, gri, mavi, kırmızı, sarı, yeşil, turuncu, kahverengi]
+  prompt: |
+    Bir hava veya uydu {medya} için aşağıdaki doğrulanmış bilgiler verildi. Bu bilgilerden
+    kısa, akıcı ve sade bir Türkçe özet yaz.
+    Kurallar:
+    - Yalnızca verilen bilgileri kullan. Yeni nesne, sayı, konum, zaman, neden veya yorum ekleme.
+    - Sayıları rakamla ve aynen yaz. Bölge adlarını (sol-üst, merkez gibi) değiştirme.
+    {video_kurali}- Aynı bilgiyi iki kez yazma. Bir nesnenin sayısını ve konumlarını tek cümlede birleştir.
+    - Konum veya zaman anlatan bir cümlede yalnızca bir nesne türünden söz et.
+    - Her cümleyi ayrı satıra yaz ve sonuna dayandığı bilgilerin numaralarını ekle. Örnek: ... [c1, c3]
+    - En çok {en_cok} cümle yaz. Başlık, madde işareti veya açıklama ekleme.
+
+    Bilgiler:
+    {bilgiler}
+  video_rule: |                 # istemdeki {video_kurali}; görüntüde boş kalır
+    - Aynı anda görülen sayı ile video boyunca sayılan farklı nesneleri karıştırma;
+      aynı anda görülen sayı için "aynı anda" ifadesini kullan.
+  max_sentences: 6

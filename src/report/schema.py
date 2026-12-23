@@ -36,6 +36,13 @@ def validate_report(rep: dict, ev: dict | None = None) -> list[str]:
     for c in rep["claims"]:
         if c["text_tr"] not in rep["text_tr"]:
             errors.append(f"{c['claim_id']}: iddia metni raporda yok")
+    if nar := rep.get("narrative"):
+        ok = {c["claim_id"] for c in rep["claims"] if c["status"] == "BELİRLİ"}
+        if nar["text_tr"] not in rep["text_tr"]:
+            errors.append("narrative: özet metni raporda yok")
+        for s in nar.get("sentences", []):
+            if bad := [i for i in s["claim_ids"] if i not in ok]:
+                errors.append(f"narrative: {', '.join(bad)} BELİRLİ bir iddia değil")
     if ev is None:
         return errors
 
