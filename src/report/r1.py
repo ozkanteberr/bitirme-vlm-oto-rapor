@@ -355,6 +355,11 @@ def build_report(ev: dict, cfg: dict, lex: Lexicon | None = None) -> dict:
     return rep
 
 
+def report_name(source: dict) -> str:
+    """Rapor dosyasının uzantısız adı."""
+    return "report_" + re.sub(r"[^\w.-]+", "_", f"{source['dataset']}_{source['id']}")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="evidence.json dosyalarından şablonlu Türkçe rapor üretir.")
     ap.add_argument("evidence", nargs="+")
@@ -370,7 +375,7 @@ def main(argv=None) -> int:
         try:
             rep = build_report(json.loads(Path(p).read_text(encoding="utf-8")), cfg)
             s = rep["source"]
-            name = "report_" + re.sub(r"[^\w.-]+", "_", f"{s['dataset']}_{s['id']}")
+            name = report_name(s)
             if name in written:
                 raise ValueError(f"{s['id']} bu çalıştırmada ikinci kez geldi, ilk rapor korunuyor")
         except (OSError, ValueError) as e:

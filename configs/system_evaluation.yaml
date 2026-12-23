@@ -1,0 +1,5 @@
+# S1–S5 karşılaştırması (src/eval/systems.py)
+report_config: configs/report.yaml
+approx_tolerance: 0.2   # referansta "yaklaşık" yazılan sayıda kabul edilen pay (%20); "kesin" sayıda pay yok
+bootstrap: 2000         # farkların %95 aralığı için yeniden örnekleme sayısı
+seed: 42
