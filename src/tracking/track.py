@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.common.config import load_config
-from src.detection.infer import make_detection, merge_into, module_entry
+from src.detection.infer import make_detection, merge_into, model_name, module_entry
 from src.detection.visdrone import class_maps
 from src.evidence.schema import bbox_to_region, validate_evidence
 
@@ -115,7 +115,14 @@ def source_info(source: str | Path, fps_default: float) -> dict:
     return info
 
 
-def run_tracker(model, source: str | Path, cfg: dict) -> list[Obs]:
+def run_tracker(model, source: str | Path, cfg: dict, fps: float = 30.0, n_classes: int = 10) -> list[Obs]:
+    if not hasattr(model, "track"):  # CenterNet: aynı ByteTrack, tespitlerin üzerinde çalıştırılır
+        from src.tracking.tune import detect_sequence, run_offline
+        params = {**load_config(cfg["tracker"]), "conf": cfg["conf"]}
+        if params.get("tracker_type") != "bytetrack":
+            raise ValueError("CenterNet yalnızca ByteTrack ile çalışır")
+        return run_offline(detect_sequence(model, Path(source), cfg["conf"], cfg["iou"], cfg["imgsz"]),
+                           params, fps, n_classes)
     obs = []
     results = model.track(source=str(source), stream=True, persist=True, tracker=cfg["tracker"],
                           conf=cfg["conf"], iou=cfg["iou"], imgsz=cfg["imgsz"], verbose=False)
@@ -145,7 +152,8 @@ def build_evidence(obs: list[Obs], info: dict, cfg: dict, det_cfg: dict, *, sour
                              "duration_s": round(n_frames / fps, 3)},
                   "modules": []}
     weights = Path(det_cfg["infer"]["weights"]).name
-    merge_into(ev, module_entry("detection", det_cfg["infer"]["model_name"], weights, cfg["detection"]),
+    name = model_name(det_cfg["infer"]["weights"], det_cfg["infer"]["model_name"])
+    merge_into(ev, module_entry("detection", name, weights, cfg["detection"]),
                detections=dets)
     merge_into(ev, module_entry("tracking", Path(cfg["tracker"]).stem, "ultralytics", config_path),
                tracks=tracks, counts=counts_from_tracks(tracks, cfg["count_score_threshold"]))
@@ -165,14 +173,14 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
 
-    from ultralytics import YOLO
+    from src.detection.centernet import load_detector
 
     cfg = load_config(args.config)
     det_cfg = load_config(cfg["detection"])
-    if args.weights:
-        det_cfg["infer"]["weights"] = args.weights
+    if weights := args.weights or cfg.get("weights"):
+        det_cfg["infer"]["weights"] = weights
     info = source_info(args.source, cfg["fps_default"])
-    obs = run_tracker(YOLO(det_cfg["infer"]["weights"]), args.source, cfg)
+    obs = run_tracker(load_detector(det_cfg["infer"]["weights"]), args.source, cfg, info["fps"], len(det_cfg["classes"]))
     base = json.loads(Path(args.merge).read_text(encoding="utf-8")) if args.merge else None
     ev = build_evidence(obs, info, cfg, det_cfg, source_id=args.id or Path(args.source).stem,
                         dataset=args.dataset, path=args.source, config_path=args.config, base=base)

@@ -225,11 +225,15 @@ class CenterNetDetector:
         self.model.load_state_dict(ckpt["model"])
         self.model.to(device or ("cuda" if torch.cuda.is_available() else "cpu")).eval()
 
-    def predict(self, source, conf=0.25, iou=0.7, imgsz=960, max_det=300, stream=True, verbose=False):
-        """source: görüntü, video ya da kare klasörü. Her kare için .boxes (xyxy, conf, cls)."""
+    def predict(self, source, conf=0.25, iou=0.7, imgsz=960, max_det=300, stream=False, verbose=False):
+        """source: görüntü, video ya da kare klasörü. Her kare için .boxes (xyxy, conf, cls) ve .orig_shape."""
+        results = self._results(source, conf, iou, imgsz, max_det)
+        return results if stream else list(results)
+
+    def _results(self, source, conf, iou, imgsz, max_det):
         for rgb in read_frames(Path(source)):
             b, s, c = predict_image(self.model, rgb, imgsz, conf, iou, max_det)
-            yield SimpleNamespace(boxes=SimpleNamespace(xyxy=b, conf=s, cls=c))
+            yield SimpleNamespace(boxes=SimpleNamespace(xyxy=b, conf=s, cls=c), orig_shape=rgb.shape[:2])
 
 
 def read_rgb(path: Path) -> np.ndarray:

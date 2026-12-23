@@ -136,7 +136,11 @@ def newest_checkpoint(dirs: list[Path]) -> dict | None:
 
 def mirror(run: Path, root: str | None, name: str, files: list[str]) -> None:
     """Drive bağlıysa dosyaları kopyalar. Drive hatası eğitimi durdurmaz."""
-    if not root or not Path(root).parent.exists():
+    if not root:
+        return
+    if not Path(root).parent.exists():
+        print(f"UYARI: {Path(root).parent} yok, sonuçlar Drive'a KOPYALANMADI. Drive bağlı mı, ekip klasörünün "
+              "kısayolu 'Drive'ım' içinde mi?", flush=True)
         return
     try:
         dst = Path(root) / name

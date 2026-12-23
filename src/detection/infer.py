@@ -76,6 +76,11 @@ def merge_into(ev: dict, module: dict, **blocks) -> dict:
     return ev
 
 
+def model_name(weights: str | Path, default: str) -> str:
+    """Kanıt dosyasına yazılan model adı (configs/report.yaml > detector_classes ile aynı olmalı)."""
+    return "centernet-r18-visdrone" if "centernet" in str(weights).lower() else default
+
+
 def run_detector(model, image_path: str, cfg: dict) -> tuple[list[dict], int, int]:
     _, names, names_tr = class_maps(cfg["classes"])
     inf = cfg["infer"]
@@ -101,11 +106,11 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
 
-    from ultralytics import YOLO
+    from src.detection.centernet import load_detector
 
     cfg = load_config(args.config)
     weights = args.weights or cfg["infer"]["weights"]
-    dets, w, h = run_detector(YOLO(weights), args.source, cfg)
+    dets, w, h = run_detector(load_detector(weights), args.source, cfg)
 
     if args.merge:
         ev = json.loads(Path(args.merge).read_text(encoding="utf-8"))
@@ -114,7 +119,7 @@ def main(argv=None) -> int:
               "source": {"id": args.id or Path(args.source).name, "dataset": args.dataset,
                          "media_type": "image", "path": args.source, "width": w, "height": h},
               "modules": []}
-    merge_into(ev, module_entry("detection", cfg["infer"]["model_name"], Path(weights).name, args.config),
+    merge_into(ev, module_entry("detection", model_name(weights, cfg["infer"]["model_name"]), Path(weights).name, args.config),
                detections=dets, counts=counts_from_detections(dets, cfg["infer"]["count_score_threshold"]))
 
     errs = validate_evidence(ev)
