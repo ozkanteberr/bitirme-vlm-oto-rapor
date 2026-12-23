@@ -326,6 +326,26 @@ Düşüşün bir kısmı uzunluk farkındandır: RSICD cümleleri ortalama 9, mo
 değildir: modeller 300 çıktının 297 ve 298'inde yine "GoogleEarth" yazar ve bakılan örneklerde yanlış sahne üretir
 (ör. çöl için "tek bir küçük taşıt", plaj için "rüzgâr türbini"). Çıktılar: Drive `outputs/rsicd_eval_300/`.
 
+### Üç model RSICD'de yan yana
+
+2026-12-23, `qwen3-vl-30b`, eğitimsiz, istem `caption_tr_cumle_a_v1` (`configs/captioning_cumle_a.yaml`), 300/300 tamam;
+51.900 giriş + 4.422 çıkış token. Çıktılar: Drive `outputs/rsicd_vlm_300_20261223/`.
+
+| Model | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| ResNet donmuş | 0,79 | 0,102 | 0,002 | 24,79 | 0,481 | 0,265 |
+| ResNet layer4 | 0,63 | 0,105 | 0,001 | 24,96 | 0,486 | 0,254 |
+| Qwen3-VL-30B (eğitimsiz) | **1,55** | **0,184** | **0,103** | 20,39 | **0,589** | **0,523** |
+
+VRSBench'teki sıra burada tersine döner: Qwen chrF dışında bütün ölçülerde öndedir. ResNet'in ana nesne F1'i
+VRSBench'teki 0,62–0,63'ten 0,25–0,27'ye düşer.
+
+**Karşılaştırma tam eşit değildir:** Qwen'e tek kısa cümle istenmiştir; ResNet'in metin uzunluğu ayarlanamaz (ortalama
+28 kelime, referans 9). Metin puanlarındaki farkın bir kısmı bundandır; uzun metin nesne kesinliğini de düşürebilir.
+
+İstem yalnızca 20 CapERA TRAIN videosunda, önceden yazılmış uzunluk kuralıyla seçildi (`src/captioning/sentence_trial.py`);
+RSICD'de istem denenmedi. Hedef 7,4 kelime; ortancalar: a = 6, b = 12, c = 13. Kurala yalnızca a uydu.
+
 ### Büyük model: 500 VRSBench görüntüsü
 
 2026-12-23, `qwen3-vl-30b`, eğitimsiz, istem `caption_tr_kisa_e_v1` (`configs/captioning_kisa_e.yaml`), sıcaklık 0.
