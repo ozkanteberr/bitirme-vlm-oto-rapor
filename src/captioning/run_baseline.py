@@ -20,6 +20,12 @@ def main(argv=None):
     ap.add_argument("--paths", default=str(ROOT / "configs/paths.yaml"))
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--prepare-only", action="store_true", help="Tokenizer/medya hazırla; görüntü modelini eğitme")
+    transfer = ap.add_mutually_exclusive_group()
+    transfer.add_argument("--warm-start", type=Path,
+                          help="Başka veri setinde (ör. VRSBench) eğitilmiş best.pt: ağırlıklar ve tokenizer buradan")
+    transfer.add_argument("--tokenizer-checkpoint", type=Path,
+                          help="Denetim koşusu: tokenizer bu best.pt dosyasından, ağırlıklar sıfırdan")
+    ap.add_argument("--frame-cache", type=Path, help="Video karelerinin yerel önbelleği (Colab'da /content altında)")
     a = ap.parse_args(argv)
     cfg, paths = load_config(a.config), load_config(a.paths)
     status, _, _ = verified_text_splits(a.dataset, paths, read_ids(a.ids), a.translations, cfg)
@@ -33,7 +39,11 @@ def main(argv=None):
     common = ["--dataset", a.dataset, "--ids", str(a.ids), "--translations", str(a.translations),
               "--config", str(a.config), "--paths", str(a.paths)]
     tok, data = a.out / "tokenizer", a.out / "data"
-    for module, dest in ((prepare_baseline, tok), (training_data, data)):
+    external = (["--warm-start", str(a.warm_start)] if a.warm_start else
+                ["--tokenizer-checkpoint", str(a.tokenizer_checkpoint)] if a.tokenizer_checkpoint else [])
+    # Dış tokenizer kullanılırken yenisi eğitilmez; parçalar değişirse ağırlıklar uymaz.
+    steps = ((training_data, data),) if external else ((prepare_baseline, tok), (training_data, data))
+    for module, dest in steps:
         args = common + ["--out", str(dest)]
         if dest.exists():
             args.append("--resume")
@@ -43,13 +53,17 @@ def main(argv=None):
     if a.prepare_only:
         return 0
     common = ["--train-manifest", str(data / "train.jsonl"), "--val-manifest", str(data / "validation.jsonl"),
-              "--config", str(a.config), "--tokenizer-dir", str(tok)]
+              "--config", str(a.config)]
+    if a.frame_cache:
+        common += ["--frame-cache", str(a.frame_cache)]
     first, second = a.out / "frozen", a.out / "layer4_finetune"
     for stage, dest in (("frozen", first), ("finetune", second)):
         print(f"Aşama başlıyor: {stage} -> {dest}", flush=True)
         args = common + ["--stage", stage, "--out", str(dest)]
         if stage == "finetune":
             args += ["--init-checkpoint", str(first / "best.pt")]
+        if stage == "frozen" or not external:
+            args += external or ["--tokenizer-dir", str(tok)]
         if (dest / "last.pt").exists():
             args.append("--resume")
         rc = train.main(args)
