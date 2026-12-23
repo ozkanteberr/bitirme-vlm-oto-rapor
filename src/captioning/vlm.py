@@ -9,9 +9,9 @@ from src.captioning.dataset import ROOT
 from src.common.config import load_config
 
 
-def load_prompt():
-    """Büyük modelle (EVREN) aynı istem; karşılaştırmada istem farkı olmasın."""
-    captioning = load_config(ROOT / "configs/captioning.yaml")
+def load_prompt(cfg):
+    """Büyük modelin 500 VRSBench ölçümündeki istem; karşılaştırmada istem farkı olmasın."""
+    captioning = load_config(ROOT / cfg["prompt_config"])
     return captioning["prompt_id"], captioning["prompt"].strip()
 
 
