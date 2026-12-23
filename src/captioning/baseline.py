@@ -2,9 +2,14 @@
 from __future__ import annotations
 
 import collections
+import hashlib
+import json
+import os
 import re
 import unicodedata
+from pathlib import Path
 
+import numpy as np
 import torch
 from torch import nn
 
@@ -50,18 +55,31 @@ class Vocabulary:
         return re.sub(r"\s+([.,;:!?])", r"\1", " ".join(words))
 
 
-def load_frames(path, media_type, cfg):
-    """Eşit aralıklı kareler; görüntü tek kare. Tüm girdiler aynı uzamsal dönüşümden geçer."""
+def _cache_file(path, cfg, cache_dir):
+    stat = Path(path).stat()
+    key = json.dumps([str(Path(path).resolve()), stat.st_size, stat.st_mtime_ns,
+                      cfg["data"]["image_size"], cfg["model"]["max_frames"]])
+    return Path(cache_dir) / (hashlib.sha256(key.encode()).hexdigest() + ".npy")
+
+
+def load_frames(path, media_type, cfg, cache_dir=None):
+    """Eşit aralıklı kareler; görüntü tek kare. Tüm girdiler aynı uzamsal dönüşümden geçer.
+
+    cache_dir verilirse videonun küçültülmüş 8 bitlik kareleri saklanır: aynı video her betimleme ve
+    her epoch için yeniden çözülmez. Değerler önbelleksiz okumayla birebir aynıdır."""
     from PIL import Image
     from torchvision import transforms
     from torchvision.transforms import InterpolationMode
-    transform = transforms.Compose([
-        transforms.Resize((cfg["data"]["image_size"], cfg["data"]["image_size"]),
-                          interpolation=InterpolationMode.BILINEAR),
-        transforms.ToTensor(), transforms.Normalize(cfg["data"]["mean"], cfg["data"]["std"])])
+    resize = transforms.Resize((cfg["data"]["image_size"], cfg["data"]["image_size"]),
+                               interpolation=InterpolationMode.BILINEAR)
+    to_tensor = transforms.Compose([transforms.ToTensor(),
+                                    transforms.Normalize(cfg["data"]["mean"], cfg["data"]["std"])])
     if media_type == "image":
         with Image.open(path) as image:
-            return transform(image.convert("RGB")).unsqueeze(0)
+            return to_tensor(resize(image.convert("RGB"))).unsqueeze(0)
+    cached = _cache_file(path, cfg, cache_dir) if cache_dir else None
+    if cached and cached.exists():
+        return torch.stack([to_tensor(frame) for frame in np.load(cached)])
     import cv2
     from src.evren.media import video_info
     info = video_info(path)
@@ -74,10 +92,17 @@ def load_frames(path, media_type, cfg):
             ok, frame = capture.read()
             if not ok:
                 raise ValueError(f"Video karesi okunamadı: {index}")
-            frames.append(transform(Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))))
+            frames.append(np.array(resize(Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)))))
     finally:
         capture.release()
-    return torch.stack(frames)
+    if cached:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        # Birden çok yükleyici aynı videoyu yazabilir; her biri kendi geçici dosyasını kullanır.
+        temp = cached.with_name(f"{cached.stem}.{os.getpid()}.partial")
+        with temp.open("wb") as stream:
+            np.save(stream, np.stack(frames))
+        temp.replace(cached)
+    return torch.stack([to_tensor(frame) for frame in frames])
 
 
 class CaptionModel(nn.Module):

@@ -298,6 +298,28 @@ Küçük gerçek eğitim adımlarıyla SentencePiece checkpoint yükleme, iki a�
 canlı pilotunda iki özgün CapERA Test videosuyla EVREN ve beş betimleme metriği
 ayrıca doğrulandı; 2/200 kapsamlı pilotun puanları tez başarımı değildir.
 
+## CapERA ile video betimleme modeli (Çağatay)
+
+`notebooks/03_capera_video_egitim.ipynb` iki eğitimi karşılaştırır: sıfırdan ve VRSBench ağırlıklarından
+başlayan. Eğitim listesi `data/subsets/capera_train_1473.txt` (CapERA TRAIN'in tamamı); kod bu kimlikleri
+`train/` ön ekiyle, videoları `Videos/Tra` klasörüyle testten ayırır.
+
+```bash
+# planned_new_requests 0 olmalı; değilse eğitim başlamaz.
+python -m src.captioning.run_baseline --dataset capera --ids data/subsets/capera_train_1473.txt --translations <capera.jsonl> --out <sifirdan> --dry-run
+python -m src.captioning.run_baseline --dataset capera --ids data/subsets/capera_train_1473.txt --translations <capera.jsonl> --tokenizer-checkpoint <vrs>/layer4_finetune/best.pt --frame-cache /content/data/kareler --out <sifirdan>
+python -m src.captioning.run_baseline --dataset capera --ids data/subsets/capera_train_1473.txt --translations <capera.jsonl> --warm-start <vrs>/layer4_finetune/best.pt --frame-cache /content/data/kareler --out <vrs_agirlikli>
+python -m src.captioning.compare_transfer --scratch <sifirdan> --transfer <vrs_agirlikli> --out <karsilastirma>
+```
+
+- **Tokenizer iki koşuda da VRSBench'inkidir.** Ağırlıkların uyması için gereklidir; sıfırdan koşuda da
+  aynısı kullanılır, çünkü doğrulama kayıpları ancak aynı parçalarla karşılaştırılabilir. Tanınmayan parça
+  oranı `token_lengths.json` içindedir.
+- **Kare konumları:** VRSBench tek kare olduğundan 2–8. karelerin konum vektörleri orada hiç eğitilmedi.
+  Aktarımda ilk karenin öğrenilmiş konumları bütün karelere kopyalanır.
+- `--frame-cache` yalnızca hız içindir; değerler önbelleksiz okumayla birebir aynıdır.
+- Eğitim henüz yapılmadı; CapERA TRAIN çevirisi bekleniyor.
+
 ## Ortak tespit / takip / sayım değerlendirmesi
 
 `src.eval.structured` Eyüp'ün modüllerinden gelen değerlendirmeye hazır çıktıları okur:

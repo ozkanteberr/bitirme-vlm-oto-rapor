@@ -39,16 +39,16 @@ def check_splits(train, val):
 
 
 class CaptionDataset(Dataset):
-    def __init__(self, rows, vocabulary, cfg):
+    def __init__(self, rows, vocabulary, cfg, frame_cache=None):
         self.rows = [(row, text) for row in rows for text in row["refs_tr"]]
-        self.vocabulary, self.cfg = vocabulary, cfg
+        self.vocabulary, self.cfg, self.frame_cache = vocabulary, cfg, frame_cache
 
     def __len__(self):
         return len(self.rows)
 
     def __getitem__(self, index):
         row, text = self.rows[index]
-        return (load_frames(row["path"], row["media_type"], self.cfg),
+        return (load_frames(row["path"], row["media_type"], self.cfg, cache_dir=self.frame_cache),
                 self.vocabulary.encode(text, self.cfg["model"]["max_tokens"]))
 
 
@@ -124,6 +124,45 @@ def validate_warm_start(source, identity):
         raise ValueError("İnce ayarda mimari, tokenizer, veri ayarı veya bölünme değiştirilemez")
 
 
+def load_completed_best(path):
+    """Yalnızca tamamlanmış bir eğitimin değişmemiş best.pt dosyasını açar."""
+    sha = digest(path)
+    completion = json.loads((path.parent / "training_summary.json").read_text(encoding="utf-8"))
+    if not completion["complete"] or completion["best_checkpoint_sha256"] != sha:
+        raise ValueError("Kaynak eğitim tamamlanmamış veya seçilen dosya best.pt değil")
+    return torch.load(path, map_location="cpu", weights_only=True), sha
+
+
+def validate_transfer(source, cfg, rows):
+    """Başka veri setinde eğitilmiş ağırlık/tokenizer: mimari aynı, veri seti farklı olmalı."""
+    if "tokenizer" not in source:
+        raise ValueError("Aktarım SentencePiece ile eğitilmiş bir best.pt gerektirir")
+    old, new = copy.deepcopy(source["config"]), copy.deepcopy(cfg)
+    for value in (old, new):
+        for key in ("freeze_encoder", "encoder_trainable_blocks"):
+            value["model"].pop(key, None)
+    if any(old[key] != new[key] for key in ("model", "data", "tokenizer")):
+        raise ValueError("Aktarımda mimari, görüntü ön işlemesi veya tokenizer ayarı değiştirilemez")
+    if {m["dataset"] for m in source["identity"]["media_sha256"]} & {row["dataset"] for row in rows}:
+        raise ValueError("Aktarım farklı veri setleri içindir; aynı veride --stage finetune kullanın")
+
+
+def spread_visual_positions(model, cfg):
+    """Tek karelik eğitimde yalnızca ilk karenin konum vektörleri öğrenilir; diğer kareler rastgele kalır.
+
+    Video eğitimine geçerken ilk karenin uzamsal konumları bütün karelere kopyalanır. Kareler arası
+    fark video eğitiminde öğrenilir."""
+    per_frame = (cfg["data"]["image_size"] // 32) ** 2
+    with torch.no_grad():
+        weight = model.visual_position.weight
+        weight.copy_(weight[:per_frame].repeat(cfg["model"]["max_frames"], 1))
+
+
+def unknown_piece_rate(tokenizer, rows):
+    pieces = [piece for row in rows for text in row["refs_tr"] for piece in tokenizer.pieces(text)]
+    return sum(piece == 3 for piece in pieces) / max(1, len(pieces))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--train-manifest", required=True, type=Path)
@@ -134,7 +173,16 @@ def main(argv=None):
     ap.add_argument("--stage", choices=("frozen", "finetune"), default="frozen")
     ap.add_argument("--init-checkpoint", type=Path, help="İkinci aşama: tamamlanmış donmuş eğitimin best.pt dosyası")
     ap.add_argument("--tokenizer-dir", type=Path, help="prepare_baseline tarafından TRAIN'den eğitilmiş tokenizer dizini")
+    ap.add_argument("--warm-start", type=Path,
+                    help="İlk aşama: başka veri setinde eğitilmiş best.pt (ör. VRSBench); ağırlık ve tokenizer alınır")
+    ap.add_argument("--tokenizer-checkpoint", type=Path,
+                    help="İlk aşama: yalnızca tokenizer bu best.pt dosyasından; ağırlıklar sıfırdan (denetim koşusu)")
+    ap.add_argument("--frame-cache", type=Path,
+                    help="Küçültülmüş video karelerinin yerel önbelleği; sonucu değiştirmez, yalnızca hızlandırır")
     a = ap.parse_args(argv)
+    transfer_path = a.warm_start or a.tokenizer_checkpoint
+    if transfer_path and (a.stage != "frozen" or a.tokenizer_dir or (a.warm_start and a.tokenizer_checkpoint)):
+        raise ValueError("--warm-start / --tokenizer-checkpoint tek başına ve yalnızca ilk aşamada kullanılır")
     cfg = stage_config(load_config(a.config), a.stage)
     train, val = read_manifest(a.train_manifest), read_manifest(a.val_manifest)
     check_splits(train, val)
@@ -148,11 +196,7 @@ def main(argv=None):
     if a.init_checkpoint:
         if a.stage != "finetune" or a.init_checkpoint.resolve().parent == a.out.resolve():
             raise ValueError("İlk aşamanın çıktısı ayrı tutulmalı; --init-checkpoint yalnızca ince ayar içindir")
-        source_sha = digest(a.init_checkpoint)
-        completion = json.loads((a.init_checkpoint.parent / "training_summary.json").read_text(encoding="utf-8"))
-        if not completion["complete"] or completion["best_checkpoint_sha256"] != source_sha:
-            raise ValueError("Donmuş eğitim tamamlanmamış veya seçilen dosya best.pt değil")
-        source = torch.load(a.init_checkpoint, map_location="cpu", weights_only=True)
+        source, source_sha = load_completed_best(a.init_checkpoint)
     elif a.stage == "finetune":
         if not checkpoint:
             raise ValueError("İnce ayar için --init-checkpoint gerekli")
@@ -161,6 +205,18 @@ def main(argv=None):
                 "train_sha256": digest(a.train_manifest), "val_sha256": digest(a.val_manifest),
                 "media_sha256": [{"dataset": row["dataset"], "id": row["id"], "sha256": digest(row["path"])}
                                  for row in train + val]}
+    transfer = None
+    if transfer_path:
+        donor, donor_sha = load_completed_best(transfer_path)
+        validate_transfer(donor, cfg, train + val)
+        transfer = {"mode": "weights" if a.warm_start else "tokenizer_only", "checkpoint_sha256": donor_sha,
+                    "tokenizer_sha256": donor["tokenizer"]["sha256"]}
+        if a.warm_start:
+            transfer["visual_position"] = "repeat_first_frame"
+    elif a.stage == "finetune":
+        transfer = (source or checkpoint)["identity"].get("transfer")
+    if transfer:  # eski deneylerin kimliği değişmesin diye yalnızca aktarımda yazılır
+        identity["transfer"] = transfer
     if checkpoint:
         if checkpoint["identity"] != identity:
             raise ValueError("Eğitim ayarları veya manifestler değişmiş")
@@ -169,8 +225,8 @@ def main(argv=None):
     device = select_device(cfg["train"]["device"])
     random.seed(cfg["seed"])
     torch.manual_seed(cfg["seed"])
-    if checkpoint or source:
-        tokenizer = from_checkpoint(checkpoint or source)
+    if checkpoint or source or transfer:
+        tokenizer = from_checkpoint(checkpoint or source or donor)
         if not isinstance(tokenizer, SentencePieceTokenizer):
             raise ValueError("Yeni eğitim SentencePiece checkpoint'i gerektirir; eski kelime modeliyle devam edilemez")
     elif a.tokenizer_dir:
@@ -182,7 +238,11 @@ def main(argv=None):
         tokenizer = SentencePieceTokenizer.train((text for row in train for text in row["refs_tr"]), cfg["tokenizer"],
                        {"train_corpus_sha256": corpus_hash(train), "validation_corpus_sha256": corpus_hash(val),
                         "settings": cfg["tokenizer"]})
-    if (tokenizer.provenance.get("train_corpus_sha256") != corpus_hash(train)
+    if transfer:
+        # Tokenizer bilerek başka TRAIN verisinden gelir; bütünlüğü kaynak özetiyle denetlenir.
+        if tokenizer.sha256 != transfer["tokenizer_sha256"] or tokenizer.provenance.get("settings") != cfg["tokenizer"]:
+            raise ValueError("Tokenizer aktarımın kaynağıyla uyuşmuyor")
+    elif (tokenizer.provenance.get("train_corpus_sha256") != corpus_hash(train)
             or tokenizer.provenance.get("validation_corpus_sha256") != corpus_hash(val)
             or tokenizer.provenance.get("settings") != cfg["tokenizer"]):
         raise ValueError("Tokenizer bu TRAIN/doğrulama bölünmesine ait değil")
@@ -190,11 +250,18 @@ def main(argv=None):
     lengths = {name: length_report(tokenizer, rows, candidates=(96, 128, 192, 256, 320, 384, 512, limit),
                                   max_fraction=cfg["tokenizer"]["max_truncation_fraction"])
                for name, rows in (("train", train), ("validation", val))}
+    if transfer:
+        for name, rows in (("train", train), ("validation", val)):
+            lengths[name]["unknown_piece_fraction"] = unknown_piece_rate(tokenizer, rows)
+        print(json.dumps({"unknown_piece_fraction": {k: v["unknown_piece_fraction"] for k, v in lengths.items()}}), flush=True)
     if lengths["train"]["limits"][str(limit)]["fraction"] > cfg["tokenizer"]["max_truncation_fraction"]:
         raise ValueError(f"max_tokens={limit} çok kısa; TRAIN önerisi: {lengths['train']['recommended_max_tokens']}")
-    model = CaptionModel(tokenizer.vocab_size, cfg, load_pretrained=not (checkpoint or source)).to(device)
+    model = CaptionModel(tokenizer.vocab_size, cfg, load_pretrained=not (checkpoint or source or a.warm_start)).to(device)
     if source:
         model.load_state_dict(source["model"])
+    elif a.warm_start and not checkpoint:
+        model.load_state_dict(donor["model"])
+        spread_visual_positions(model, cfg)
     optimizer = make_optimizer(model, cfg)
     start, best, stale, history = 0, float("inf"), 0, []
     if checkpoint:
@@ -217,7 +284,7 @@ def main(argv=None):
         random.seed(cfg["seed"] + epoch)
         generator = torch.Generator().manual_seed(cfg["seed"] + epoch)
         def loader(rows, shuffle):
-            return DataLoader(CaptionDataset(rows, tokenizer, cfg), batch_size=cfg["train"]["batch_size"],
+            return DataLoader(CaptionDataset(rows, tokenizer, cfg, a.frame_cache), batch_size=cfg["train"]["batch_size"],
                               shuffle=shuffle, collate_fn=collate, generator=generator,
                               num_workers=cfg["train"]["workers"])
         training_loss = epoch_loss(model, loader(train, True), device, optimizer, cfg["train"]["grad_clip"])
@@ -242,7 +309,8 @@ def main(argv=None):
                 "completed_epochs": len(history), "best_epoch": best_state["epoch"],
                 "best_validation_loss": best, "tokenizer_sha256": tokenizer.sha256,
                 "source_checkpoint_sha256": source_sha, "best_checkpoint_sha256": digest(a.out / "best.pt"),
-                "train_sha256": identity["train_sha256"], "val_sha256": identity["val_sha256"]})
+                "train_sha256": identity["train_sha256"], "val_sha256": identity["val_sha256"],
+                **({"transfer": transfer} if transfer else {})})
     return 0
 
 
