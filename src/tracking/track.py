@@ -36,9 +36,12 @@ class Obs:
 
 
 def build_tracks(obs: list[Obs], names: list[str], names_tr: list[str], width: int, height: int,
-                 fps: float, min_frames: int, score_threshold: float) -> tuple[list[dict], dict[int, str]]:
+                 fps: float, min_frames: int, score_threshold: float,
+                 keys: dict[int, str] | None = None) -> tuple[list[dict], dict[int, str]]:
     """Kare gözlemlerinden evidence 'tracks' listesi. İz sınıfı çoğunluk oyu ile seçilir.
-    Döndürür: (izler, takipçi kimliği -> 't<k>' eşlemesi; yalnızca kabul edilen izler)."""
+    Döndürür: (izler, takipçi kimliği -> 't<k>' eşlemesi; yalnızca kabul edilen izler).
+    keys: önceki çağrıda verilen adlar. Video ilerledikçe yeniden hesaplanırken nesnenin adı değişmesin diye
+    burada saklanır; yeni nesneler sıradaki adı alır (src/report/stream.py)."""
     by_id = collections.defaultdict(list)
     for o in obs:
         if o.track_id is not None:
@@ -54,7 +57,7 @@ def build_tracks(obs: list[Obs], names: list[str], names_tr: list[str], width: i
         cls = collections.Counter(o.cls for o in os_).most_common(1)[0][0]
         regions = [bbox_to_region(o.bbox, width, height) for o in os_]
         visited = list(dict.fromkeys(regions))  # sırayı koruyarak tekilleştir
-        key = f"t{len(tracks) + 1}"
+        key = f"t{len(tracks) + 1}" if keys is None else keys.setdefault(tid, f"t{len(keys) + 1}")
         id_map[tid] = key
         t = {"track_id": key, "class": names[cls], "class_tr": names_tr[cls],
              "first_frame": frames[0], "last_frame": frames[-1],
@@ -137,13 +140,14 @@ def run_tracker(model, source: str | Path, cfg: dict, fps: float = 30.0, n_class
 
 
 def build_evidence(obs: list[Obs], info: dict, cfg: dict, det_cfg: dict, *, source_id: str,
-                   dataset: str, path: str, config_path: str, base: dict | None = None) -> dict:
+                   dataset: str, path: str, config_path: str, base: dict | None = None,
+                   keys: dict[int, str] | None = None) -> dict:
     _, names, names_tr = class_maps(det_cfg["classes"])
     obs = [o for o in obs if o.cls < len(names)]  # sınıf listesinde olmayan model sınıflarını at
     W, H, fps = info["width"], info["height"], info["fps"]
     n_frames = max(info["n_frames"], max((o.frame for o in obs), default=-1) + 1)
     tracks, id_map = build_tracks(obs, names, names_tr, W, H, fps,
-                                  cfg["min_track_frames"], cfg["count_score_threshold"])
+                                  cfg["min_track_frames"], cfg["count_score_threshold"], keys)
     dets = sample_detections(obs, id_map, names, names_tr, W, H, fps, cfg["evidence_det_stride"])
 
     ev = base or {"schema_version": "0.1",
