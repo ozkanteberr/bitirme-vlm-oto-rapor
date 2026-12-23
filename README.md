@@ -128,6 +128,17 @@ python -m src.pipeline --video v.mp4 --dataset capera --out outputs/ilk_rapor --
 - Aynı komut yeniden verilince biten adımlar tekrarlanmaz. Kredi harcanmış betimlemenin üzerine yazılmaz.
 - `--caption hazir.json` verilirse API çağrılmaz. `--weights` yolunda "centernet" geçiyorsa CenterNet, yoksa YOLO kullanılır.
 
+### Video ilerledikçe güncellenen rapor
+
+Takibi bir kez çalıştırır, her birkaç saniyede o ana kadar görülen karelerden rapor üretir (`src/report/stream.py`):
+
+```bash
+python -m src.report.stream --video v.mp4 --weights <best.pt> --every 2 --out outputs/guncel --base <betimleme ve olay kanıtı>.json
+```
+
+`gunluk.md` her bölümde yalnızca yeni bilgiyi yazar; bir nesne bir kez "yeni" diye bildirilir, değişen bilgi "Düzeltme" olarak
+geçer. Betimleme ve olay videonun tamamından çıktığı için yalnızca son rapora eklenir.
+
 ## Toplu betimleme ve metrikler (Çağatay)
 
 `notebooks/01_captioning_degerlendirme.ipynb` hazırlık, toplu çıkarım ve ölçümü çağırır.
