@@ -346,6 +346,20 @@ VRSBench'teki 0,62–0,63'ten 0,25–0,27'ye düşer.
 İstem yalnızca 20 CapERA TRAIN videosunda, önceden yazılmış uzunluk kuralıyla seçildi (`src/captioning/sentence_trial.py`);
 RSICD'de istem denenmedi. Hedef 7,4 kelime; ortancalar: a = 6, b = 12, c = 13. Kurala yalnızca a uydu.
 
+### Büyük model: 200 CapERA videosu
+
+2026-12-23, `qwen3-vl-30b`, eğitimsiz, ham video (`native`), istem `caption_tr_cumle_a_v1`, 200/200 tamam; sınırı aşan
+video yok (süreler 5,2–5,8 sn). 510.176 giriş + 3.370 çıkış token. Referans: `refs_tr/capera_eval_200.jsonl`
+(video başına 5 cümle). Çıktılar: Drive `outputs/capera_vlm_200_20261223/`.
+
+| BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
+|---:|---:|---:|---:|---:|---:|
+| 0,90 | 0,210 | 0,213 | 25,91 | 0,585 | 0,718 |
+
+Metinler yanlış videolarla eşleştirildiğinde CIDEr 0,024'e, ana nesne F1 0,097'ye düşer: puan gerçekten içerikten
+gelir. Ana nesne listesi VRSBench türlerine göredir; olayları (yangın, sel, koşu…) kapsamaz. Yanıtların ortancası
+6 kelimedir. Karşılaştırılacak video modeli (sıfırdan ve VRSBench ağırlıklı ResNet) CapERA TRAIN çevirisini bekliyor.
+
 ### Büyük model: 500 VRSBench görüntüsü
 
 2026-12-23, `qwen3-vl-30b`, eğitimsiz, istem `caption_tr_kisa_e_v1` (`configs/captioning_kisa_e.yaml`), sıcaklık 0.
