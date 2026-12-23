@@ -213,7 +213,7 @@ def main(argv=None):
         raise ValueError("Bu eğitim yalnızca görüntü içindir")
     train_rows = subset(train_rows, a.limit_train, cfg["seed"])
     val_rows = subset(val_rows, a.limit_val, cfg["seed"])
-    prompt_id, prompt = vlm.load_prompt()
+    prompt_id, prompt = vlm.load_prompt(cfg)
     rates = cfg["search"]["learning_rates"] if a.search else [cfg["train"]["learning_rate"]]
     results = []
     for rate in rates:

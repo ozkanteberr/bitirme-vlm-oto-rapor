@@ -319,15 +319,15 @@ eldeki `predictions.jsonl` dosyaları kullanıldı. Referans:
 | ROUGE-L | 0,269939 | 0,268581 |
 | CIDEr (ham) | 0,195661 | 0,176504 |
 | chrF (0–100) | 38,125669 | 38,505693 |
-| BERTScore-F1 | yeni referansla hesaplanacak | yeni referansla hesaplanacak |
+| BERTScore-F1 | 0,662105 | 0,665415 |
 
-İnce ayar BLEU-4 ve chrF'yi artırırken ROUGE-L ve CIDEr'ı düşürdü; her metrikte iyileşme elde edilmedi ve
+İnce ayar BLEU-4, chrF ve BERTScore'u artırırken ROUGE-L ve CIDEr'ı düşürdü; her metrikte iyileşme elde edilmedi ve
 farklar küçük. CIDEr pycocoevalcap ham ölçeğindedir (100 ile çarpılmadı). BERTScore Türkçe BERT'in 9.
 katmanından, IDF ve baseline rescaling kapalı olarak hesaplanır.
 
 Referanslar `gemma-4-31b` ile yapılan otomatik çevirinin düzeltilmiş sürümüdür: ön kontrolü yapay zekâ yaptı,
 Özkan onayladı. İlk puanlamada kullanılan denetlenmemiş sürümden 144/500 metin farklıdır. Aynı kod eski
-referansla önceki puanları (BERTScore dışında, o denenmedi) birebir yeniden üretti; değişim yalnızca referanstan gelir. Bu çeviriler eğitime eklenmedi.
+referansla önceki puanları (BERTScore'da denenmedi) birebir yeniden üretti; değişim yalnızca referanstan gelir. Bu çeviriler eğitime eklenmedi.
 
 Referansların 424'ünde "GoogleEarth" geçer ve bu, görüntüden bilinemez. Eğitim metinlerinde de bulunduğu için
 iki ResNet modeli bu ifadeyi 500 çıktının 440 ve 441'inde üretir. Eğitilmemiş modellerden bu beklenmez;
@@ -337,6 +337,76 @@ karşılaştırmada bu fark belirtilmelidir.
 karşılaştırıldı: 4'ü giderilmiş, 12'si hâlâ geçerli. Liste Özkan'a iletilir; referans dosyası burada değiştirilmez.
 [Kontrol tablosu](https://drive.google.com/file/d/1E2KtsdMVWof6H0ZqGmHhnYG5EZl42Tzk/view) ·
 [inceleme kaydı](https://drive.google.com/file/d/1B4IRqg2im8cdtUh2RDGsfloVOxZ-0gan/view).
+
+### Başka veri setinde: 300 RSICD görüntüsü
+
+2026-12-23, `rsicd_eval_300`, iki model de 300/300 tamam. RSICD hiçbir eğitimde kullanılmadı. Referans:
+`refs_tr/rsicd_eval_300.jsonl` (SHA-256 `da8e9092693f…`, görüntü başına 5 cümle). Ayarlar yukarıdakiyle aynıdır.
+
+| Metrik | frozen · VRSBench | frozen · RSICD | layer4 · VRSBench | layer4 · RSICD |
+|---|---:|---:|---:|---:|
+| BLEU-4 (0–100) | 7,76 | 0,79 | 7,95 | 0,63 |
+| ROUGE-L | 0,270 | 0,102 | 0,269 | 0,105 |
+| CIDEr (ham) | 0,196 | 0,002 | 0,177 | 0,001 |
+| chrF (0–100) | 38,13 | 24,79 | 38,51 | 24,96 |
+| BERTScore-F1 | 0,662 | 0,481 | 0,665 | 0,486 |
+
+Düşüşün bir kısmı uzunluk farkındandır: RSICD cümleleri ortalama 9, model çıktıları 28 kelimedir. Ama tek neden bu
+değildir: modeller 300 çıktının 297 ve 298'inde yine "GoogleEarth" yazar ve bakılan örneklerde yanlış sahne üretir
+(ör. çöl için "tek bir küçük taşıt", plaj için "rüzgâr türbini"). Çıktılar: Drive `outputs/rsicd_eval_300/`.
+
+### Üç model RSICD'de yan yana
+
+2026-12-23, `qwen3-vl-30b`, eğitimsiz, istem `caption_tr_cumle_a_v1` (`configs/captioning_cumle_a.yaml`), 300/300 tamam;
+51.900 giriş + 4.422 çıkış token. Çıktılar: Drive `outputs/rsicd_vlm_300_20261223/`.
+
+| Model | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| ResNet donmuş | 0,79 | 0,102 | 0,002 | 24,79 | 0,481 | 0,265 |
+| ResNet layer4 | 0,63 | 0,105 | 0,001 | 24,96 | 0,486 | 0,254 |
+| Qwen3-VL-30B (eğitimsiz) | **1,55** | **0,184** | **0,103** | 20,39 | **0,589** | **0,523** |
+
+VRSBench'teki sıra burada tersine döner: Qwen chrF dışında bütün ölçülerde öndedir. ResNet'in ana nesne F1'i
+VRSBench'teki 0,62–0,63'ten 0,25–0,27'ye düşer.
+
+**Karşılaştırma tam eşit değildir:** Qwen'e tek kısa cümle istenmiştir; ResNet'in metin uzunluğu ayarlanamaz (ortalama
+28 kelime, referans 9). Metin puanlarındaki farkın bir kısmı bundandır; uzun metin nesne kesinliğini de düşürebilir.
+
+İstem yalnızca 20 CapERA TRAIN videosunda, önceden yazılmış uzunluk kuralıyla seçildi (`src/captioning/sentence_trial.py`);
+RSICD'de istem denenmedi. Hedef 7,4 kelime; ortancalar: a = 6, b = 12, c = 13. Kurala yalnızca a uydu.
+
+### Büyük model: 500 VRSBench görüntüsü
+
+2026-12-23, `qwen3-vl-30b`, eğitimsiz, istem `caption_tr_kisa_e_v1` (`configs/captioning_kisa_e.yaml`), sıcaklık 0.
+500/500 tamam; 216.500 giriş + 48.476 çıkış token. Referans ve metrik ayarları ResNet modelleriyle aynıdır.
+Çıktılar: Drive `outputs/vrs_vlm_500_20261223/`.
+
+| Model | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| ResNet donmuş | 7,76 | 0,270 | 0,196 | 38,13 | 0,662 | 0,618 |
+| ResNet layer4 | 7,95 | 0,269 | 0,177 | 38,51 | 0,665 | 0,632 |
+| Qwen3-VL-30B (eğitimsiz) | 1,42 | 0,155 | 0,072 | 30,48 | 0,573 | **0,676** |
+
+**Bu tablo tek başına "küçük model daha iyi betimliyor" demek değildir.** `src/eval/caption_controls.py` denetimi:
+
+- ResNet metinleri **yanlış görüntülerle** eşleştirildiğinde bile BLEU-4 3,96, ROUGE-L 0,209, chrF 32,51 alıyor; bunlar
+  Qwen'in doğru görüntülerdeki puanlarından yüksek. Metin benzerliği puanlarının önemli bir kısmı görüntüyü
+  tanımaktan değil, referansların kalıbını ("GoogleEarth'ten alınan yüksek çözünürlüklü görüntü…") öğrenmekten gelir.
+- Görüntüde ne olduğuna bakan ana nesne ölçüsünde sıra tersine döner: Qwen, layer4'ten 0,044 yüksek
+  (%95 güven aralığı 0,009–0,079; donmuş modele göre 0,059, aralık 0,025–0,093). Ölçü kural tabanlıdır; insan incelemesinin (Ç8) yerini tutmaz.
+
+**İstem seçimi** yalnızca kaynak TRAIN'den 30 görüntüyle ve önceden yazılmış kurala göre yapıldı
+(`src/captioning/prompt_trial.py`): Markdown yok, kesilme yok, ortanca uzunluk referans ortancasının (40 kelime)
+±%25'i içinde; uyanlardan BERTScore'u en yüksek olan. Üç turda altı istem denendi; kurala yalnızca `kisa_e` uydu.
+
+| İstem | Ortanca kelime | İlk turda kesilen | Markdown | BERTScore-F1 |
+|---|---:|---:|---:|---:|
+| caption_tr_v1 (eski) | 127,5 | 2/30 | 1 | 0,549 |
+| kisa_a | 24 | 0 | 0 | 0,535 |
+| kisa_b | 28 | 0 | 0 | 0,559 |
+| kisa_c | 56 | 0 | 0 | 0,577 |
+| kisa_d | 64,5 | 0 | 0 | 0,579 |
+| **kisa_e** | 47 | 0 | 0 | 0,575 |
 
 Aşağıdaki klasördeki puanlar **ilk (denetlenmemiş) referansla** hesaplanan sürümdür.
 [500 görüntülük değerlendirme klasörü](https://drive.google.com/drive/folders/1wnSoduObJG0yfY84yMwzvtAUWBLKLM_d)

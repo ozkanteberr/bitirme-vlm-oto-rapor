@@ -49,7 +49,7 @@ def main(argv=None):
     rows, cfg = read_manifest(a.manifest), load_config(a.config)
     if any(row["media_type"] != "image" for row in rows):
         raise ValueError("Bu çıkarım yalnızca görüntü içindir")
-    prompt_id, prompt = vlm.load_prompt()
+    prompt_id, prompt = vlm.load_prompt(cfg)
     adapter_sha = None
     if a.adapter:
         summary = json.loads((a.adapter.parent / "training_summary.json").read_text(encoding="utf-8"))
