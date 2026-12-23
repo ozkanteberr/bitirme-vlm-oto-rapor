@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from src.common.config import load_config
-from src.detection.infer import make_detection, merge_into, module_entry
+from src.detection.infer import make_detection, merge_into, model_name, module_entry
 from src.detection.visdrone import class_maps
 from src.evidence.schema import validate_evidence
 
@@ -60,7 +60,7 @@ def build_evidence(dets: list[dict], base: dict, det_cfg: dict, config_path: str
     if base.get("tracks") or any(m["name"] == "tracking" for m in base["modules"]):
         raise ValueError("Verilen dosyada takip sonucu var; S4 için S3 dosyasını (betimleme + olay) verin")
     inf = det_cfg["infer"]
-    return merge_into(base, module_entry("detection", inf["model_name"], Path(inf["weights"]).name, config_path),
+    return merge_into(base, module_entry("detection", model_name(inf["weights"], inf["model_name"]), Path(inf["weights"]).name, config_path),
                       detections=dets)
 
 
@@ -73,15 +73,15 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
 
-    from ultralytics import YOLO
+    from src.detection.centernet import load_detector
 
     cfg = load_config(a.config)
     det_cfg = load_config(cfg["detection"])
-    if a.weights:
-        det_cfg["infer"]["weights"] = a.weights
+    if weights := a.weights or cfg.get("weights"):
+        det_cfg["infer"]["weights"] = weights
     base = json.loads(Path(a.merge).read_text(encoding="utf-8"))
     ev = build_evidence([], base, det_cfg, a.config)  # model yüklenmeden önce girdi denetlenir
-    ev["detections"] = detect_video(YOLO(det_cfg["infer"]["weights"]), a.source, cfg, det_cfg["classes"],
+    ev["detections"] = detect_video(load_detector(det_cfg["infer"]["weights"]), a.source, cfg, det_cfg["classes"],
                                     ev["source"]["fps"])
     errs = validate_evidence(ev)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)

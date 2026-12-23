@@ -116,6 +116,18 @@ Görüntü bayt sınırı ile karelerin JPEG/boyut ayarları projeye aittir; mod
 `max_images_per_request: 8` kare modunda da geçerlidir.
 HTTP 401 anahtarı, 403 hesap/şartlar onayını, bağlantı hatası ağ/DNS erişimini kontrol etmeyi gerektirir.
 
+### Tek komutla rapor
+
+Betimleme, olay, takip ve rapor adımlarını sırayla çalıştırır (`src/pipeline.py`):
+
+```bash
+python -m src.pipeline --video v.mp4 --dataset capera --out outputs/ilk_rapor --events-model <classifier.joblib> --weights <best.pt>
+```
+
+- Çalışmayan adım raporu durdurmaz: o bilgi BELİRSİZ kalır, nedeni `adimlar.json` içine yazılır.
+- Aynı komut yeniden verilince biten adımlar tekrarlanmaz. Kredi harcanmış betimlemenin üzerine yazılmaz.
+- `--caption hazir.json` verilirse API çağrılmaz. `--weights` yolunda "centernet" geçiyorsa CenterNet, yoksa YOLO kullanılır.
+
 ## Toplu betimleme ve metrikler (Çağatay)
 
 `notebooks/01_captioning_degerlendirme.ipynb` hazırlık, toplu çıkarım ve ölçümü çağırır.
