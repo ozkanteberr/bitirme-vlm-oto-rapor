@@ -1,5 +1,5 @@
 # Rapor üreteci ayarları (src/report/r1.py)
-template_version: r1-0.4
+template_version: r1-0.5
 classes: configs/classes_tr.yaml
 
 # Belirsizlik kuralları. Değerler başlangıç değeridir; modeller çalışınca doğrulama

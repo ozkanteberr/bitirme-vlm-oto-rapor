@@ -303,10 +303,14 @@ class _Builder:
 
     def motion(self, f):
         limit = self.min_score(f["class"])
-        moved = [t for t in f["tracks"] if t["start_region"] != t["end_region"]
-                 and limit is not None and t["mean_score"] >= limit]
-        if not moved:
-            return
+        sure = [t for t in f["tracks"] if limit is not None and t["mean_score"] >= limit]
+        still = [t["track_id"] for t in sure if t.get("moved") is False]
+        if still:
+            self.add("motion", "nerede", f"{tr_capitalize(f['tr'])}: {len(still)} nesne görüldüğü sürece yerinde kaldı "
+                     f"({', '.join(still)}).", [MODEL], {"track_ids": still}, cls=f["class"], value={"stationary": len(still)})
+        # "moved" yoksa kamera ölçülememiştir; bölge değişimi olduğu gibi bildirilir ve altına not düşülür.
+        moved = [t for t in sure if t["start_region"] != t["end_region"]
+                 and t.get("moved", "net_shift" not in t)]
         moved.sort(key=lambda t: (-(t["last_frame"] - t["first_frame"]), t["track_id"]))
         for t in moved[:self.cfg["max_motions_per_class"]]:
             self.add("motion", "nerede",
@@ -345,7 +349,9 @@ def _render(ev: dict, claims: list[dict], version: str) -> str:
         lines += ["## Uyarılar", "", *[f"- {w}" for w in ev["warnings"]], ""]
     notes = ["Konumlar görüntünün 3×3 bölünmesine göredir; coğrafi yön belirtmez."]
     if any(c["kind"] == "motion" for c in claims):
-        notes.append("Yer değiştirmeler görüntü içindedir; kameranın hareketinden de kaynaklanabilir.")
+        notes.append("Hareket bilgisi kamera hareketi hesaba katılarak verildi; bölgeler görüntü içindedir."
+                     if any("net_shift" in t for t in ev.get("tracks", [])) else
+                     "Yer değiştirmeler görüntü içindedir; kameranın hareketinden de kaynaklanabilir.")
     mods = ", ".join(f"{m['name']}: {m['model']}" + (f" ({m['version']})" if m.get("version") else "")
                      for m in ev["modules"])
     lines += ["---", "", *notes, "", f"Modeller: {mods}. Şablon: {version}."]

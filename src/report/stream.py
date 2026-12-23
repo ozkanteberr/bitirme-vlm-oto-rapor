@@ -39,7 +39,7 @@ def checkpoints(n_frames: int, fps: float, every_s: float) -> list[int]:
 
 
 def snapshots(obs: list[Obs], info: dict, cfg: dict, det_cfg: dict, every_s: float, *, source_id: str, dataset: str,
-              path: str, config_path: str, base: dict | None = None):
+              path: str, config_path: str, base: dict | None = None, camera: list | None = None):
     """(görülen kare sayısı, kanıt) dizisi. Nesne adları (t1, t2...) bütün ara sonuçlarda aynıdır."""
     keys: dict[int, str] = {}
     n_frames = max(info["n_frames"], max((o.frame for o in obs), default=-1) + 1)
@@ -48,7 +48,7 @@ def snapshots(obs: list[Obs], info: dict, cfg: dict, det_cfg: dict, every_s: flo
         last = end == ends[-1]
         ev = build_evidence([o for o in obs if o.frame < end], {**info, "n_frames": end}, cfg, det_cfg,
                             source_id=source_id, dataset=dataset, path=path, config_path=config_path,
-                            base=copy.deepcopy(base) if last and base else None, keys=keys)
+                            base=copy.deepcopy(base) if last and base else None, keys=keys, camera=camera)
         if errs := validate_evidence(ev):
             raise ValueError(f"{end}. karedeki kanıt geçersiz: " + "; ".join(errs))
         yield end, ev
@@ -98,7 +98,7 @@ class Log:
             self.unsure[cls] = bool(reason)
 
         for c in rep["claims"]:
-            if c["kind"] == "motion":
+            if c["kind"] == "motion" and "to" in c["value"]:
                 move = (c["refs"]["track_ids"][0], c["value"]["to"])
                 if move not in self.moves:
                     self.moves.add(move)
@@ -154,6 +154,7 @@ def main(argv=None) -> int:
         ap.error(f"{a.out} içinde günlük var; yeni bir --out seçin")
 
     from src.detection.centernet import load_detector
+    from src.tracking.camera import camera_path
     from src.tracking.track import run_tracker, source_info
     base = json.loads(a.base.read_text(encoding="utf-8")) if a.base else None
     if base and base["source"]["id"] != Path(a.video).name:
@@ -164,7 +165,7 @@ def main(argv=None) -> int:
     info = source_info(a.video, cfg["fps_default"])
     obs = run_tracker(load_detector(a.weights), a.video, cfg, info["fps"], len(det_cfg["classes"]))
     steps = run(snapshots(obs, info, cfg, det_cfg, a.every, source_id=Path(a.video).name, dataset=a.dataset,
-                          path=a.video, config_path=a.config, base=base),
+                          path=a.video, config_path=a.config, base=base, camera=camera_path(a.video)),
                 info["fps"], load_config(ROOT / "configs/report.yaml"), a.out)
     print((a.out / "gunluk.md").read_text(encoding="utf-8"))
     print(f"{len(steps)} güncelleme -> {a.out}")

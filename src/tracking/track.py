@@ -23,6 +23,11 @@ from src.common.config import load_config
 from src.detection.infer import make_detection, merge_into, model_name, module_entry
 from src.detection.visdrone import class_maps
 from src.evidence.schema import bbox_to_region, validate_evidence
+from src.tracking.camera import camera_path, net_shift
+
+# Kamera hareketi çıkarıldıktan sonra "yer değiştirdi" demek için: en az bu kadar nesne boyu ve görüntü köşegeninin
+# bu payı. "Yerinde kaldı" demek için en az bu kadar saniye görülmeli. configs/tracking.yaml > motion geçersiz kılar.
+MOTION = {"min_lengths": 1.0, "min_diag": 0.05, "min_still_s": 1.0}
 
 
 @dataclass(frozen=True)
@@ -37,11 +42,13 @@ class Obs:
 
 def build_tracks(obs: list[Obs], names: list[str], names_tr: list[str], width: int, height: int,
                  fps: float, min_frames: int, score_threshold: float,
-                 keys: dict[int, str] | None = None) -> tuple[list[dict], dict[int, str]]:
+                 keys: dict[int, str] | None = None, camera: list | None = None,
+                 motion: dict | None = None) -> tuple[list[dict], dict[int, str]]:
     """Kare gözlemlerinden evidence 'tracks' listesi. İz sınıfı çoğunluk oyu ile seçilir.
     Döndürür: (izler, takipçi kimliği -> 't<k>' eşlemesi; yalnızca kabul edilen izler).
     keys: önceki çağrıda verilen adlar. Video ilerledikçe yeniden hesaplanırken nesnenin adı değişmesin diye
-    burada saklanır; yeni nesneler sıradaki adı alır (src/report/stream.py)."""
+    burada saklanır; yeni nesneler sıradaki adı alır (src/report/stream.py).
+    camera: kareden kareye kamera hareketi (camera_path). Verilirse izlere 'moved' ve 'net_shift' yazılır."""
     by_id = collections.defaultdict(list)
     for o in obs:
         if o.track_id is not None:
@@ -66,6 +73,14 @@ def build_tracks(obs: list[Obs], names: list[str], names_tr: list[str], width: i
              "start_region": regions[0], "end_region": regions[-1]}
         if len(visited) > 1:
             t["regions_visited"] = visited
+        if camera and frames[-1] < len(camera):
+            lim = {**MOTION, **(motion or {})}
+            shift, size = net_shift([(o.frame, o.bbox) for o in os_], camera, width, height)
+            t["net_shift"] = round(shift / size, 2)
+            if shift >= lim["min_lengths"] * size and shift >= lim["min_diag"] * (width ** 2 + height ** 2) ** 0.5:
+                t["moved"] = True
+            elif (frames[-1] - frames[0]) / fps >= lim["min_still_s"]:  # çok kısa görünene "duruyor" denmez
+                t["moved"] = False
         tracks.append(t)
     return tracks, id_map
 
@@ -141,13 +156,13 @@ def run_tracker(model, source: str | Path, cfg: dict, fps: float = 30.0, n_class
 
 def build_evidence(obs: list[Obs], info: dict, cfg: dict, det_cfg: dict, *, source_id: str,
                    dataset: str, path: str, config_path: str, base: dict | None = None,
-                   keys: dict[int, str] | None = None) -> dict:
+                   keys: dict[int, str] | None = None, camera: list | None = None) -> dict:
     _, names, names_tr = class_maps(det_cfg["classes"])
     obs = [o for o in obs if o.cls < len(names)]  # sınıf listesinde olmayan model sınıflarını at
     W, H, fps = info["width"], info["height"], info["fps"]
     n_frames = max(info["n_frames"], max((o.frame for o in obs), default=-1) + 1)
     tracks, id_map = build_tracks(obs, names, names_tr, W, H, fps,
-                                  cfg["min_track_frames"], cfg["count_score_threshold"], keys)
+                                  cfg["min_track_frames"], cfg["count_score_threshold"], keys, camera, cfg.get("motion"))
     dets = sample_detections(obs, id_map, names, names_tr, W, H, fps, cfg["evidence_det_stride"])
 
     ev = base or {"schema_version": "0.1",
@@ -191,7 +206,8 @@ def main(argv=None) -> int:
     obs = run_tracker(load_detector(det_cfg["infer"]["weights"]), args.source, cfg, info["fps"], len(det_cfg["classes"]))
     base = json.loads(Path(args.merge).read_text(encoding="utf-8")) if args.merge else None
     ev = build_evidence(obs, info, cfg, det_cfg, source_id=args.id or Path(args.source).stem,
-                        dataset=args.dataset, path=args.source, config_path=args.config, base=base)
+                        dataset=args.dataset, path=args.source, config_path=args.config, base=base,
+                        camera=camera_path(args.source))
     errs = validate_evidence(ev)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(ev, ensure_ascii=False, indent=2), encoding="utf-8")

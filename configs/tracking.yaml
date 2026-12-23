@@ -17,6 +17,11 @@ fps_default: 30           # VisDrone kare klasörlerinde fps bilgisi yok; 30 kab
 min_track_frames: 10         # (15)
 count_score_threshold: 0.4   # (0.5) izin ortalama güveni bunun altındaysa sayılmaz
 
+# Nesne mi hareket etti, kamera mı (src/tracking/camera.py)? Kamera hareketi çıkarıldıktan sonra "yer değiştirdi"
+# demek için en az bu kadar nesne boyu ve görüntü köşegeninin bu payı; "yerinde kaldı" demek için en az bu kadar saniye.
+# Başlangıç değerleridir: tek gerçek videoda bakıldı, etiketli veriyle ölçülmedi.
+motion: {min_lengths: 1.0, min_diag: 0.05, min_still_s: 1.0}
+
 # evidence.json'a her karenin tespiti değil, her N karede bir örnek yazılır (dosya küçük kalsın)
 evidence_det_stride: 30
 
