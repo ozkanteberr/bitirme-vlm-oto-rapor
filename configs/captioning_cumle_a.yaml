@@ -1,0 +1,24 @@
+# EVREN ile tek cümlelik betimleme (CapERA ve RSICD). Seçim: src/captioning/sentence_trial.py
+# Video sınırları GET /v1/models/qwen3-vl-30b ile 2026-12-15'te doğrulandı.
+model_key: vlm
+temperature: 0.0
+max_tokens: 120   # kısa yanıt; tekrar döngüsüne giren yanıt erken kesilir ve yeniden denenir
+media:
+  max_image_bytes: 10485760   # Projenin yerel sınırı; model kartında görsel bayt sınırı null.
+  max_video_bytes: 15728640  # 15 MiB, base64 öncesi dosya boyutu.
+  max_video_duration_s: 16
+  max_video_pixels: 921600   # Kare başına en*boy; ör. 1280x720.
+video:
+  # native: tek ham video_url; frames: açıkça seçilen kare tabanlı karşılaştırma.
+  mode: native
+  native_support_verified: true  # 2026-12-15: küçük MP4/base64 canlı çağrısı başarılı.
+  max_frames: 8  # Model kartı: istek başına en fazla 8 görsel.
+  max_edge: 1024
+  jpeg_quality: 85
+prompt_id: caption_tr_cumle_a_v1
+prompt: |
+  Bu hava/uydu görüntüsünü veya İHA videosunu tek bir kısa Türkçe cümleyle betimle.
+  Ne olduğunu ve nerede olduğunu söyle; kişi veya araç hareket ediyorsa ne yaptığını belirt.
+  Cümle en çok 8 kelime olsun.
+  Yalnızca açıkça görüleni yaz; yer adı, tarih, niyet veya görüntünün kaynağını yazma.
+  Yalnızca cümleyi yaz.

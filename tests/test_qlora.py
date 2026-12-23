@@ -51,7 +51,7 @@ def tiny_model(tmp_path_factory):
 @pytest.fixture
 def setup(tiny_model, tmp_path, monkeypatch):
     torch.set_num_threads(2)
-    monkeypatch.setattr(vlm, "load_prompt", lambda: ("caption_tr_v1", "Betimle."))
+    monkeypatch.setattr(vlm, "load_prompt", lambda cfg: ("caption_tr_v1", "Betimle."))
     cfg = load_config(ROOT / "configs/qlora.yaml")
     cfg["model"].update(id=str(tiny_model), load_in_4bit=False, min_pixels=4096, max_pixels=16384)
     cfg["lora"].update(dropout=0.1)
