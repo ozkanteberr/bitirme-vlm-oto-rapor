@@ -128,6 +128,17 @@ python -m src.pipeline --video v.mp4 --dataset capera --out outputs/ilk_rapor --
 - Aynı komut yeniden verilince biten adımlar tekrarlanmaz. Kredi harcanmış betimlemenin üzerine yazılmaz.
 - `--caption hazir.json` verilirse API çağrılmaz. `--weights` yolunda "centernet" geçiyorsa CenterNet, yoksa YOLO kullanılır.
 
+### Tespit modeline göre güven sınırı
+
+Modellerin puanları farklı dağılır; raporun bir nesneyi kesin bildirmesi için gereken puan her model ve sınıf için ayrı ölçülür:
+
+```bash
+python -m src.detection.centernet_compare --out <klasör> --models <ad>=<ağırlık>
+python -m src.detection.reliability --gt <klasör>/gercek.json --pred <klasör>/tahmin_<ad>.json --model <detector_classes adı>
+```
+
+Çıktı `configs/report.yaml` > `detector_min_score` içine yazılır. Yeni bir ağırlık kullanılınca yeniden ölçülmelidir.
+
 ### Video ilerledikçe güncellenen rapor
 
 Takibi bir kez çalıştırır, her birkaç saniyede o ana kadar görülen karelerden rapor üretir (`src/report/stream.py`):

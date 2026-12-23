@@ -42,6 +42,11 @@ class _Builder:
         self.video = ev["source"]["media_type"] == "video"
         self.modules = {m["name"] for m in ev["modules"]}
         self.known = self._detector_classes()
+        # Sınıf -> güven sınırı (None: model bu sınıfta hiçbir puanda yeterince güvenilir değil)
+        self.min_scores: dict[str, float | None] = {}
+        for m in ev["modules"]:
+            if m["name"] == "detection":
+                self.min_scores |= {norm_class(c): t for c, t in cfg.get("detector_min_score", {}).get(m["model"], {}).items()}
         self.claims: list[dict] = []
 
     def _detector_classes(self) -> set[str]:
@@ -68,6 +73,9 @@ class _Builder:
             c["value"] = value
         c["basis"], c["refs"] = basis, refs or {}
         self.claims.append(c)
+
+    def min_score(self, cls: str) -> float | None:
+        return self.min_scores.get(norm_class(cls), self.thr["object_min_score"])
 
     # ---- sınıf başına dayanak ----
     def facts(self) -> list[dict]:
@@ -101,8 +109,11 @@ class _Builder:
                 continue  # yalnızca eşik altı tespit var
 
             reason, low_reason = None, None
-            if scores:
-                low = sum(s < self.thr["object_min_score"] for s in scores)
+            limit = self.min_score(cls)
+            if scores and limit is None:
+                low_reason = "tespit modeli bu sınıfta doğrulama verisinde yeterince güvenilir bulunmadı"
+            elif scores:
+                low = sum(s < limit for s in scores)
                 if low / len(scores) > self.thr["max_low_conf_share"]:
                     low_reason = f"{len(scores)} {'izin' if method == 'tracking' else 'tespitin'} {low} tanesi düşük güvenli"
             if method == "vlm" and not self.cfg["trust_vlm_counts"]:
@@ -291,8 +302,9 @@ class _Builder:
                  value={"start_s": s0, "end_s": s1, "first_frame": f0, "last_frame": f1})
 
     def motion(self, f):
+        limit = self.min_score(f["class"])
         moved = [t for t in f["tracks"] if t["start_region"] != t["end_region"]
-                 and t["mean_score"] >= self.thr["object_min_score"]]
+                 and limit is not None and t["mean_score"] >= limit]
         if not moved:
             return
         moved.sort(key=lambda t: (-(t["last_frame"] - t["first_frame"]), t["track_id"]))
@@ -345,12 +357,13 @@ def build_report(ev: dict, cfg: dict, lex: Lexicon | None = None) -> dict:
     if errs := validate_evidence(ev):
         raise ValueError("Geçersiz kanıt: " + "; ".join(errs))
     lex = lex or load_lexicon(str(ROOT / cfg["classes"]))
-    claims = _Builder(ev, cfg, lex).build()
+    builder = _Builder(ev, cfg, lex)
+    claims, used = builder.build(), builder.min_scores
     rep = {
         "schema_version": "0.1",
         "source": ev["source"],
         "system": {"generator": "R1", "template_version": cfg["template_version"],
-                   "evidence_sha256": evidence_hash(ev), "thresholds": cfg["thresholds"],
+                   "evidence_sha256": evidence_hash(ev), "thresholds": {**cfg["thresholds"], **({"detector_min_score": used} if used else {})},
                    "modules": ev["modules"]},
         "claims": claims,
         "warnings": ev.get("warnings", []),

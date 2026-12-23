@@ -1,5 +1,5 @@
 # Rapor üreteci ayarları (src/report/r1.py)
-template_version: r1-0.3
+template_version: r1-0.4
 classes: configs/classes_tr.yaml
 
 # Belirsizlik kuralları. Değerler başlangıç değeridir; modeller çalışınca doğrulama
@@ -7,7 +7,7 @@ classes: configs/classes_tr.yaml
 thresholds:
   event_min_score: 0.5        # olay skoru bunun altındaysa olay BELİRSİZ
   event_min_margin: 0.1       # ilk iki olay adayının skor farkı bundan azsa BELİRSİZ
-  object_min_score: 0.5       # bunun altındaki tespit/iz "düşük güvenli" sayılır
+  object_min_score: 0.5       # bunun altındaki tespit/iz "düşük güvenli" sayılır (aşağıda modele özel sınır yoksa)
   max_low_conf_share: 0.34    # sınıftaki düşük güvenli payı bunu aşarsa sayı BELİRSİZ
   time_tolerance_s: 0.5       # saniye ile kare/fps arasındaki izin verilen fark
 
@@ -20,6 +20,24 @@ detector_classes:
   yolo11m-dota: [plane, ship, storage tank, baseball diamond, tennis court, basketball court,
                  ground track field, harbor, bridge, large vehicle, small vehicle, helicopter,
                  roundabout, soccer ball field, swimming pool]
+
+# Modele ve sınıfa özel güven sınırı: python -m src.detection.reliability çıktısı. Puanı sınırın üstünde olan
+# tespitlerin en az %80'i doğrulama karelerinde doğruydu (IoU 0,5). null: hiçbir sınır bunu sağlamadı, o sınıf
+# kesin bildirilmez. Burada olmayan modelde object_min_score kullanılır.
+# CenterNet ilk eğitim (lr 0.00025, 20 epoch), 152 kare / 6 dizi, 2026-12-23. Model değişirse yeniden ölçülmeli.
+# yolo11m-visdrone: ölçülmedi (ağırlık bekleniyor), 0.5 varsayılandır.
+detector_min_score:
+  centernet-r18-visdrone:
+    pedestrian: 0.50        # %90 doğru, 21 tespit
+    people: null
+    bicycle: null
+    car: 0.35               # %81 doğru, 3342 tespit
+    van: null
+    truck: null
+    tricycle: 0.35          # %85 doğru, 27 tespit
+    awning-tricycle: null
+    bus: null
+    motor: null
 
 # VLM'in verdiği sayılar tek başına kesin kabul edilmez (tespit veya takip gerekir).
 trust_vlm_counts: false
