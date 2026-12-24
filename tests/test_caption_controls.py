@@ -29,3 +29,16 @@ def test_template_text_keeps_score_when_shuffled():
     refs = [[f"Kaynaktan alınan görüntü burada bir {w} alanını göstermektedir"] for w in ("tenis", "köprü", "baraj", "gemi")]
     result = cc.controls(["Kaynaktan alınan görüntü burada bir şehir alanını göstermektedir"] * 4, refs, cfg)
     assert result["real"]["BLEU-4"] == pytest.approx(result["shuffled"]["BLEU-4"]) and result["real"]["BLEU-4"] > 20
+
+
+def test_f1_difference_is_paired_and_reproducible():
+    refs = [["Bir tenis kortu"], ["Bir köprü"], ["Bir liman"], ["Bir baraj"]] * 25
+    good = cc.object_counts([r[0] for r in refs], refs)
+    bad = cc.object_counts(["Bir tenis kortu"] * 100, refs)
+    d = cc.f1_difference(good, bad, samples=2000)
+    assert d["difference"] == pytest.approx(0.75) and d["ci95"][0] < 0.75 < d["ci95"][1] and d["ci95"][0] > 0.5
+    assert d == cc.f1_difference(good, bad, samples=2000)
+    same = cc.f1_difference(good, good, samples=200)
+    assert same["difference"] == 0 and same["ci95"] == [0, 0]  # aynı çekiliş iki modele birlikte uygulanır
+    with pytest.raises(ValueError):
+        cc.f1_difference(good, bad[:-1])

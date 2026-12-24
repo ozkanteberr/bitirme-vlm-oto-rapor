@@ -1,4 +1,4 @@
-"""Betimleme puanlarının neyi ölçtüğünü gösteren iki denetim (API ve GPU gerektirmez).
+"""Betimleme puanlarının neyi ölçtüğünü gösteren denetimler (API ve GPU gerektirmez).
 
     python -m src.eval.caption_controls --references vrs_eval_500.jsonl --out <klasör> \\
         --run "ResNet donmuş=<...>/predictions.jsonl" --run "Qwen3-VL-30B=<...>/predictions.jsonl"
@@ -7,6 +7,8 @@
    görüntüden değil, referansların ortak üslubundan (kalıp cümleler) gelir.
 2. Ana nesne: referansta geçen nesne/yer türlerinin metinde anılıp anılmadığı (mikro kesinlik, duyarlılık, F1).
    Kural tabanlıdır; referansın atladığı doğru nesneler yanlış sayılır. İnsan incelemesinin yerini tutmaz.
+3. Birden çok model verilirse ana nesne F1 farklarının %95 güven aralığı: aynı örnekler iki model için birlikte
+   yeniden örneklenir (eşleştirilmiş bootstrap). Aralık sıfırı içeriyorsa fark örneklem oynamasından ayırt edilemez.
 """
 from __future__ import annotations
 
@@ -14,7 +16,10 @@ import argparse
 import json
 import random
 import re
+from itertools import combinations
 from pathlib import Path
+
+import numpy as np
 
 from src.captioning.batch import atomic_json
 from src.common.config import load_config
@@ -54,11 +59,34 @@ def derangement(n, seed):
     return target
 
 
-def object_scores(texts, references):
-    tp = fp = fn = 0
+def object_counts(texts, references):
+    """Örnek başına (doğru, fazla, atlanan) nesne türü sayısı."""
+    rows = []
     for text, refs in zip(texts, references):
         said, true = concepts(text), concepts(" ".join(refs))
-        tp, fp, fn = tp + len(said & true), fp + len(said - true), fn + len(true - said)
+        rows.append((len(said & true), len(said - true), len(true - said)))
+    return np.array(rows, dtype=np.int64).reshape(-1, 3)
+
+
+def f1_difference(first, second, samples=10_000, seed=42):
+    """first − second mikro F1 farkı ve eşleştirilmiş bootstrap ile %95 aralığı (örnek başına sayımlardan)."""
+    if len(first) != len(second) or not len(first):
+        raise ValueError("İki modelin sayımları aynı örnekler için ve boş olmamalı")
+
+    def f1(total):
+        denominator = 2 * total[..., 0] + total[..., 1] + total[..., 2]
+        return np.where(denominator > 0, 2 * total[..., 0] / np.maximum(denominator, 1), 0.0)
+
+    rng, n = np.random.default_rng(seed), len(first)
+    # Her satır, n örneğin yerine koyarak seçildiği bir çekilişte her örneğin kaç kez geldiğidir.
+    weights = rng.multinomial(n, np.full(n, 1 / n), size=samples)
+    low, high = np.percentile(f1(weights @ first) - f1(weights @ second), [2.5, 97.5])
+    return {"difference": float(f1(first.sum(0)) - f1(second.sum(0))), "ci95": [float(low), float(high)],
+            "samples": samples, "seed": seed}
+
+
+def object_scores(texts, references):
+    tp, fp, fn = map(int, object_counts(texts, references).sum(0))
     precision, recall = tp / (tp + fp) if tp + fp else 0.0, tp / (tp + fn) if tp + fn else 0.0
     return {"precision": precision, "recall": recall,
             "f1": 2 * precision * recall / (precision + recall) if precision + recall else 0.0}
@@ -72,7 +100,7 @@ def controls(texts, references, cfg, seed=42):
             "objects_real": object_scores(texts, references), "objects_shuffled": object_scores(shuffled, references)}
 
 
-def markdown(results):
+def markdown(results, differences=()):
     comma = lambda x, d: f"{x:.{d}f}".replace(".", ",")
     lines = ["| Model | Ölçü | Doğru görüntü | Yanlış görüntü | Karıştırınca kalan |", "|---|---|---:|---:|---:|"]
     for name, r in results.items():
@@ -83,6 +111,10 @@ def markdown(results):
     lines += ["", "| Model | Ana nesne kesinlik | duyarlılık | F1 |", "|---|---:|---:|---:|"]
     lines += [f"| {n} | " + " | ".join(comma(r["objects_real"][k], 3) for k in ("precision", "recall", "f1")) + " |"
               for n, r in results.items()]
+    if differences:
+        lines += ["", "| Karşılaştırma | Ana nesne F1 farkı | %95 güven aralığı |", "|---|---:|---:|"]
+        lines += [f"| {d['first']} − {d['second']} | {comma(d['difference'], 3)} | "
+                  f"{comma(d['ci95'][0], 3)} – {comma(d['ci95'][1], 3)} |" for d in differences]
     return "\n".join(lines) + "\n"
 
 
@@ -92,10 +124,11 @@ def main(argv=None):
     ap.add_argument("--run", action="append", required=True, help="model=predictions.jsonl")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--bootstrap", type=int, default=10_000, help="güven aralığı için yeniden örnekleme sayısı")
     a = ap.parse_args(argv)
     cfg = load_config(ROOT / "configs/evaluation.yaml")
     cfg["metrics"] = [m for m in cfg["metrics"] if m != "bertscore"]  # hızlı, indirme gerektirmez
-    refs, results, inputs = indexed(a.references), {}, {str(a.references): digest(a.references)}
+    refs, results, counts, inputs = indexed(a.references), {}, {}, {str(a.references): digest(a.references)}
     ids = sorted(refs)
     for spec in a.run:
         name, _, path = spec.partition("=")
@@ -103,10 +136,14 @@ def main(argv=None):
         if pred.keys() != refs.keys():
             raise ValueError(f"{name}: tahmin ve referans örnekleri aynı değil")
         inputs[path] = digest(Path(path))
-        results[name] = controls([pred[i]["text_tr"] for i in ids], [refs[i]["refs_tr"] for i in ids], cfg, a.seed)
+        texts, references = [pred[i]["text_tr"] for i in ids], [refs[i]["refs_tr"] for i in ids]
+        results[name], counts[name] = controls(texts, references, cfg, a.seed), object_counts(texts, references)
+    differences = [{"first": y, "second": x, **f1_difference(counts[y], counts[x], a.bootstrap, a.seed)}
+                   for x, y in combinations(counts, 2)]
     a.out.mkdir(parents=True, exist_ok=True)
-    atomic_json(a.out / "denetimler.json", {"seed": a.seed, "input_sha256": inputs, "concepts": CONCEPTS, "results": results})
-    text = markdown(results)
+    atomic_json(a.out / "denetimler.json", {"seed": a.seed, "input_sha256": inputs, "concepts": CONCEPTS, "results": results,
+                                            "f1_differences": differences})
+    text = markdown(results, differences)
     (a.out / "denetimler.md").write_text(text, encoding="utf-8")
     print(text)
     return 0
