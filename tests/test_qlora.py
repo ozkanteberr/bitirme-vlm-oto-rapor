@@ -88,7 +88,8 @@ def test_train_resume_and_infer(setup, monkeypatch):
     args = ["--data", str(data), "--config", str(config)]
     assert qlora.main(args + ["--out", str(tmp / "full")]) == 0
     history = json.loads((tmp / "full/history.json").read_text())
-    assert history[-1]["train_loss"] < history[0]["train_loss"]
+    assert history[0]["epoch"] == 0 and history[-1]["validation_loss"] < history[0]["validation_loss"]
+    assert history[-1]["train_loss"] < history[1]["train_loss"]
     # Kesilen eğitim, kesintisiz olanla aynı sonuca varır.
     original, calls = qlora.save_torch, []
     def interrupted(state, path):
