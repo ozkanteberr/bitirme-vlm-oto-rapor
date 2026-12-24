@@ -168,8 +168,10 @@ def train(run: Run, train_rows, val_rows, out: Path, identity, *, resume=False):
             model.save_pretrained(out / "best")  # yalnızca LoRA ağırlıkları
         checkpoint()
         atomic_json(out / "history.json", state["history"])
+    # Tur 0 yazmayan eski sürümden sürdürülen koşuda eğitimden önceki kayıp bilinmez; 1. turun kaybı onun yerine geçmez.
+    initial = next((h["validation_loss"] for h in state["history"] if h["epoch"] == 0), None)
     summary = {"complete": True, "best_epoch": state["best_epoch"], "best_validation_loss": state["best"],
-               "initial_validation_loss": state["history"][0]["validation_loss"],
+               "initial_validation_loss": initial,
                "learning_rate": t["learning_rate"], "adapter_sha256": adapter_digest(out / "best")}
     atomic_json(out / "training_summary.json", summary)
     return summary

@@ -583,8 +583,9 @@ Raporlanacak aşama test puanına göre değil doğrulama kaybına göre seçild
 - **Qwen metin benzerliğinde geride, içerikte öndedir.** Ana nesne F1'i sıfırdan layer4'ten 0,255 (0,157–0,352), VRSBench
   ağırlıklı layer4'ten 0,285 (0,195–0,379) yüksektir. Ana nesne listesi olayları kapsamaz.
 - **ResNet ezbere yatkındır:** 200 çıktının 99'u (sıfırdan) ve 97'si (VRSBench ağırlıklı) bir eğitim cümlesiyle harfi
-  harfine aynıdır (%49,5 ve %48,5); Qwen'de 0. CapERA cümleleri kısa ve kalıplı olduğu için insanların yazdığı test
-  cümlelerinde de bu oran sıfır değildir: 1.000 referans cümlesinin 146'sı (%14,6). ResNet bunun üç katından fazladır. Yanlış
+  harfine aynıdır (%49,5 ve %48,5); Qwen'de 0. CapERA cümleleri kısa ve kalıplı olduğu için test referanslarında da bu
+  oran sıfır değildir: 1.000 referans cümlesinin 146'sı (%14,6), insanların yazdığı 200 ilk cümlenin 19'u (%9,5). Öteki 800
+  cümle ilk cümleden otomatik türetilmiştir. ResNet'in oranı ikisinin de üç katından fazladır. Yanlış
   videolarla eşleştirildiğinde CIDEr %10'a iner, yani cümle seçimi görüntüye bağlıdır.
 - Okunan 22 örnekte akıcı ama yanlış cümleler sıktır (ör. futbol sahnesi olmayan videoya "sahada futbol oynayan insanlar").
 
@@ -647,6 +648,9 @@ python -m src.captioning.infer_vlm --manifest <vrs_eval_500.jsonl> --adapter <de
   bu kalıbı öğrenip puan kazanabilir; bu kazanç daha iyi betimleme demek değildir. Uydurma bilgi incelemesiyle birlikte okunmalı.
 - Token sınırında (400) kesilen yanıt atılmaz; modelin gerçek çıktısı olarak puanlanır ve özette `truncated` altında
   sayılır. Atılsaydı model olduğundan iyi görünürdü. Aynı kural ince ayarlı modele de uygulanır.
+- **30B ve ResNet'te kural farklıdır:** `batch` ve `infer_baseline` kesilen yanıtı kaydetmez; 30B'de o örnek yeniden
+  istenir. 4B ile 30B karşılaştırılırken 4B'nin 17/500 kesilen yanıtının puana girdiği belirtilmelidir. Kesilme yalnızca
+  `records/` kaydında ve özette yazar, kanıt dosyasında (`evidence`) işaretlenmez.
 
 ### Eğitimsiz ölçüm
 
@@ -685,5 +689,6 @@ göre. Metinler tohum 7 ile seçilen aynı 20 doğrulama görüntüsünde üreti
 - **İnce ayarlı modelin bütün yanıtları "GoogleEarth" ile başlar.** Bu bilgi görüntüden bilinemez, eğitim metinlerinden
   öğrenilmiştir. Asıl eğitimin metin puanları yükselirse bir kısmı bu kalıptan gelir; ana nesne F1 ve karıştırma denetimiyle
   birlikte okunmalıdır.
-- Seçilen hız denenen aralığın üst ucundadır; daha yüksek hız denenmedi.
+- Seçilen hız denenen aralığın üst ucundadır; daha yüksek hız denenmedi. Asıl eğitimden önce 0,0004 de aynı 1.000 örnekle
+  denenmelidir: `--learning-rate 0.0004 --limit-train 1000 --epochs 1`, ayrı bir `--out` klasörüne.
 - Asıl eğitim (4.500 örnek, 2 tur) henüz yapılmadı.

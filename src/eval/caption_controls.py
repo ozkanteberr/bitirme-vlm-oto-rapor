@@ -10,7 +10,8 @@
 3. Birden çok model verilirse ana nesne F1 farklarının %95 güven aralığı: aynı örnekler iki model için birlikte
    yeniden örneklenir (eşleştirilmiş bootstrap). Aralık sıfırı içeriyorsa fark örneklem oynamasından ayırt edilemez.
 4. --train-translations verilirse: metinlerin kaçı bir eğitim cümlesiyle harfi harfine aynı (ezber göstergesi).
-   Karşılaştırma değeri olarak aynı oran, insanların yazdığı referans cümleleri için de verilir.
+   Karşılaştırma değeri olarak aynı oran referans cümleleri için de verilir. Örnek başına birden çok referans varsa
+   ilk cümleler ayrıca sayılır: CapERA'da yalnızca ilk cümleyi insan yazmıştır, öteki dördü ondan otomatik türetilmiştir.
 """
 from __future__ import annotations
 
@@ -152,9 +153,11 @@ def main(argv=None):
         if train is not None:
             copied[name] = {"n": len(texts), "copied": sum(t.strip() in train for t in texts), "distinct": len(set(texts))}
     if train is not None:
-        human = [t for row in refs.values() for t in row["refs_tr"]]
-        copied["Referans cümleleri"] = {"n": len(human), "copied": sum(t.strip() in train for t in human),
-                                        "distinct": len(set(human))}
+        groups = {"Referans cümleleri": [t for row in refs.values() for t in row["refs_tr"]]}
+        if any(len(row["refs_tr"]) > 1 for row in refs.values()):
+            groups["Referans cümleleri (yalnızca ilk)"] = [row["refs_tr"][0] for row in refs.values()]
+        for name, texts in groups.items():
+            copied[name] = {"n": len(texts), "copied": sum(t.strip() in train for t in texts), "distinct": len(set(texts))}
     differences = [{"first": y, "second": x, **f1_difference(counts[y], counts[x], a.bootstrap, a.seed)}
                    for x, y in combinations(counts, 2)]
     a.out.mkdir(parents=True, exist_ok=True)
