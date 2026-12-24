@@ -24,6 +24,31 @@ görüntü / video
 report.json + Türkçe metin
 ```
 
+## Betimleme sonuçları: özet
+
+Son güncelleme 2026-12-24. Her satırın ayarı, örnek sayısı ve uyarıları ilgili bölümdedir. Farklı veri setlerinin puanları
+birbiriyle karşılaştırılmaz.
+
+| Veri | Model | BLEU-4 | CIDEr | BERTScore-F1 | Ana nesne F1 |
+|---|---|---:|---:|---:|---:|
+| VRSBench, 500 görüntü | ResNet-18 + Transformer, donmuş | 7,75 | 0,196 | 0,662 | 0,618 |
+| | ResNet-18 + Transformer, layer4 | 7,94 | 0,176 | 0,665 | 0,632 |
+| | Qwen3-VL-4B (eğitimsiz) | 0,98 | 0,028 | 0,559 | 0,643 |
+| | Qwen3-VL-30B (eğitimsiz) | 1,44 | 0,072 | 0,573 | 0,676 |
+| RSICD, 300 görüntü | ResNet-18 + Transformer, donmuş | 0,79 | 0,002 | 0,481 | 0,265 |
+| | ResNet-18 + Transformer, layer4 | 0,63 | 0,001 | 0,486 | 0,254 |
+| | Qwen3-VL-4B (eğitimsiz, üç cümle) | 0,53 | 0,000 | 0,502 | 0,593 |
+| | Qwen3-VL-30B (eğitimsiz, tek cümle) | 1,55 | 0,103 | 0,589 | 0,523 |
+| CapERA, 200 video | ResNet-18 video modeli, sıfırdan (layer4) | 7,82 | 0,363 | 0,641 | 0,463 |
+| | ResNet-18 video modeli, VRSBench ağırlıklı (layer4) | 7,89 | 0,357 | 0,639 | 0,433 |
+| | Qwen3-VL-30B (eğitimsiz) | 0,90 | 0,213 | 0,585 | 0,718 |
+
+- **BLEU-4, CIDEr ve BERTScore üslubu da ödüllendirir.** Referansların kalıbını öğrenen ResNet, eğitildiği veri setinde bu
+  yüzden öndedir. Görüntüde ne olduğuna bakan ana nesne F1'de Qwen3-VL-30B üç veri setinde de ResNet'lerden yüksektir ve
+  farkların %95 güven aralıkları sıfırı içermez.
+- **RSICD'de 4B ile 30B karşılaştırılmaz:** farklı uzunlukta metin isteyen istemlerle ölçüldüler.
+- **Henüz yok:** 4B'nin Türkçe veriyle ince ayarlı sonucu (öğrenme hızı seçildi, asıl eğitim bekliyor), insan değerlendirmesi, S1–S5 karşılaştırması.
+
 ## Klasör yapısı
 
 | Klasör | İçerik | Sorumlu |
@@ -167,8 +192,7 @@ geçer. Betimleme ve olay videonun tamamından çıktığı için yalnızca son 
 ## Toplu betimleme ve metrikler (Çağatay)
 
 `notebooks/01_captioning_degerlendirme.ipynb` hazırlık, toplu çıkarım ve ölçümü çağırır.
-Önce `00_colab_kurulum.ipynb` kurulumu yapılır. Bu PR birleşmediyse
-`cagatay/evren-istemci` dalı kullanılmalıdır. Yerelde eğitim için ayrıca
+Önce `00_colab_kurulum.ipynb` kurulumu yapılır. Yerelde eğitim için ayrıca
 `pip install -r requirements-baseline.txt` gerekir; Colab'da torch/torchvision hazırdır.
 
 ```bash
@@ -237,8 +261,7 @@ python -m src.evidence.export_records export --run <koşu> --system S2 --out <ka
 python -m src.evidence.export_records check --reference <kanit>/S2 <kanit>/S3 <kanit>/S4 <kanit>/S5
 ```
 
-Fiyat dilimi (hafta içi 09–18, x2) artık Türkiye saatine göre hesaplanır; Colab UTC çalıştığından eski kontrol
-3 saat kayıyordu. 50'den fazla örnekli `batch` bu saatlerde `--yes-peak` verilmeden başlamaz.
+Fiyat dilimi (hafta içi 09–18, x2) Colab UTC'de çalışsa da Türkiye saatine göre hesaplanır. 50'den fazla örnekli `batch` bu saatlerde `--yes-peak` verilmeden başlamaz.
 
 ## S1–S5 karşılaştırması (Özkan)
 
@@ -387,6 +410,20 @@ karşılaştırıldı: 4'ü giderilmiş, 12'si hâlâ geçerliydi. Özkan bu 12'
 [Kontrol tablosu](https://drive.google.com/file/d/1E2KtsdMVWof6H0ZqGmHhnYG5EZl42Tzk/view) ·
 [inceleme kaydı](https://drive.google.com/file/d/1B4IRqg2im8cdtUh2RDGsfloVOxZ-0gan/view).
 
+Aşağıdaki klasördeki puanlar **ilk (denetlenmemiş) referansla** hesaplanan sürümdür.
+[500 görüntülük değerlendirme klasörü](https://drive.google.com/drive/folders/1wnSoduObJG0yfY84yMwzvtAUWBLKLM_d)
+tahminleri, referansları, tüm BLEU-1..4/ROUGE-L/CIDEr/chrF/BERTScore-P/R/F1 puanlarını,
+metrik imzalarını, kaynak özetlerini, `metrics_comparison.csv/json` ve PNG/SVG grafiğini içerir.
+`comparison.csv` yalnızca eğitim içi doğrulama kaybıdır; değerlendirme metrikleri
+`test_vrs_eval_500_20261216/metrics_comparison.csv` dosyasındadır.
+VRSBench değerlendirme ve RSICD test görüntüleri eğitime alınmaz.
+Medya, çeviriler, tokenizer ve ağırlıklar Git dışındaki çıktı dizininde kalır.
+
+Küçük gerçek eğitim adımlarıyla SentencePiece checkpoint yükleme, iki aşama/devam,
+önceki ResNet bloklarının değişmemesi ve layer4 gradyanları test edilir. 2026-12-15
+canlı pilotunda iki özgün CapERA Test videosuyla EVREN ve beş betimleme metriği
+ayrıca doğrulandı; 2/200 kapsamlı pilotun puanları tez başarımı değildir.
+
 ### Başka veri setinde: 300 RSICD görüntüsü
 
 2026-12-23, `rsicd_eval_300`, iki model de 300/300 tamam. RSICD hiçbir eğitimde kullanılmadı. Referans:
@@ -502,20 +539,6 @@ python -m src.eval.caption_controls --references <vrs_eval_500.jsonl> --out <kla
 | kisa_d | 64,5 | 0 | 0 | 0,579 |
 | **kisa_e** | 47 | 0 | 0 | 0,575 |
 
-Aşağıdaki klasördeki puanlar **ilk (denetlenmemiş) referansla** hesaplanan sürümdür.
-[500 görüntülük değerlendirme klasörü](https://drive.google.com/drive/folders/1wnSoduObJG0yfY84yMwzvtAUWBLKLM_d)
-tahminleri, referansları, tüm BLEU-1..4/ROUGE-L/CIDEr/chrF/BERTScore-P/R/F1 puanlarını,
-metrik imzalarını, kaynak özetlerini, `metrics_comparison.csv/json` ve PNG/SVG grafiğini içerir.
-`comparison.csv` yalnızca eğitim içi doğrulama kaybıdır; değerlendirme metrikleri
-`test_vrs_eval_500_20261216/metrics_comparison.csv` dosyasındadır.
-VRSBench değerlendirme ve RSICD test görüntüleri eğitime alınmaz.
-Medya, çeviriler, tokenizer ve ağırlıklar Git dışındaki çıktı dizininde kalır.
-
-Küçük gerçek eğitim adımlarıyla SentencePiece checkpoint yükleme, iki aşama/devam,
-önceki ResNet bloklarının değişmemesi ve layer4 gradyanları test edilir. 2026-12-15
-canlı pilotunda iki özgün CapERA Test videosuyla EVREN ve beş betimleme metriği
-ayrıca doğrulandı; 2/200 kapsamlı pilotun puanları tez başarımı değildir.
-
 ## CapERA ile video betimleme modeli (Çağatay)
 
 `notebooks/03_capera_video_egitim.ipynb` iki eğitimi karşılaştırır: sıfırdan ve VRSBench ağırlıklarından
@@ -560,7 +583,10 @@ Raporlanacak aşama test puanına göre değil doğrulama kaybına göre seçild
 - **Qwen metin benzerliğinde geride, içerikte öndedir.** Ana nesne F1'i sıfırdan layer4'ten 0,255 (0,157–0,352), VRSBench
   ağırlıklı layer4'ten 0,285 (0,195–0,379) yüksektir. Ana nesne listesi olayları kapsamaz.
 - **ResNet ezbere yatkındır:** 200 çıktının 99'u (sıfırdan) ve 97'si (VRSBench ağırlıklı) bir eğitim cümlesiyle harfi
-  harfine aynıdır; Qwen'de 0. Yanlış videolarla eşleştirildiğinde CIDEr %10'a iner, yani cümle seçimi görüntüye bağlıdır.
+  harfine aynıdır (%49,5 ve %48,5); Qwen'de 0. CapERA cümleleri kısa ve kalıplı olduğu için test referanslarında da bu
+  oran sıfır değildir: 1.000 referans cümlesinin 146'sı (%14,6), insanların yazdığı 200 ilk cümlenin 19'u (%9,5). Öteki 800
+  cümle ilk cümleden otomatik türetilmiştir. ResNet'in oranı ikisinin de üç katından fazladır. Yanlış
+  videolarla eşleştirildiğinde CIDEr %10'a iner, yani cümle seçimi görüntüye bağlıdır.
 - Okunan 22 örnekte akıcı ama yanlış cümleler sıktır (ör. futbol sahnesi olmayan videoya "sahada futbol oynayan insanlar").
 
 ```bash
@@ -613,10 +639,56 @@ python -m src.captioning.infer_vlm --manifest <vrs_eval_500.jsonl> --adapter <de
 ```
 
 - Eğitim ve doğrulama, ResNet modeliyle aynı 4.500 + 500 örnektir. Eğitimsiz ve ince ayarlı ölçümler aynı 4-bit
-  niceleme ve istemle yapılır; istem büyük modelinkiyle aynıdır (`configs/captioning.yaml`).
+  niceleme ve istemle yapılır; istem büyük modelin VRSBench istemiyle aynıdır
+  (`configs/captioning_kisa_e.yaml`).
 - Yalnızca dil katmanlarının LoRA ağırlıkları eğitilir. Kayıp yalnızca betimleme metninde hesaplanır.
 - Öğrenme hızı 1.000 örneklik kısa eğitimlerle ve yalnızca doğrulama kaybına göre seçilir.
 - `--resume`, son kayıttan (en fazla 50 güncelleme geriden) sürdürür.
 - **Sonucu okurken:** Eğitim metinlerinde de "GoogleEarth" gibi görüntüden bilinemeyecek ifadeler var. Eğitilen modeller
   bu kalıbı öğrenip puan kazanabilir; bu kazanç daha iyi betimleme demek değildir. Uydurma bilgi incelemesiyle birlikte okunmalı.
-- Gerçek ağırlıklarla henüz çalıştırılmadı; testler aynı mimaride küçük rastgele bir modelle yapılır.
+- Token sınırında (400) kesilen yanıt atılmaz; modelin gerçek çıktısı olarak puanlanır ve özette `truncated` altında
+  sayılır. Atılsaydı model olduğundan iyi görünürdü. Aynı kural ince ayarlı modele de uygulanır.
+- **30B ve ResNet'te kural farklıdır:** `batch` ve `infer_baseline` kesilen yanıtı kaydetmez; 30B'de o örnek yeniden
+  istenir. 4B ile 30B karşılaştırılırken 4B'nin 17/500 kesilen yanıtının puana girdiği belirtilmelidir. Kesilme yalnızca
+  `records/` kaydında ve özette yazar, kanıt dosyasında (`evidence`) işaretlenmez.
+
+### Eğitimsiz ölçüm
+
+2026-12-24, Colab T4, 4-bit, `caption_tr_kisa_e_v1`, açgözlü kod çözme. 500/500 ve 300/300 yanıt; 17 ve 6'sı token
+sınırında kesildi (tekrar döngüsü). 14 ve 6 yanıtta yabancı alfabeden karakter var. Referans: `vrs_eval_500.jsonl`
+(`f05b5632fe8e…`), `rsicd_eval_300.jsonl` (`da8e9092693f…`). Çıktılar: Drive `outputs/qlora_qwen3vl4b/egitimsiz/`.
+
+| Veri | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| VRSBench 500 | 0,98 | 0,130 | 0,028 | 31,99 | 0,559 | 0,643 |
+| RSICD 300 | 0,53 | 0,093 | 0,000 | 22,64 | 0,502 | 0,593 |
+
+- VRSBench'te ana nesne F1 farkı: Qwen3-VL-30B'ye göre −0,034 (%95 güven aralığı −0,060 – −0,008); donmuş ResNet'e göre
+  0,025 (−0,014–0,063) ve layer4'e göre 0,010 (−0,027–0,046), yani ResNet'lerden ayırt edilemez.
+- RSICD'de donmuş ResNet'ten 0,328 (0,267–0,387) yüksektir. **30B ile RSICD karşılaştırması yapılmaz:** 4B üç cümlelik
+  istemle (ortanca 58 kelime), 30B tek cümlelik istemle ölçüldü; uzun metinde daha çok nesne geçer.
+
+### 100 örneklik deneme
+
+100 eğitim, 20 doğrulama örneği, 1 tur, öğrenme hızı 0,0001. Doğrulama kaybı **2,615'ten 1,793'e** düştü; model kaydedilip
+yeniden yüklendi. Ancak 10 doğrulama görüntüsünden **5'inde yanıt tekrar döngüsüne girip kesildi.** Kaybın düşmesi metnin
+kullanılabilir olduğunu göstermez; bu yüzden öğrenme hızı aramasının çıktıları da okundu (aşağıda).
+
+### Öğrenme hızı araması
+
+2026-12-24, Colab T4, 82 dakika. İki hız, 1.000 eğitim örneği ve 1 tur; seçim yalnızca 500 doğrulama örneğinin kaybına
+göre. Metinler tohum 7 ile seçilen aynı 20 doğrulama görüntüsünde üretildi; test görüntülerine bakılmadı.
+
+| Model | Doğrulama kaybı | Kesilen yanıt | Yabancı alfabe | "GoogleEarth" geçen | Ortanca kelime |
+|---|---:|---:|---:|---:|---:|
+| Eğitimsiz | 2,608 | 1/20 | 1/20 | 0/20 | 62,5 |
+| Öğrenme hızı 0,0001 | 1,321 | 0/20 | 0/20 | 20/20 | 28 |
+| **Öğrenme hızı 0,0002 (seçilen)** | **1,265** | 0/20 | 0/20 | 20/20 | 25,5 |
+
+- 100 örnekle görülen tekrar döngüsü 1.000 örnekte hiç görülmedi; o aşamada model yarım öğrenmişti.
+- **İnce ayarlı modelin bütün yanıtları "GoogleEarth" ile başlar.** Bu bilgi görüntüden bilinemez, eğitim metinlerinden
+  öğrenilmiştir. Asıl eğitimin metin puanları yükselirse bir kısmı bu kalıptan gelir; ana nesne F1 ve karıştırma denetimiyle
+  birlikte okunmalıdır.
+- Seçilen hız denenen aralığın üst ucundadır; daha yüksek hız denenmedi. Asıl eğitimden önce 0,0004 de aynı 1.000 örnekle
+  denenmelidir: `--learning-rate 0.0004 --limit-train 1000 --epochs 1`, ayrı bir `--out` klasörüne.
+- Asıl eğitim (4.500 örnek, 2 tur) henüz yapılmadı.

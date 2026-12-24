@@ -17,7 +17,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 
 ## Şu an neredeyiz
 
-**Son birleşen:** 35 numaralı PR (`cagatay/capera-rsicd-olcum`). Yeni işe güncel `main`'den dal aç. Kod incelendi, testler geçti; Drive'daki çıktı dosyalarından puanlar yeniden hesaplanmadı.
+**Son birleşen:** `cagatay/qlora-olcum`, küçük düzeltmelerle birlikte `ozkan/qlora-duzeltme` dalı üzerinden. Yeni işe güncel `main`'den dal aç. Kod incelendi, testler geçti; Drive'daki çıktı dosyalarından puanlar yeniden hesaplanmadı.
 
 **Biten işler**
 
@@ -33,6 +33,8 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç7 | CapERA ile video betimleme modelini eğitme | Tamam: iki başlangıç, ikişer aşama, 200/200 video. `main`'de |
 | Ç15 | Güven aralığı kodu | Tamam, testi var, RSICD için de veriyor. `main`'de |
 | Ç16 | VRSBench puanlarını son referansla yenileme | Tamam, referans özeti doğru (`f05b5632fe8e…`). `main`'de |
+| Ç18 | Ezber oranının karşılaştırma değeri | Tamam. Test referanslarında 146/1.000 (%14,6); insanların yazdığı ilk cümlelerde 19/200 (%9,5) |
+| Ç6 (ilk iki adım) | Küçük modelin eğitimsiz ölçümü ve öğrenme hızı araması | Tamam, asıl eğitim bekliyor (aşağıda) |
 | Ç8 (ön inceleme) | Uydurma bilgilerin sayılması | 50 görüntünün 27'sinde, 25 videonun 5'inde en az bir hata. İşaretlemeyi yapay zekâ yaptı; insan işaretlemesi bekleniyor |
 
 **Ölçülen sonuçlar**
@@ -51,7 +53,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 
 **Ne anlama geliyor?** ResNet metin benzerliğinde yalnızca eğitildiği veri setinde önde; hiç görmediği RSICD'de büyük model chrF dışında bütün ölçülerde önde. Ana nesneleri bulmada büyük model üç sette de önde. VRSBench ağırlıklarından başlamanın belirgin bir faydası görülmedi (tek tohum). CapERA'da metinler yanlış videolarla eşleştirilince CIDEr 0,213'ten 0,024'e düşüyor, yani puan gerçekten içerikten geliyor. Farklı veri setlerinin puanları birbiriyle doğrudan karşılaştırılmaz.
 
-**Henüz sonucu olmayan:** Küçük modelin ince ayarı (QLoRA).
+**Henüz sonucu olmayan:** Küçük modelin ince ayarlı hâli. Eğitimsiz ölçümü ve öğrenme hızı araması README'de.
 
 ## Görev listesi
 
@@ -59,10 +61,9 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 |---|---|---|
 | **Şimdi** | | |
 | Ç17 | Rapor videoları için ayrıntılı betimleme istemini seç | – |
-| Ç18 | README'ye ezber oranının karşılaştırma değerini ekle | – (Ç17 ile aynı PR'da olabilir) |
 | **Sonra** | | |
 | Ç19 | ResNet modeli için en iyi ayarları ara, yeniden eğit ve ölç | Colab ekran kartı |
-| Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA) | – |
+| Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA): asıl eğitim ve son ölçüm | Colab ekran kartı |
 | Ç8 | Uydurma incelemesini insan işaretlemesiyle tamamla | İşaretleyecek kişi |
 | Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S2 için Ç17, S1 için Ç19 |
 | **Daha sonra** | | |
@@ -73,7 +74,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç10 | Tezde kendi bölümlerini gözden geçir | – |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | Ç6 |
 
-Ç19 veya Ç6 Colab ekran kartında çalışırken Ç17 ve Ç18'i yapabilirsin; ikisi de ekran kartı istemez. Ç6'da başlamış bir eğitimin varsa önce onu bitir, sonra Ç19'a geç.
+Ç19 veya Ç6 Colab ekran kartında çalışırken Ç17'yi yapabilirsin; ekran kartı istemez. Ç6'da başlamış bir eğitimin varsa önce onu bitir, sonra Ç19'a geç.
 
 ---
 
@@ -91,14 +92,6 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 5. İstemi ayrı bir ayar dosyasına koy.
 
 **Bitti sayılması için:** Ayar dosyası `main`'de, seçme kuralı ve sonucu README'de.
-
-### Ç18. README'ye ezber oranının karşılaştırma değerini ekle
-
-**Neden:** README'de ResNet çıktılarının 99 ve 97'sinin (200'de) bir eğitim cümlesiyle birebir aynı olduğu yazıyor. Okuyan "normali kaç?" diye sorar. CapERA cümleleri kısa ve kalıplı olduğu için insanların yazdığı test cümleleri de bazen eğitimde geçiyor. Çevrilmiş dosyalardan sayıldı: 1.000 test cümlesinin 146'sı (**%15**). ResNet'te oran yaklaşık **%49**, yani ezber sonucu geçerli, ama yanında bu değer olmalı.
-
-**Nasıl:** `caption_controls` içindeki `--train-translations` denetimi, modellerin yanında referans cümleleri için de aynı sayıyı versin. README'deki maddeye ekle.
-
-**Bitti sayılması için:** İki oran README'de yan yana ve aynı komuttan çıkıyor.
 
 ---
 
@@ -142,7 +135,9 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 
 **Neden:** İkinci araştırma sorusu: Türkçe veriyle ince ayar ne kazandırıyor? Tezde bunu yapacağımızı yazdık.
 
-**Şu anki durum:** Kod 22 numaralı PR ile `main`'de (Qwen3-VL-4B). Drive'da `outputs/qlora_qwen3vl4b/` içinde `deneme_100` ve `egitimsiz` klasörleri görünüyor; içleri incelenmedi. Aşağıdaki 2. ve 3. adımların hangisi bitti, Özkan'a yaz.
+**Şu anki durum:** 1–3. adımlar ve öğrenme hızı araması bitti. 0,0001 → 1,321; 0,0002 → 1,265 (eğitimsiz 2,608). Sırada:
+- **Önce 0,0004'ü dene.** Seçilen 0,0002, denediğin iki değerin büyüğü; daha iyisi yukarıda olabilir. Aynı 1.000 örnek, 1 tur, ayrı klasör. Kural aynı: en düşük doğrulama kaybı. `configs/qlora.yaml` içindeki listeyi değiştirme, `--learning-rate 0.0004 --limit-train 1000 --epochs 1` kullan.
+- Sonra 4. ve 6. adımlar (asıl eğitim, son ölçüm). Bütün yanıtlar "GoogleEarth" ile başladığı için metin puanlarının yanında ana nesne F1 ve karıştırma denetimini de ver.
 
 **Nasıl:**
 1. **Modeli seç.** Önerim önce Qwen3-VL-4B, olmazsa Qwen2.5-VL-3B. Seçmeden önce model sayfasından lisansını ve gereken belleği kontrol et.

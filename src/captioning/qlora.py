@@ -126,6 +126,12 @@ def train(run: Run, train_rows, val_rows, out: Path, identity, *, resume=False):
         save_torch({"lora": lora_state(run.trainable), "optimizer": optimizer.state_dict(),
                     "scaler": scaler.state_dict(), "state": state}, last)
 
+    if state["update"] == 0 and not state["history"]:
+        # Eğitimden önceki kayıp: "ince ayar kaybı düşürdü mü?" sorusunun dayanağı. Seçime katılmaz.
+        state["history"].append({"epoch": 0, "train_loss": None, "validation_loss": run.validate(val_rows)})
+        print(json.dumps(state["history"][-1]), flush=True)
+        atomic_json(out / "history.json", state["history"])
+
     while state["update"] < total:
         epoch, position = divmod(state["update"], per_epoch)
         order = list(range(len(samples)))
@@ -162,7 +168,10 @@ def train(run: Run, train_rows, val_rows, out: Path, identity, *, resume=False):
             model.save_pretrained(out / "best")  # yalnızca LoRA ağırlıkları
         checkpoint()
         atomic_json(out / "history.json", state["history"])
+    # Tur 0 yazmayan eski sürümden sürdürülen koşuda eğitimden önceki kayıp bilinmez; 1. turun kaybı onun yerine geçmez.
+    initial = next((h["validation_loss"] for h in state["history"] if h["epoch"] == 0), None)
     summary = {"complete": True, "best_epoch": state["best_epoch"], "best_validation_loss": state["best"],
+               "initial_validation_loss": initial,
                "learning_rate": t["learning_rate"], "adapter_sha256": adapter_digest(out / "best")}
     atomic_json(out / "training_summary.json", summary)
     return summary

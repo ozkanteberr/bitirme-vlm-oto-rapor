@@ -53,4 +53,18 @@ def test_main_reports_training_copies(tmp_path):
     assert cc.main(["--references", str(tmp_path / "refs.jsonl"), "--run", f"M={tmp_path / 'p.jsonl'}", "--bootstrap", "10",
                     "--train-translations", str(tmp_path / "train.jsonl"), "--out", str(tmp_path / "o")]) == 0
     saved = json.loads((tmp_path / "o/denetimler.json").read_text(encoding="utf-8"))
-    assert saved["training_copies"] == {"M": {"n": 2, "copied": 1, "distinct": 2}}
+    assert saved["training_copies"] == {"M": {"n": 2, "copied": 1, "distinct": 2},
+                                         "Referans cümleleri": {"n": 2, "copied": 1, "distinct": 2}}
+
+
+def test_first_references_counted_separately(tmp_path):
+    import json
+    dump = lambda name, rows: (tmp_path / name).write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    dump("refs.jsonl", [{"id": "a", "refs_tr": ["bir köprü", "bir liman"]}, {"id": "b", "refs_tr": ["bir baraj", "bir liman"]}])
+    dump("p.jsonl", [{"id": "a", "text_tr": "bir köprü"}, {"id": "b", "text_tr": "yeni cümle"}])
+    dump("train.jsonl", [{"key": "1", "tr": "bir liman"}, {"key": "2", "tr": "bir baraj"}])
+    assert cc.main(["--references", str(tmp_path / "refs.jsonl"), "--run", f"M={tmp_path / 'p.jsonl'}", "--bootstrap", "10",
+                    "--train-translations", str(tmp_path / "train.jsonl"), "--out", str(tmp_path / "o")]) == 0
+    copies = json.loads((tmp_path / "o/denetimler.json").read_text(encoding="utf-8"))["training_copies"]
+    assert copies["Referans cümleleri"] == {"n": 4, "copied": 3, "distinct": 3}
+    assert copies["Referans cümleleri (yalnızca ilk)"] == {"n": 2, "copied": 1, "distinct": 2}
