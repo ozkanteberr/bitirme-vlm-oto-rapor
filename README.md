@@ -561,7 +561,8 @@ Raporlanacak aşama test puanına göre değil doğrulama kaybına göre seçild
   ağırlıklı layer4'ten 0,285 (0,195–0,379) yüksektir. Ana nesne listesi olayları kapsamaz.
 - **ResNet ezbere yatkındır:** 200 çıktının 99'u (sıfırdan) ve 97'si (VRSBench ağırlıklı) bir eğitim cümlesiyle harfi
   harfine aynıdır (%49,5 ve %48,5); Qwen'de 0. CapERA cümleleri kısa ve kalıplı olduğu için insanların yazdığı test
-  cümlelerinde de bu oran sıfır değildir: 1.000 referans cümlesinin 146'sı (%14,6). ResNet bunun üç katından fazladır. Yanlış videolarla eşleştirildiğinde CIDEr %10'a iner, yani cümle seçimi görüntüye bağlıdır.
+  cümlelerinde de bu oran sıfır değildir: 1.000 referans cümlesinin 146'sı (%14,6). ResNet bunun üç katından fazladır. Yanlış
+  videolarla eşleştirildiğinde CIDEr %10'a iner, yani cümle seçimi görüntüye bağlıdır.
 - Okunan 22 örnekte akıcı ama yanlış cümleler sıktır (ör. futbol sahnesi olmayan videoya "sahada futbol oynayan insanlar").
 
 ```bash
@@ -614,10 +615,35 @@ python -m src.captioning.infer_vlm --manifest <vrs_eval_500.jsonl> --adapter <de
 ```
 
 - Eğitim ve doğrulama, ResNet modeliyle aynı 4.500 + 500 örnektir. Eğitimsiz ve ince ayarlı ölçümler aynı 4-bit
-  niceleme ve istemle yapılır; istem büyük modelinkiyle aynıdır (`configs/captioning.yaml`).
+  niceleme ve istemle yapılır; istem büyük modelin VRSBench istemiyle aynıdır
+  (`configs/captioning_kisa_e.yaml`).
 - Yalnızca dil katmanlarının LoRA ağırlıkları eğitilir. Kayıp yalnızca betimleme metninde hesaplanır.
 - Öğrenme hızı 1.000 örneklik kısa eğitimlerle ve yalnızca doğrulama kaybına göre seçilir.
 - `--resume`, son kayıttan (en fazla 50 güncelleme geriden) sürdürür.
 - **Sonucu okurken:** Eğitim metinlerinde de "GoogleEarth" gibi görüntüden bilinemeyecek ifadeler var. Eğitilen modeller
   bu kalıbı öğrenip puan kazanabilir; bu kazanç daha iyi betimleme demek değildir. Uydurma bilgi incelemesiyle birlikte okunmalı.
-- Gerçek ağırlıklarla henüz çalıştırılmadı; testler aynı mimaride küçük rastgele bir modelle yapılır.
+- Token sınırında (400) kesilen yanıt atılmaz; modelin gerçek çıktısı olarak puanlanır ve özette `truncated` altında
+  sayılır. Atılsaydı model olduğundan iyi görünürdü. Aynı kural ince ayarlı modele de uygulanır.
+
+### Eğitimsiz ölçüm
+
+2026-12-24, Colab T4, 4-bit, `caption_tr_kisa_e_v1`, açgözlü kod çözme. 500/500 ve 300/300 yanıt; 17 ve 6'sı token
+sınırında kesildi (tekrar döngüsü). 14 ve 6 yanıtta yabancı alfabeden karakter var. Referans: `vrs_eval_500.jsonl`
+(`f05b5632fe8e…`), `rsicd_eval_300.jsonl` (`da8e9092693f…`). Çıktılar: Drive `outputs/qlora_qwen3vl4b/egitimsiz/`.
+
+| Veri | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| VRSBench 500 | 0,98 | 0,130 | 0,028 | 31,99 | 0,559 | 0,643 |
+| RSICD 300 | 0,53 | 0,093 | 0,000 | 22,64 | 0,502 | 0,593 |
+
+- VRSBench'te ana nesne F1 farkı: Qwen3-VL-30B'ye göre −0,034 (%95 güven aralığı −0,060 – −0,008); donmuş ResNet'e göre
+  0,025 (−0,014–0,063) ve layer4'e göre 0,010 (−0,027–0,046), yani ResNet'lerden ayırt edilemez.
+- RSICD'de donmuş ResNet'ten 0,328 (0,267–0,387) yüksektir. **30B ile RSICD karşılaştırması yapılmaz:** 4B üç cümlelik
+  istemle (ortanca 58 kelime), 30B tek cümlelik istemle ölçüldü; uzun metinde daha çok nesne geçer.
+
+### 100 örneklik deneme
+
+100 eğitim, 20 doğrulama örneği, 1 tur, öğrenme hızı 0,0001. Doğrulama kaybı **2,615'ten 1,793'e** düştü; model kaydedilip
+yeniden yüklendi. Ancak 10 doğrulama görüntüsünden **5'inde yanıt tekrar döngüsüne girip kesildi.** Kaybın düşmesi metnin
+kullanılabilir olduğunu göstermez. Bu yüzden asıl eğitimden önce, öğrenme hızı aramasının (1.000 örnek) çıktıları
+doğrulama görüntülerinde okunacak; döngü sürüyorsa asıl eğitim başlatılmadan çözülecek. Asıl eğitim henüz yapılmadı.
