@@ -61,9 +61,10 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç17 | Rapor videoları için ayrıntılı betimleme istemini seç | – |
 | Ç18 | README'ye ezber oranının karşılaştırma değerini ekle | – (Ç17 ile aynı PR'da olabilir) |
 | **Sonra** | | |
+| Ç19 | ResNet modeli için en iyi ayarları ara, yeniden eğit ve ölç | Colab ekran kartı |
 | Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA) | – |
 | Ç8 | Uydurma incelemesini insan işaretlemesiyle tamamla | İşaretleyecek kişi |
-| Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | Ç17 |
+| Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S2 için Ç17, S1 için Ç19 |
 | **Daha sonra** | | |
 | Ç11 | Videoyu bütün göndermekle 8 kare göndermeyi karşılaştır | – |
 | Ç12 | Metin üreten bölüm için hazır eğitilmiş model kararı | Ç6 |
@@ -72,7 +73,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç10 | Tezde kendi bölümlerini gözden geçir | – |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | Ç6 |
 
-Ç6 Colab ekran kartında çalışırken Ç17 ve Ç18'i yapabilirsin; ikisi de ekran kartı istemez.
+Ç19 veya Ç6 Colab ekran kartında çalışırken Ç17 ve Ç18'i yapabilirsin; ikisi de ekran kartı istemez. Ç6'da başlamış bir eğitimin varsa önce onu bitir, sonra Ç19'a geç.
 
 ---
 
@@ -102,6 +103,40 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 ---
 
 ## Sonra
+
+### Ç19. ResNet modeli için en iyi ayarları ara, yeniden eğit ve ölç
+
+**Neden:** Birinci araştırma sorumuz büyük modelin ResNet-18 + Transformer'dan ne kadar iyi olduğu. ResNet'i şimdiye kadar tek bir ayar takımıyla eğittik, ayar araması yapmadık. Bu yüzden "ResNet'in en iyi sonucu bu" diyemiyoruz. VRSBench'te ana nesne F1 farkı da küçük (0,044); daha iyi ayarla değişebilir.
+
+**Denenecek ayarlar**
+
+| Sıra | Ayar | `configs/baseline.yaml` içindeki adı | Şu anki | Denenecek |
+|---|---|---|---|---|
+| 1 | Öğrenme hızı | `train.learning_rate` | 0,0003 | 0,0001 ve 0,001 |
+| 2 | Dropout (bağlantıların bir kısmını eğitimde rastgele kapatır, ezberi azaltır) | `model.dropout` | 0,1 | 0,2 ve 0,3 |
+| 3 | Yazan kısmın katman sayısı | `model.num_layers` | 3 | 2 ve 4 |
+| 4 | ResNet'in ikinci aşamada açılan bölümü | `fine_tune.trainable_blocks` | `[layer4]` | `[layer3, layer4]` |
+| 5 | Cümle seçme yöntemi (beam search: birkaç aday cümleyi birlikte izler) | yok, eklenecek | tek aday | 3 ve 5 aday |
+
+**Nasıl:**
+1. **Seçme kuralını sonuçlara bakmadan README'ye yaz.** 1–4. sıralar için ölçü, 500 VRSBench doğrulama örneğindeki kayıptır; en düşük olan seçilir.
+2. **Sırayla ilerle.** Önce en iyi öğrenme hızını bul ve sabitle, sonra dropout'u, sonra katman sayısını dene. Bütün birleşimleri denemek gerekmez.
+3. **Yalnızca ilk aşamayı çalıştır.** 1–3. sıralar için 6 yeni eğitim yeter. Tur sınırı (20) ve erken durdurma (4) aynı kalsın; böylece eldeki 0,0003 sonucu (doğrulama kaybı 2,893) yeniden eğitilmeden karşılaştırmaya girer. Her deneme ayrı ayar dosyası ve ayrı klasör ister. Eğitim verisi ve parçalayıcı, eski deneyin (`outputs/baseline_vrs_sentencepiece_20261216`) klasöründen alınır:
+
+   ```bash
+   python -m src.captioning.train --stage frozen --config <deneme ayarı>.yaml --train-manifest <eski deney>/data/train.jsonl --val-manifest <eski deney>/data/validation.jsonl --tokenizer-dir <eski deney>/tokenizer --out <arama>/<deneme adı>
+   ```
+4. **İkinci aşamayı seçilen ayarla çalıştır,** bir kez `[layer4]`, bir kez `[layer3, layer4]` ile. `src/captioning/train.py` şu an `layer4` dışını reddediyor; bu denetimi genişlet ve test ekle. Eski üç eğitimde de ikinci aşamanın en iyi turu ilk turdu, yani model hemen ezbere kayıyor olabilir. Yine öyle çıkarsa README'ye yaz.
+5. **Cümle seçme yöntemini ekle.** `src/captioning/baseline.py` içindeki `generate` her adımda tek kelime seçiyor. Yeni eğitim gerekmez ama kod ve test gerekir; aday sayısı deney kaydına da yazılsın. Kayıp bu ayardan etkilenmediği için seçimi doğrulama örneklerindeki ana nesne F1 ile yap. Farkın güven aralığı sıfırı içeriyorsa tek adayda kal.
+6. **CapERA video modelini seçilen ayarla yeniden eğit,** yine iki başlangıçla (sıfırdan ve VRSBench ağırlıklı). Video için ayrı arama yapma, README'de ayarların görüntü verisinde seçildiğini belirt.
+7. **Son ölçümü bir kez yap:** 500 VRSBench, 300 RSICD, 200 CapERA. Puanlama ayarları aynı kalsın. CapERA'da eğitim cümlesiyle birebir aynı çıktı sayısını da ver (eski sonuç 99 ve 97 / 200).
+
+**Dikkat:**
+- Test örneklerine (500 / 300 / 200) ayar seçerken bakma, `gold_40` üzerinde hiçbir ayar yapma.
+- Görüntüyü aynalayarak veri çoğaltma: metindeki "sol üst" gibi konumlar yanlış olur.
+- Eski sonuçları silme. README'de eski ve yeni ayarın puanları yan yana dursun, yeni sonuç daha kötü çıksa bile yaz.
+
+**Bitti sayılması için:** README'de bütün denemelerin ayarı, en iyi turu ve doğrulama kaybı, neyin neden seçildiği, üç veri setinde eski ayar / yeni ayar / Qwen puanları ve Qwen ile yeni ResNet arasındaki ana nesne F1 farkının güven aralığı var. Seçilen ayar dosyası `main`'de, model ve çıktılar Drive'da.
 
 ### Ç6. Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA)
 
@@ -135,7 +170,7 @@ Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı bir dosyada olsu
 
 **Nasıl:** `batch` ve `infer_baseline` her örnek için kanıtı zaten `records/` altına yazıyor. İçlerindeki `evidence` bölümünü örnek başına ayrı dosya olarak çıkar. Kimlikler Eyüp'ün dosyalarıyla aynı olmalı.
 
-**Dikkat:** S2 için görüntülerde `kisa_e`, videolarda Ç17'de seçilen istemi kullan. Betimleme S2'den S5'e kadar **birebir aynı** kalmalı. Yeniden üretilirse, farkın olay ve tespit bilgisinden geldiğini söyleyemeyiz.
+**Dikkat:** S1'i Ç19'da seçilen ResNet modeliyle üret; S2'yi bunu beklemeden hazırlayabilirsin. S2 için görüntülerde `kisa_e`, videolarda Ç17'de seçilen istemi kullan. Betimleme S2'den S5'e kadar **birebir aynı** kalmalı. Yeniden üretilirse, farkın olay ve tespit bilgisinden geldiğini söyleyemeyiz.
 
 **Bitti sayılması için:** Üzerinde anlaşılan örneklerin S1 ve S2 dosyaları denetimden geçiyor ve Drive'da.
 
