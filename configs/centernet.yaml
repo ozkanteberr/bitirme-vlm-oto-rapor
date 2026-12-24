@@ -1,0 +1,40 @@
+# CenterNet (Objects as Points, arXiv 1904.07850): ResNet-18 + DCNv2, VisDrone-MOT ince ayarı.
+# Veri, sınıflar, kare seyreltmesi ve 50/6 dizi ayrımı YOLO11m ile aynıdır: configs/detection.yaml.
+#   python -m src.detection.centernet_train   --config configs/centernet.yaml
+#   python -m src.detection.centernet_compare --config configs/centernet.yaml --models ad=ağırlık ...
+
+detection: configs/detection.yaml
+
+pretrained:
+  # MMDetection model zoo, COCO, 29,5 AP (Apache-2.0). Dosya adındaki özet indirirken denetlenir.
+  url: https://download.openmmlab.com/mmdetection/v2.0/centernet/centernet_resnet18_dcnv2_140e_coco/centernet_resnet18_dcnv2_140e_coco_20210702_155131-c8cd631f.pth
+  # Sınıf katmanının başlangıcı: VisDrone sınıfı -> en yakın COCO sınıfının sırası
+  coco_index: {pedestrian: 0, people: 0, bicycle: 1, car: 2, van: 2, truck: 7, tricycle: 3,
+               awning-tricycle: 3, bus: 5, motor: 3}
+
+train:
+  epochs: 20             # YOLO11m (p20) ile aynı
+  imgsz: 960             # uzun kenar, YOLO11m ile aynı
+  crop: [544, 960]       # eğitim girdisi (yükseklik, genişlik); 32'nin katı
+  scale: [0.7, 1.5]      # rastgele ölçek
+  flip: 0.5
+  color: 0.3             # parlaklık / karşıtlık / doygunluk oynaması
+  batch: 16              # bellek hatasında 8
+  workers: 2
+  lr: 0.00025            # AdamW
+  weight_decay: 0.0001
+  warmup_steps: 300
+  grad_clip: 35.0
+  ema: 0.999
+  wh_weight: 0.1         # makaledeki kayıp ağırlıkları
+  offset_weight: 1.0
+  seed: 42
+  # Eğitim yerel diske yazar; Drive bağlıysa her epoch sonunda mirror klasörüne kopyalanır.
+  out_dir: /content/centernet
+  mirror_dir: /content/drive/MyDrive/Bitirme_Projesi/outputs/detection
+  name: centernet_r18_visdrone
+
+predict:
+  conf: 0.001            # mAP için düşük eşik (ultralytics val ile aynı)
+  iou: 0.7               # sınıf içi NMS (ultralytics val ile aynı)
+  max_det: 300

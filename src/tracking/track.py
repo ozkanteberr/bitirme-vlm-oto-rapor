@@ -20,9 +20,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.common.config import load_config
-from src.detection.infer import make_detection, merge_into, module_entry
+from src.detection.infer import make_detection, merge_into, model_name, module_entry
 from src.detection.visdrone import class_maps
 from src.evidence.schema import bbox_to_region, validate_evidence
+from src.tracking.camera import camera_path, net_shift
+
+# Kamera hareketi çıkarıldıktan sonra "yer değiştirdi" demek için: en az bu kadar nesne boyu ve görüntü köşegeninin
+# bu payı. "Yerinde kaldı" demek için en az bu kadar saniye görülmeli. configs/tracking.yaml > motion geçersiz kılar.
+MOTION = {"min_lengths": 1.0, "min_diag": 0.05, "min_still_s": 1.0}
 
 
 @dataclass(frozen=True)
@@ -36,9 +41,14 @@ class Obs:
 
 
 def build_tracks(obs: list[Obs], names: list[str], names_tr: list[str], width: int, height: int,
-                 fps: float, min_frames: int, score_threshold: float) -> tuple[list[dict], dict[int, str]]:
+                 fps: float, min_frames: int, score_threshold: float,
+                 keys: dict[int, str] | None = None, camera: list | None = None,
+                 motion: dict | None = None) -> tuple[list[dict], dict[int, str]]:
     """Kare gözlemlerinden evidence 'tracks' listesi. İz sınıfı çoğunluk oyu ile seçilir.
-    Döndürür: (izler, takipçi kimliği -> 't<k>' eşlemesi; yalnızca kabul edilen izler)."""
+    Döndürür: (izler, takipçi kimliği -> 't<k>' eşlemesi; yalnızca kabul edilen izler).
+    keys: önceki çağrıda verilen adlar. Video ilerledikçe yeniden hesaplanırken nesnenin adı değişmesin diye
+    burada saklanır; yeni nesneler sıradaki adı alır (src/report/stream.py).
+    camera: kareden kareye kamera hareketi (camera_path). Verilirse izlere 'moved' ve 'net_shift' yazılır."""
     by_id = collections.defaultdict(list)
     for o in obs:
         if o.track_id is not None:
@@ -54,7 +64,7 @@ def build_tracks(obs: list[Obs], names: list[str], names_tr: list[str], width: i
         cls = collections.Counter(o.cls for o in os_).most_common(1)[0][0]
         regions = [bbox_to_region(o.bbox, width, height) for o in os_]
         visited = list(dict.fromkeys(regions))  # sırayı koruyarak tekilleştir
-        key = f"t{len(tracks) + 1}"
+        key = f"t{len(tracks) + 1}" if keys is None else keys.setdefault(tid, f"t{len(keys) + 1}")
         id_map[tid] = key
         t = {"track_id": key, "class": names[cls], "class_tr": names_tr[cls],
              "first_frame": frames[0], "last_frame": frames[-1],
@@ -63,6 +73,14 @@ def build_tracks(obs: list[Obs], names: list[str], names_tr: list[str], width: i
              "start_region": regions[0], "end_region": regions[-1]}
         if len(visited) > 1:
             t["regions_visited"] = visited
+        if camera and frames[-1] < len(camera):
+            lim = {**MOTION, **(motion or {})}
+            shift, size = net_shift([(o.frame, o.bbox) for o in os_], camera, width, height)
+            t["net_shift"] = round(shift / size, 2)
+            if shift >= lim["min_lengths"] * size and shift >= lim["min_diag"] * (width ** 2 + height ** 2) ** 0.5:
+                t["moved"] = True
+            elif (frames[-1] - frames[0]) / fps >= lim["min_still_s"]:  # çok kısa görünene "duruyor" denmez
+                t["moved"] = False
         tracks.append(t)
     return tracks, id_map
 
@@ -115,7 +133,14 @@ def source_info(source: str | Path, fps_default: float) -> dict:
     return info
 
 
-def run_tracker(model, source: str | Path, cfg: dict) -> list[Obs]:
+def run_tracker(model, source: str | Path, cfg: dict, fps: float = 30.0, n_classes: int = 10) -> list[Obs]:
+    if not hasattr(model, "track"):  # CenterNet: aynı ByteTrack, tespitlerin üzerinde çalıştırılır
+        from src.tracking.tune import detect_sequence, run_offline
+        params = {**load_config(cfg["tracker"]), "conf": cfg["conf"]}
+        if params.get("tracker_type") != "bytetrack":
+            raise ValueError("CenterNet yalnızca ByteTrack ile çalışır")
+        return run_offline(detect_sequence(model, Path(source), cfg["conf"], cfg["iou"], cfg["imgsz"]),
+                           params, fps, n_classes)
     obs = []
     results = model.track(source=str(source), stream=True, persist=True, tracker=cfg["tracker"],
                           conf=cfg["conf"], iou=cfg["iou"], imgsz=cfg["imgsz"], verbose=False)
@@ -130,13 +155,14 @@ def run_tracker(model, source: str | Path, cfg: dict) -> list[Obs]:
 
 
 def build_evidence(obs: list[Obs], info: dict, cfg: dict, det_cfg: dict, *, source_id: str,
-                   dataset: str, path: str, config_path: str, base: dict | None = None) -> dict:
+                   dataset: str, path: str, config_path: str, base: dict | None = None,
+                   keys: dict[int, str] | None = None, camera: list | None = None) -> dict:
     _, names, names_tr = class_maps(det_cfg["classes"])
     obs = [o for o in obs if o.cls < len(names)]  # sınıf listesinde olmayan model sınıflarını at
     W, H, fps = info["width"], info["height"], info["fps"]
     n_frames = max(info["n_frames"], max((o.frame for o in obs), default=-1) + 1)
     tracks, id_map = build_tracks(obs, names, names_tr, W, H, fps,
-                                  cfg["min_track_frames"], cfg["count_score_threshold"])
+                                  cfg["min_track_frames"], cfg["count_score_threshold"], keys, camera, cfg.get("motion"))
     dets = sample_detections(obs, id_map, names, names_tr, W, H, fps, cfg["evidence_det_stride"])
 
     ev = base or {"schema_version": "0.1",
@@ -145,12 +171,17 @@ def build_evidence(obs: list[Obs], info: dict, cfg: dict, det_cfg: dict, *, sour
                              "duration_s": round(n_frames / fps, 3)},
                   "modules": []}
     weights = Path(det_cfg["infer"]["weights"]).name
-    merge_into(ev, module_entry("detection", det_cfg["infer"]["model_name"], weights, cfg["detection"]),
+    name = model_name(det_cfg["infer"]["weights"], det_cfg["infer"]["model_name"])
+    merge_into(ev, module_entry("detection", name, weights, cfg["detection"]),
                detections=dets)
     merge_into(ev, module_entry("tracking", Path(cfg["tracker"]).stem, "ultralytics", config_path),
                tracks=tracks, counts=counts_from_tracks(tracks, cfg["count_score_threshold"]))
-    warn = f"{cfg['min_track_frames']} kareden kısa veya ortalama güveni {cfg['count_score_threshold']} altındaki izler sayılmadı."
-    ev["warnings"] = [w for w in ev.get("warnings", []) if w != warn] + [warn]
+    limits = [f"{cfg['min_track_frames']} kareden kısa"] if cfg["min_track_frames"] > 1 else []
+    if cfg["count_score_threshold"] > 0:
+        limits.append(f"ortalama güveni {cfg['count_score_threshold']:g} altındaki".replace(".", ","))
+    if limits:
+        warn = " veya ".join(limits).capitalize() + " izler sayılmadı."
+        ev["warnings"] = [w for w in ev.get("warnings", []) if w != warn] + [warn]
     return ev
 
 
@@ -165,17 +196,18 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
 
-    from ultralytics import YOLO
+    from src.detection.centernet import load_detector
 
     cfg = load_config(args.config)
     det_cfg = load_config(cfg["detection"])
-    if args.weights:
-        det_cfg["infer"]["weights"] = args.weights
+    if weights := args.weights or cfg.get("weights"):
+        det_cfg["infer"]["weights"] = weights
     info = source_info(args.source, cfg["fps_default"])
-    obs = run_tracker(YOLO(det_cfg["infer"]["weights"]), args.source, cfg)
+    obs = run_tracker(load_detector(det_cfg["infer"]["weights"]), args.source, cfg, info["fps"], len(det_cfg["classes"]))
     base = json.loads(Path(args.merge).read_text(encoding="utf-8")) if args.merge else None
     ev = build_evidence(obs, info, cfg, det_cfg, source_id=args.id or Path(args.source).stem,
-                        dataset=args.dataset, path=args.source, config_path=args.config, base=base)
+                        dataset=args.dataset, path=args.source, config_path=args.config, base=base,
+                        camera=camera_path(args.source))
     errs = validate_evidence(ev)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(ev, ensure_ascii=False, indent=2), encoding="utf-8")

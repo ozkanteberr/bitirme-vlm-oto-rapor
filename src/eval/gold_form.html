@@ -27,7 +27,7 @@ main{display:grid;grid-template-columns:minmax(360px,1fr) minmax(460px,1fr);gap:
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.sol{position:static}}
 .kutu{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
 .ekran{overflow:auto;max-height:calc(100vh - 230px);background:#10151a;border-radius:6px}
-#sahne{position:relative;width:100%}
+#sahne{position:relative;width:calc(min(100%,(100vh - 230px)*var(--oran,1))*var(--z,1));margin:auto}
 #sahne img,#sahne video{display:block;width:100%}
 .izgara{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);pointer-events:none}
 .izgara span{border:1px solid #ffffffa0;color:#fff;font-size:12px;padding:1px 5px;text-shadow:0 0 3px #000,0 0 3px #000}
@@ -52,6 +52,20 @@ pre{white-space:pre-wrap;font:14px/1.5 "Segoe UI",sans-serif;margin:8px 0 0}
 #kilavuz li{margin-bottom:5px}
 #kilavuz table{border-collapse:collapse;width:100%}
 #kilavuz td,#kilavuz th{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+/* Geniş ekran: sayfa kaymaz; görüntü boş yere tam sığar, yalnızca sağdaki form kayar. */
+@media screen and (min-width:901px) and (min-height:480px){
+body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{position:static;padding:6px 16px}
+nav{gap:3px;padding:6px 16px 0}
+nav button{padding:0 5px;font-size:12px}
+main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);padding:8px 16px;align-items:stretch}
+.sol{position:static;min-height:0}
+.sol .kutu{height:100%;margin:0;padding:10px;display:flex;flex-direction:column}
+.ekran{flex:1;min-height:0;max-height:none;container-type:size}
+#sahne{width:calc(min(100cqw,100cqh*var(--oran,1))*var(--z,1))}
+#sag{overflow:auto;min-height:0}
+#kilavuz{flex:1;min-height:0;overflow:auto;width:100%;margin:14px auto}
+}
 @media print{header,nav,main{display:none!important}#kilavuz{display:block!important;border:0}}
 </style></head><body>
 <header><b>Referans rapor formu</b><label>Yazar <input id="yazar" placeholder="adın"></label>
@@ -100,7 +114,7 @@ pre{white-space:pre-wrap;font:14px/1.5 "Segoe UI",sans-serif;margin:8px 0 0}
 <div class="arac"><button id="bg" aria-pressed="false">Bölgeleri göster</button><label>Yakınlaştır <input type="range" id="zoom" min="100" max="400" step="25" value="100"></label></div>
 <div class="arac" id="varac"><button data-k="-1">‹ kare</button><button data-k="1">kare ›</button><label>Hız <select id="hiz"><option value="1">1×</option><option value="0.5">0,5×</option><option value="0.25">0,25×</option></select></label><span id="an"></span></div>
 </div></div>
-<div><div id="form"></div>
+<div id="sag"><div id="form"></div>
 <div class="kutu"><label><input type="checkbox" id="tamam"> Bu örnek tamamlandı</label><ul id="sorun"></ul></div>
 <details class="kutu"><summary>Rapor önizlemesi</summary><pre id="oniz"></pre></details></div></main>
 
@@ -241,16 +255,17 @@ function medya(){
   $("#kod").textContent=x.kod+(x.video?" (video)":" (görüntü)");
   $("#yok").hidden=true; $("#varac").hidden=!x.video; $("#an").textContent="";
   const hata=()=>{$("#yok").hidden=false;$("#yok").textContent="Açılamadı: "+x.dosya+". Formun yanında medya klasörü olmalı."};
+  const oran=(a,b)=>$("#sahne").style.setProperty("--oran",a/b||1);
   const m=x.video
     ?el("video",{controls:true,loop:true,muted:true,onerror:hata,src:x.dosya,
         ontimeupdate:e=>{$("#an").textContent=say(e.target.currentTime.toFixed(1))+" / "+say((e.target.duration||0).toFixed(1))+" sn"},
-        onloadedmetadata:e=>{e.target.playbackRate=$("#hiz").value}})
-    :el("img",{alt:x.kod,onerror:hata,src:x.dosya});
+        onloadedmetadata:e=>{const v=e.target;v.playbackRate=$("#hiz").value;oran(v.videoWidth,v.videoHeight)}})
+    :el("img",{alt:x.kod,onerror:hata,onload:e=>oran(e.target.naturalWidth,e.target.naturalHeight),src:x.dosya});
   const g=el("div",{className:"izgara"},...V.bolgeler.map(b=>el("span",{},b)));
   g.hidden=$("#bg").getAttribute("aria-pressed")!="true";
   $("#sahne").replaceChildren(m,g);
 }
-function git(j){i=Math.max(0,Math.min(V.ornekler.length-1,j));medya();cizForm();cizAlt();scrollTo(0,0)}
+function git(j){i=Math.max(0,Math.min(V.ornekler.length-1,j));medya();cizForm();cizAlt();scrollTo(0,0);$("#sag").scrollTop=0}
 function kilavuz(a){$("#kilavuz").hidden=!a;$("#main").hidden=$("#nav").hidden=a;$("#bk").textContent=a?"Forma dön":"Kılavuz";scrollTo(0,0)}
 
 $("#yazar").value=D.yazar; $("#yazar").oninput=e=>{D.yazar=e.target.value;kaydet()};
@@ -260,7 +275,7 @@ $("#tamam").onchange=e=>{r().tamam=e.target.checked;kaydet()};
 $("#bg").onclick=e=>{
   const a=e.target.getAttribute("aria-pressed")!="true";
   e.target.setAttribute("aria-pressed",a); e.target.textContent=a?"Bölgeleri gizle":"Bölgeleri göster"; $(".izgara").hidden=!a};
-$("#zoom").oninput=e=>{$("#sahne").style.width=e.target.value+"%"};
+$("#zoom").oninput=e=>{$("#sahne").style.setProperty("--z",e.target.value/100)};
 $("#hiz").onchange=e=>{const v=$("#sahne video");if(v)v.playbackRate=e.target.value};
 for(const b of document.querySelectorAll("[data-k]"))b.onclick=()=>{
   const v=$("#sahne video"); if(v){v.pause();v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+b.dataset.k/24))}};

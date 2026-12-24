@@ -116,6 +116,47 @@ Görüntü bayt sınırı ile karelerin JPEG/boyut ayarları projeye aittir; mod
 `max_images_per_request: 8` kare modunda da geçerlidir.
 HTTP 401 anahtarı, 403 hesap/şartlar onayını, bağlantı hatası ağ/DNS erişimini kontrol etmeyi gerektirir.
 
+### Tek komutla rapor
+
+Betimleme, olay, takip ve rapor adımlarını sırayla çalıştırır (`src/pipeline.py`):
+
+```bash
+python -m src.pipeline --video v.mp4 --dataset capera --out outputs/ilk_rapor --events-model <classifier.joblib> --weights <best.pt>
+```
+
+- Çalışmayan adım raporu durdurmaz: o bilgi BELİRSİZ kalır, nedeni `adimlar.json` içine yazılır.
+- Aynı komut yeniden verilince biten adımlar tekrarlanmaz. Kredi harcanmış betimlemenin üzerine yazılmaz.
+- `--caption hazir.json` verilirse API çağrılmaz. `--weights` yolunda "centernet" geçiyorsa CenterNet, yoksa YOLO kullanılır.
+
+### Tespit modeline göre güven sınırı
+
+Modellerin puanları farklı dağılır; raporun bir nesneyi kesin bildirmesi için gereken puan her model ve sınıf için ayrı ölçülür:
+
+```bash
+python -m src.detection.centernet_compare --out <klasör> --models <ad>=<ağırlık>
+python -m src.detection.reliability --gt <klasör>/gercek.json --pred <klasör>/tahmin_<ad>.json --model <detector_classes adı>
+```
+
+Çıktı `configs/report.yaml` > `detector_min_score` içine yazılır. Yeni bir ağırlık kullanılınca yeniden ölçülmelidir.
+
+### Kamera hareketi
+
+İHA hareket ederken duran nesne de görüntüde yer değiştirir. `src/tracking/camera.py` zemindeki noktalardan kameranın hareketini
+ölçer; takip komutu bunu çıkarıp izlere `moved` ve `net_shift` yazar. Rapor yalnızca gerçekten yer değiştireni "geçti" diye
+yazar, duranları "yerinde kaldı" diye ayrıca bildirir. Ölçüm güvenilir değilse alanlar yazılmaz ve rapor eski notu korur.
+Sınırlar `configs/tracking.yaml` > `motion` içindedir; başlangıç değerleridir, etiketli veriyle ölçülmedi.
+
+### Video ilerledikçe güncellenen rapor
+
+Takibi bir kez çalıştırır, her birkaç saniyede o ana kadar görülen karelerden rapor üretir (`src/report/stream.py`):
+
+```bash
+python -m src.report.stream --video v.mp4 --weights <best.pt> --every 2 --out outputs/guncel --base <betimleme ve olay kanıtı>.json
+```
+
+`gunluk.md` her bölümde yalnızca yeni bilgiyi yazar; bir nesne bir kez "yeni" diye bildirilir, değişen bilgi "Düzeltme" olarak
+geçer. Betimleme ve olay videonun tamamından çıktığı için yalnızca son rapora eklenir.
+
 ## Toplu betimleme ve metrikler (Çağatay)
 
 `notebooks/01_captioning_degerlendirme.ipynb` hazırlık, toplu çıkarım ve ölçümü çağırır.
@@ -191,6 +232,35 @@ python -m src.evidence.export_records check --reference <kanit>/S2 <kanit>/S3 <k
 
 Fiyat dilimi (hafta içi 09–18, x2) artık Türkiye saatine göre hesaplanır; Colab UTC çalıştığından eski kontrol
 3 saat kayıyordu. 50'den fazla örnekli `batch` bu saatlerde `--yes-peak` verilmeden başlamaz.
+
+## S1–S5 karşılaştırması (Özkan)
+
+Her sürüm bir öncekinin dosyasına `--merge` ile eklenerek üretilir; betimleme S2'den S5'e kadar aynı kalır.
+
+| Sürüm | Nasıl üretilir |
+|---|---|
+| S3 | S2 + `src.events.predict --merge` (yalnızca video) |
+| S4 | Video: S3 + `src.detection.video --merge` (takipsiz). Görüntü: S2 + `src.detection.infer --merge` |
+| S5 | S3 + `src.tracking.track --merge`. Görüntüde S4 ile aynıdır |
+
+S4, S5'ten izler silinerek üretilmez: takip kütüphanesi ize bağlanamayan tespitleri sonuçtan çıkarır.
+
+Referans, iki kişinin birbirinden habersiz doldurduğu formlardan kurulur:
+
+```bash
+# 1. İki formu karşılaştır: uyum.md (ne kadar anlaşıldığı) ve uzlasma.json yazılır.
+python -m src.eval.gold_merge karsilastir <kisi1>.json <kisi2>.json --out ../gold_40_form/uzlasma
+# 2. uzlasma.json formda "Yedeği aç" ile açılır, boş kalan yerler birlikte doldurulur, "Yedek al" ile indirilir.
+# 3. Bitmiş dosyayı referansa dönüştür, sonra bütün sürümleri aynı örneklerde ölç. Model çağrılmaz.
+python -m src.eval.gold_merge tamamla gold_40_uzlaşma.json --out refs.jsonl
+python -m src.eval.systems --system S1=<kanit>/S1 --system S2=<kanit>/S2 --system S3=<kanit>/S3 --system S4=<kanit>/S4 --system S5=<kanit>/S5 --gold refs.jsonl --out outputs/sistemler
+```
+
+Anlaşılmayan sayı, bölge, saniye ve olay kendiliğinden seçilmez, boş bırakılır. Uyum yalnızca görüşmeden önceki
+formlardan hesaplanır.
+
+`tablo.md` sonuçları ve sürümler arası farkları, `nesneler.csv` hangi örnekte ne olduğunu verir.
+`raporlar/<sürüm>/` klasörleri `src.eval.human_eval hazirla` komutuna doğrudan verilebilir.
 
 ## SentencePiece + ResNet18/Transformer: donmuş ve ince ayarlı karşılaştırma
 

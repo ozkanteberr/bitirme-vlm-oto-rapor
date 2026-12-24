@@ -37,7 +37,8 @@ def test_uncertain_example():
     ev = load("belirsiz")
     rep = build_report(ev, CFG)
     unclear = {(c["kind"], c.get("class")) for c in rep["claims"] if c["status"] == "BELİRSİZ"}
-    assert unclear == {("scene", None), ("event", None), ("count", "car"), ("count", "pedestrian")}
+    assert unclear == {("scene", None), ("event", None), ("count", "car"),
+                       ("count", "pedestrian"), ("location", "pedestrian"), ("time", "pedestrian")}
 
 
 def test_image_has_no_time_or_event():
@@ -145,6 +146,33 @@ def test_low_confidence_count():
     rep = build_report(ev, CFG)
     assert pick(rep, "count", "car")[0]["status"] == "BELİRSİZ"
     assert not pick(rep, "motion", "car")
+    # Aynı zayıf tespitlere dayanan hiçbir bilgi kesin yazılmaz; öbür sınıf etkilenmez.
+    assert {c["status"] for k in ("count", "location", "time") for c in pick(rep, k, "car")} == {"BELİRSİZ"}
+    assert {c["status"] for k in ("count", "location", "time") for c in pick(rep, k, "pedestrian")} == {"BELİRLİ"}
+
+
+def test_detector_specific_limits():
+    """Puanlar modele göre değişir: aynı 0,40 bir modelde güvenilir, başka modelde değildir."""
+    ev = load("video")
+    for t in ev["tracks"]:
+        t["mean_score"] = 0.40
+    det = next(m for m in ev["modules"] if m["name"] == "detection")
+    assert pick(build_report(ev, CFG), "count", "car")[0]["status"] == "BELİRSİZ"
+    det["model"] = "centernet-r18-visdrone"
+    rep = build_report(ev, CFG)
+    assert {c["status"] for c in pick(rep, "count", "car")} == {"BELİRLİ"} and pick(rep, "motion", "car")
+    assert pick(rep, "count", "pedestrian")[0]["status"] == "BELİRSİZ"
+    assert rep["system"]["thresholds"]["detector_min_score"]["car"] == 0.35
+
+    for t in ev["tracks"]:                                     # güvenilmeyen sınıf yüksek puanla da kesinleşmez
+        t["mean_score"], t["class"] = 0.95, "van"
+    for block in ("detections", "counts"):
+        for x in ev[block]:
+            x["class"] = "van"
+    ev["counts"] = [{"class": "van", "class_tr": "kamyonet", "count": len(ev["tracks"]), "method": "tracking"}]
+    rep = build_report(ev, CFG)
+    van = [c for c in rep["claims"] if c.get("class") == "van"]
+    assert van and {c["status"] for c in van} == {"BELİRSİZ"} and "yeterince güvenilir" in van[0]["reason"]
 
 
 def test_video_without_tracking():

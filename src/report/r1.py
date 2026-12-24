@@ -42,6 +42,11 @@ class _Builder:
         self.video = ev["source"]["media_type"] == "video"
         self.modules = {m["name"] for m in ev["modules"]}
         self.known = self._detector_classes()
+        # Sınıf -> güven sınırı (None: model bu sınıfta hiçbir puanda yeterince güvenilir değil)
+        self.min_scores: dict[str, float | None] = {}
+        for m in ev["modules"]:
+            if m["name"] == "detection":
+                self.min_scores |= {norm_class(c): t for c, t in cfg.get("detector_min_score", {}).get(m["model"], {}).items()}
         self.claims: list[dict] = []
 
     def _detector_classes(self) -> set[str]:
@@ -68,6 +73,9 @@ class _Builder:
             c["value"] = value
         c["basis"], c["refs"] = basis, refs or {}
         self.claims.append(c)
+
+    def min_score(self, cls: str) -> float | None:
+        return self.min_scores.get(norm_class(cls), self.thr["object_min_score"])
 
     # ---- sınıf başına dayanak ----
     def facts(self) -> list[dict]:
@@ -100,20 +108,25 @@ class _Builder:
             if not count and not support and cls not in given:
                 continue  # yalnızca eşik altı tespit var
 
-            reason = None
+            reason, low_reason = None, None
+            limit = self.min_score(cls)
+            if scores and limit is None:
+                low_reason = "tespit modeli bu sınıfta doğrulama verisinde yeterince güvenilir bulunmadı"
+            elif scores:
+                low = sum(s < limit for s in scores)
+                if low / len(scores) > self.thr["max_low_conf_share"]:
+                    low_reason = f"{len(scores)} {'izin' if method == 'tracking' else 'tespitin'} {low} tanesi düşük güvenli"
             if method == "vlm" and not self.cfg["trust_vlm_counts"]:
                 reason = f"sayı yalnızca görüntü-dil modelinin tahmini ({count}), tespitle doğrulanmadı"
             elif method == "detection" and self.video:
                 reason = "nesne takibi yapılmadı, aynı nesne farklı karelerde yeniden sayılmış olabilir"
             elif method != "vlm" and len(support) != count:
                 reason = f"bildirilen sayı {count}, dayanağı bulunan {'iz' if method == 'tracking' else 'tespit'} {len(support)}"
-            elif scores:
-                low = sum(s < self.thr["object_min_score"] for s in scores)
-                if low / len(scores) > self.thr["max_low_conf_share"]:
-                    reason = f"{len(scores)} {'izin' if method == 'tracking' else 'tespitin'} {low} tanesi düşük güvenli"
+            else:
+                reason = low_reason
             given_tr = c.get("class_tr") or next((x.get("class_tr") for x in dets[cls] + tracks[cls]), None)
             out.append({"class": cls, "tr": self.lex.object_tr(cls, given_tr), "count": count, "method": method,
-                        "dets": good, "tracks": tracks[cls], "peak": peak, "per_frame": per_frame, "reason": reason})
+                        "dets": good, "tracks": tracks[cls], "peak": peak, "per_frame": per_frame, "reason": reason, "low": low_reason})
         return sorted(out, key=lambda f: (-f["count"], f["tr"], f["class"]))
 
     def caption_conflicts(self, facts: list[dict]) -> tuple[list[str], dict[str, str], list[list[dict]]]:
@@ -236,9 +249,11 @@ class _Builder:
         self.add("count", "kaç", text, basis, refs, reason=reason, cls=f["class"], value=value)
         if f["peak"]:  # takip sayısından ayrı: tek karede görülen en yüksek sayı
             frame, k = f["peak"]
-            self.add("count", "kaç", f"{name}: incelenen karelerde aynı anda en çok {k} adet (kare {frame}).", [MODEL],
+            # Sayı düşük güvenliyse aynı tespitlere dayanan bu bilgi de, konum ve zaman da kesin verilmez.
+            self.add("count", "kaç", f"{name}, aynı anda görülen en yüksek sayı" if f["low"] else
+                     f"{name}: incelenen karelerde aynı anda en çok {k} adet (kare {frame}).", [MODEL],
                      {"det_ids": [d["det_id"] for d in f["dets"] if d["frame"] == frame], "frames": [frame, frame]},
-                     cls=f["class"], value={"max_in_frame": k, "frame": frame})
+                     reason=f["low"], cls=f["class"], value={"max_in_frame": k, "frame": frame})
 
     def location(self, f):
         name = tr_capitalize(f["tr"])
@@ -259,7 +274,8 @@ class _Builder:
             by = Counter(d["region"] for d in f["dets"])
             text = f"{name} konumu: {_regions_text(by)}."
             refs["det_ids"] = [d["det_id"] for d in f["dets"]]
-        self.add("location", "nerede", text, [MODEL], refs, cls=f["class"], value={"by_region": dict(by)})
+        self.add("location", "nerede", f"{name} konumu" if f["low"] else text, [MODEL], refs, reason=f["low"], cls=f["class"],
+                 value={"by_region": dict(by)})
 
     def time(self, f):
         name, fps = tr_capitalize(f["tr"]), self.ev["source"]["fps"]
@@ -276,19 +292,25 @@ class _Builder:
         refs["frames"] = [f0, f1]
         tol = self.thr["time_tolerance_s"]
         ok = abs(s0 - f0 / fps) <= tol and abs(s1 - f1 / fps) <= tol
+        reason = f["low"] if ok else "saniye bilgisi kare numarası ve kare hızıyla uyuşmuyor"
         # İlk ve son görülme bildirilir; arada hiç kaybolmadığı iddia edilmez.
         self.add("time", "ne zaman",
-                 f"{name}: ilk {_num(s0)}. saniyede, son {_num(s1)}. saniyede görüldü (kare {f0}–{f1})." if ok
+                 f"{name}: ilk {_num(s0)}. saniyede, son {_num(s1)}. saniyede görüldü (kare {f0}–{f1})." if not reason
                  else f"{name} görülme zamanı (kare {f0}–{f1})",
                  [MODEL, SOURCE], refs, cls=f["class"],
-                 reason=None if ok else "saniye bilgisi kare numarası ve kare hızıyla uyuşmuyor",
+                 reason=reason,
                  value={"start_s": s0, "end_s": s1, "first_frame": f0, "last_frame": f1})
 
     def motion(self, f):
-        moved = [t for t in f["tracks"] if t["start_region"] != t["end_region"]
-                 and t["mean_score"] >= self.thr["object_min_score"]]
-        if not moved:
-            return
+        limit = self.min_score(f["class"])
+        sure = [t for t in f["tracks"] if limit is not None and t["mean_score"] >= limit]
+        still = [t["track_id"] for t in sure if t.get("moved") is False]
+        if still:
+            self.add("motion", "nerede", f"{tr_capitalize(f['tr'])}: {len(still)} nesne görüldüğü sürece yerinde kaldı "
+                     f"({', '.join(still)}).", [MODEL], {"track_ids": still}, cls=f["class"], value={"stationary": len(still)})
+        # "moved" yoksa kamera ölçülememiştir; bölge değişimi olduğu gibi bildirilir ve altına not düşülür.
+        moved = [t for t in sure if t["start_region"] != t["end_region"]
+                 and t.get("moved", "net_shift" not in t)]
         moved.sort(key=lambda t: (-(t["last_frame"] - t["first_frame"]), t["track_id"]))
         for t in moved[:self.cfg["max_motions_per_class"]]:
             self.add("motion", "nerede",
@@ -327,7 +349,9 @@ def _render(ev: dict, claims: list[dict], version: str) -> str:
         lines += ["## Uyarılar", "", *[f"- {w}" for w in ev["warnings"]], ""]
     notes = ["Konumlar görüntünün 3×3 bölünmesine göredir; coğrafi yön belirtmez."]
     if any(c["kind"] == "motion" for c in claims):
-        notes.append("Yer değiştirmeler görüntü içindedir; kameranın hareketinden de kaynaklanabilir.")
+        notes.append("Hareket bilgisi kamera hareketi hesaba katılarak verildi; bölgeler görüntü içindedir."
+                     if any("net_shift" in t for t in ev.get("tracks", [])) else
+                     "Yer değiştirmeler görüntü içindedir; kameranın hareketinden de kaynaklanabilir.")
     mods = ", ".join(f"{m['name']}: {m['model']}" + (f" ({m['version']})" if m.get("version") else "")
                      for m in ev["modules"])
     lines += ["---", "", *notes, "", f"Modeller: {mods}. Şablon: {version}."]
@@ -339,12 +363,13 @@ def build_report(ev: dict, cfg: dict, lex: Lexicon | None = None) -> dict:
     if errs := validate_evidence(ev):
         raise ValueError("Geçersiz kanıt: " + "; ".join(errs))
     lex = lex or load_lexicon(str(ROOT / cfg["classes"]))
-    claims = _Builder(ev, cfg, lex).build()
+    builder = _Builder(ev, cfg, lex)
+    claims, used = builder.build(), builder.min_scores
     rep = {
         "schema_version": "0.1",
         "source": ev["source"],
         "system": {"generator": "R1", "template_version": cfg["template_version"],
-                   "evidence_sha256": evidence_hash(ev), "thresholds": cfg["thresholds"],
+                   "evidence_sha256": evidence_hash(ev), "thresholds": {**cfg["thresholds"], **({"detector_min_score": used} if used else {})},
                    "modules": ev["modules"]},
         "claims": claims,
         "warnings": ev.get("warnings", []),
@@ -353,6 +378,11 @@ def build_report(ev: dict, cfg: dict, lex: Lexicon | None = None) -> dict:
     if errs := validate_report(rep, ev):
         raise RuntimeError("Üretilen rapor şemaya uymuyor (koddaki hata): " + "; ".join(errs))
     return rep
+
+
+def report_name(source: dict) -> str:
+    """Rapor dosyasının uzantısız adı."""
+    return "report_" + re.sub(r"[^\w.-]+", "_", f"{source['dataset']}_{source['id']}")
 
 
 def main(argv=None) -> int:
@@ -370,7 +400,7 @@ def main(argv=None) -> int:
         try:
             rep = build_report(json.loads(Path(p).read_text(encoding="utf-8")), cfg)
             s = rep["source"]
-            name = "report_" + re.sub(r"[^\w.-]+", "_", f"{s['dataset']}_{s['id']}")
+            name = report_name(s)
             if name in written:
                 raise ValueError(f"{s['id']} bu çalıştırmada ikinci kez geldi, ilk rapor korunuyor")
         except (OSError, ValueError) as e:

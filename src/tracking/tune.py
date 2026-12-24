@@ -147,9 +147,10 @@ def main(argv=None) -> int:
     ap.add_argument("--config", default="configs/tracking.yaml")
     ap.add_argument("--weights")
     ap.add_argument("--sequences", nargs="*", help="ayrılan diziler yerine bunlar (hızlı deneme)")
+    ap.add_argument("--tag", help="çıktı klasörü adına eklenir (ör. aynı gün iki farklı ağırlık)")
     args = ap.parse_args(argv)
 
-    from ultralytics import YOLO
+    from src.detection.centernet import load_detector
 
     cfg = load_config(args.config)
     det_cfg = load_config(cfg["detection"])
@@ -165,11 +166,11 @@ def main(argv=None) -> int:
     tune_seqs, test_seqs = split_tune_test(seqs, tcfg["tune_fraction"])
     print(f"AYAR dizileri: {tune_seqs}\nTEST dizileri: {test_seqs}")
 
-    out = Path(ev_cfg["out_dir"]) / f"{dt.date.today():%Y-%m-%d}_ayar"
+    out = Path(ev_cfg["out_dir"]) / f"{dt.date.today():%Y-%m-%d}_ayar{'_' + args.tag if args.tag else ''}"
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy2(args.config, out / Path(args.config).name)
 
-    model = YOLO(weights)
+    model = load_detector(weights)  # YOLO ya da CenterNet
     gts, infos, cache = {}, {}, collections.defaultdict(dict)  # cache[nms_iou][seq] = [Dets]
     for seq in seqs:
         src = split_dir / "sequences" / seq
