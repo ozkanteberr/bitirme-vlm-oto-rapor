@@ -454,7 +454,7 @@ video yok (süreler 5,2–5,8 sn). 510.176 giriş + 3.370 çıkış token. Refer
 
 Metinler yanlış videolarla eşleştirildiğinde CIDEr 0,024'e, ana nesne F1 0,097'ye düşer: puan gerçekten içerikten
 gelir. Ana nesne listesi VRSBench türlerine göredir; olayları (yangın, sel, koşu…) kapsamaz. Yanıtların ortancası
-6 kelimedir. Karşılaştırılacak video modeli (sıfırdan ve VRSBench ağırlıklı ResNet) CapERA TRAIN çevirisini bekliyor.
+6 kelimedir. ResNet video modeliyle karşılaştırma: "CapERA ile video betimleme modeli" bölümü.
 
 ### Büyük model: 500 VRSBench görüntüsü
 
@@ -529,7 +529,39 @@ python -m src.captioning.compare_transfer --scratch <sifirdan> --transfer <vrs_a
 - **Kare konumları:** VRSBench tek kare olduğundan 2–8. karelerin konum vektörleri orada hiç eğitilmedi.
   Aktarımda ilk karenin öğrenilmiş konumları bütün karelere kopyalanır.
 - `--frame-cache` yalnızca hız içindir; değerler önbelleksiz okumayla birebir aynıdır.
-- Eğitim henüz yapılmadı; CapERA TRAIN çevirisi bekleniyor.
+- Bazı ERA videolarının başlığı, çözülebilenden fazla kare bildirir. Son kare okunamazsa video baştan sona çözülür ve
+  konumlar gerçek kare sayısına göre hesaplanır.
+
+### Sonuç: 200 CapERA test videosu
+
+2026-12-24, Colab T4, tohum 42, `configs/baseline.yaml`. 1.473 eğitim videosu (%10'u doğrulama), 7.365 Türkçe cümle.
+Referans: `refs_tr/capera_eval_200.jsonl` (SHA-256 `eb766f95e902…`). Bütün modeller 200/200 tamam.
+
+| Model | Doğrulama kaybı | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Sıfırdan, donmuş | 2,026 (5. tur) | 7,82 | 0,290 | 0,349 | 34,57 | 0,631 | 0,480 |
+| **Sıfırdan, layer4** | 1,977 (1. tur) | 7,82 | 0,298 | 0,363 | 34,66 | 0,641 | 0,463 |
+| VRSBench ağırlıkları, donmuş | 2,022 (3. tur) | 7,79 | 0,279 | 0,351 | 34,58 | 0,641 | 0,453 |
+| **VRSBench ağırlıkları, layer4** | **1,963** (1. tur) | 7,89 | 0,292 | 0,357 | 35,00 | 0,639 | 0,433 |
+| Qwen3-VL-30B (eğitimsiz) | – | 0,90 | 0,210 | 0,213 | 25,91 | 0,585 | **0,718** |
+
+Raporlanacak aşama test puanına göre değil doğrulama kaybına göre seçildi: iki başlangıçta da layer4 (koyu).
+
+- **VRSBench ağırlıklarından başlamanın belirgin bir faydası görülmedi.** Doğrulama kaybı biraz düşük (1,963 / 1,977) ve
+  ilk aşama daha erken en iyiye ulaşıyor (3. / 5. tur); ama test puanlarında tutarlı bir üstünlük yok, ana nesne F1
+  farkı −0,030 (%95 güven aralığı −0,109–0,047). Tek tohumla eğitildi.
+- **Qwen metin benzerliğinde geride, içerikte öndedir.** Ana nesne F1'i sıfırdan layer4'ten 0,255 (0,157–0,352), VRSBench
+  ağırlıklı layer4'ten 0,285 (0,195–0,379) yüksektir. Ana nesne listesi olayları kapsamaz.
+- **ResNet ezbere yatkındır:** 200 çıktının 99'u (sıfırdan) ve 97'si (VRSBench ağırlıklı) bir eğitim cümlesiyle harfi
+  harfine aynıdır; Qwen'de 0. Yanlış videolarla eşleştirildiğinde CIDEr %10'a iner, yani cümle seçimi görüntüye bağlıdır.
+- Okunan 22 örnekte akıcı ama yanlış cümleler sıktır (ör. futbol sahnesi olmayan videoya "sahada futbol oynayan insanlar").
+
+```bash
+python -m src.eval.caption_controls --references <capera_eval_200.jsonl> --train-translations <capera.jsonl> --out <klasör> --run "Sıfırdan layer4=<...>/predictions.jsonl" --run "VRS layer4=<...>/predictions.jsonl" --run "Qwen=<...>/predictions.jsonl"
+```
+
+Çıktılar: Drive `outputs/capera_video_sifirdan/`, `capera_video_vrs_agirlikli/`, `capera_video_karsilastirma/`;
+günlük `outputs/c7_c16_gunluk.txt`.
 
 ## Ortak tespit / takip / sayım değerlendirmesi
 

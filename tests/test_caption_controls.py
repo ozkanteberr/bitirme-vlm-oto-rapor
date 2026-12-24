@@ -42,3 +42,15 @@ def test_f1_difference_is_paired_and_reproducible():
     assert same["difference"] == 0 and same["ci95"] == [0, 0]  # aynı çekiliş iki modele birlikte uygulanır
     with pytest.raises(ValueError):
         cc.f1_difference(good, bad[:-1])
+
+
+def test_main_reports_training_copies(tmp_path):
+    import json
+    dump = lambda name, rows: (tmp_path / name).write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    dump("refs.jsonl", [{"id": "a", "refs_tr": ["bir köprü"]}, {"id": "b", "refs_tr": ["bir liman"]}])
+    dump("p.jsonl", [{"id": "a", "text_tr": "bir köprü"}, {"id": "b", "text_tr": "yeni cümle"}])
+    dump("train.jsonl", [{"key": "1", "tr": "bir köprü"}])
+    assert cc.main(["--references", str(tmp_path / "refs.jsonl"), "--run", f"M={tmp_path / 'p.jsonl'}", "--bootstrap", "10",
+                    "--train-translations", str(tmp_path / "train.jsonl"), "--out", str(tmp_path / "o")]) == 0
+    saved = json.loads((tmp_path / "o/denetimler.json").read_text(encoding="utf-8"))
+    assert saved["training_copies"] == {"M": {"n": 2, "copied": 1, "distinct": 2}}
