@@ -140,6 +140,12 @@ python -m src.detection.reliability --gt <klasör>/gercek.json --pred <klasör>/
 
 Çıktı `configs/report.yaml` > `detector_min_score` içine yazılır. Yeni bir ağırlık kullanılınca yeniden ölçülmelidir.
 
+### Betimlemenin cümle cümle denetimi
+
+Betimlemedeki her cümle raporda ayrı bir iddiadır. Sayısı tespitle çelişen cümle ("beş uçak", tespitte üç) ve ona bağlı
+olan sonraki cümle ("Bunlardan biri beyaz") BELİRSİZ yazılır; öteki cümleler raporda kalır. Yalnızca **sayı** çelişkisi
+yakalanır: betimlemenin uydurduğu bir nesne, sayısı yazmıyorsa fark edilmez.
+
 ### Kamera hareketi
 
 İHA hareket ederken duran nesne de görüntüde yer değiştirir. `src/tracking/camera.py` zemindeki noktalardan kameranın hareketini

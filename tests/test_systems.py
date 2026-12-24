@@ -137,6 +137,14 @@ def test_betimleme_celisince_iddia_sayilmaz():
     assert m["nesne_kapsami"] == 1  # konumu BELİRLİ yazıldığından otomobil yine raporda
 
 
+def test_celisen_cumle_oteki_cumleleri_goturmez():
+    ev = video("S4", caption="Yolda beş otomobil ilerliyor. Kenarda iki gemi duruyor.")
+    rep = s.read_report(build_report(ev, CFG), FAM)
+    assert rep["nesneler"][FAM.of_gold("gemi")]["var"] and "gemi" in rep["sahne"] and "otomobil" not in rep["sahne"]
+    alone = s.read_report(build_report(video("S2", caption="Yolda beş otomobil ilerliyor. Kenarda iki gemi duruyor."), CFG), FAM)
+    assert alone["nesneler"][FAM.of_gold("otomobil")]["kesin"] == 5   # tespit yoksa betimleme olduğu gibi kalır
+
+
 def test_dogrulanamayan_betimleme_sayisi_belirsizdir():
     m, _ = score(video("S5", "Pistte üç uçak var.", n_tracks=0), gold(nesne("uçak", 3)))
     assert m["sayi_belirsiz"] == 1 and m["nesne_kapsami"] == 1

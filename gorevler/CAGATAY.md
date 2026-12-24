@@ -11,13 +11,13 @@
 | Görüntüler | Senin önerin kabul: `caption_tr_kisa_e_v1` çıktıları olduğu gibi |
 | Videolar | **Ayrıntılı betimleme** (Ç17'de seçilecek istem). `caption_tr_cumle_a_v1` yalnızca CapERA ve RSICD puanlaması için kalır |
 
-Neden: En çok 8 kelimeyle büyük model tek başına çok az şey söyleyebilir. O zaman tam sistem (S5) olduğundan iyi görünür ve karşılaştırma adil olmaz. "Bir hata bütün betimlemeyi belirsiz yapar" uyarın doğruydu; Özkan rapor tarafında çözdü: betimleme artık cümle cümle denetleniyor, yalnızca sayısı tespitle çelişen cümle ve ona bağlı olan cümle ("Bunlardan biri beyaz") BELİRSİZ oluyor. Kod hazır, `main`'e henüz girmedi.
+Neden: En çok 8 kelimeyle büyük model tek başına çok az şey söyleyebilir. O zaman tam sistem (S5) olduğundan iyi görünür ve karşılaştırma adil olmaz. "Bir hata bütün betimlemeyi belirsiz yapar" uyarın doğruydu; Özkan rapor tarafında çözdü: betimleme artık cümle cümle denetleniyor, yalnızca sayısı tespitle çelişen cümle ve ona bağlı olan cümle ("Bunlardan biri beyaz") BELİRSİZ oluyor. Kod `main`'de.
 
 README'deki karar bölümünü düzeltmişsin, tamam.
 
 ## Şu an neredeyiz
 
-**Dalın incelendi:** `cagatay/capera-rsicd-olcum` (a203468) güncel `main`'i içeriyor. Özkan'ın bekleyen rapor değişikliğiyle birlikte denendi: 285 test geçti, 1 test atlandı. Kodda birleştirmeyi engelleyen bir sorun görülmedi. Drive'daki çıktı dosyalarından puanlar yeniden hesaplanmadı. Dal **henüz `main`'de değil**, PR'ı da yok.
+**Son birleşen:** 35 numaralı PR (`cagatay/capera-rsicd-olcum`). Yeni işe güncel `main`'den dal aç. Kod incelendi, testler geçti; Drive'daki çıktı dosyalarından puanlar yeniden hesaplanmadı.
 
 **Biten işler**
 
@@ -29,10 +29,10 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç5 | Üç modeli de 300 RSICD görüntüsünde ölçme | Tamam, `main`'de |
 | – | CapERA ve RSICD için tek cümlelik istem seçimi | Tamam. `configs/captioning_cumle_a.yaml`, 20 CapERA eğitim videosuyla seçildi |
 | – | QLoRA'nın büyük modelle aynı istemi kullanması | Tamam |
-| Ç4 | Büyük modeli 200 CapERA videosunda çalıştırma | Tamam, 200/200. Dalda bekliyor |
-| Ç7 | CapERA ile video betimleme modelini eğitme | Tamam: iki başlangıç, ikişer aşama, 200/200 video. Dalda bekliyor |
-| Ç15 | Güven aralığı kodu | Tamam, testi var, RSICD için de veriyor. Dalda bekliyor |
-| Ç16 | VRSBench puanlarını son referansla yenileme | Tamam, referans özeti doğru (`f05b5632fe8e…`). Dalda bekliyor |
+| Ç4 | Büyük modeli 200 CapERA videosunda çalıştırma | Tamam, 200/200. `main`'de |
+| Ç7 | CapERA ile video betimleme modelini eğitme | Tamam: iki başlangıç, ikişer aşama, 200/200 video. `main`'de |
+| Ç15 | Güven aralığı kodu | Tamam, testi var, RSICD için de veriyor. `main`'de |
+| Ç16 | VRSBench puanlarını son referansla yenileme | Tamam, referans özeti doğru (`f05b5632fe8e…`). `main`'de |
 | Ç8 (ön inceleme) | Uydurma bilgilerin sayılması | 50 görüntünün 27'sinde, 25 videonun 5'inde en az bir hata. İşaretlemeyi yapay zekâ yaptı; insan işaretlemesi bekleniyor |
 
 **Ölçülen sonuçlar**

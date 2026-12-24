@@ -62,7 +62,7 @@ class Log:
         self.announced: set[str] = set()        # daha önce "yeni" diye bildirilenler
         self.moves: set[tuple[str, str]] = set()
         self.unsure: dict[str, bool] = {}       # sınıf -> sayısı BELİRSİZ mi
-        self.said: dict[str, str] = {}          # sahne ve olay
+        self.said: set[str] = set()             # bildirilen sahne ve olay bilgisi
 
     def update(self, ev: dict, rep: dict) -> list[dict]:
         """[{"tür": yeni | düzeltme | hareket | bilgi, "metin": ...}]"""
@@ -103,9 +103,11 @@ class Log:
                 if move not in self.moves:
                     self.moves.add(move)
                     add("hareket", c["text_tr"])
-            elif c["kind"] in ("scene", "event") and c["status"] == "BELİRLİ" and self.said.get(c["kind"]) != c["text_tr"]:
-                self.said[c["kind"]] = c["text_tr"]
-                add("bilgi", c["text_tr"] if c["kind"] == "event" else f"Sahne: {c['text_tr']}")
+        for kind, prefix in (("scene", "Sahne: "), ("event", "")):
+            text = " ".join(c["text_tr"] for c in rep["claims"] if c["kind"] == kind and c["status"] == "BELİRLİ")
+            if text and text not in self.said:
+                self.said.add(text)
+                add("bilgi", prefix + text)
         self.announced |= set(now)
         self.tracks = now
         return out

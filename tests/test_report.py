@@ -106,6 +106,38 @@ def test_caption_subgroups(text, ok):
     assert (pick(build_report(ev, CFG), "scene")[0]["status"] == "BELİRLİ") is ok
 
 
+def scene(text):
+    ev = load("image")                                         # tespitte 3 uçak var
+    ev["caption"]["text_tr"] = text
+    rep = build_report(ev, CFG)
+    assert validate_report(rep, ev) == []
+    return rep, [(c["text_tr"], c["status"] == "BELİRLİ") for c in pick(rep, "scene")]
+
+
+def test_only_the_wrong_sentence_is_uncertain():
+    rep, rows = scene("Bir havalimanı görülüyor. Pistte beş uçak park halinde. Çevrede 4.5 m genişliğinde yollar var.")
+    assert [ok for _, ok in rows] == [True, False, True] and "beş uçak" in rows[1][0]
+    summary = rep["text_tr"].split("## Sahne özeti")[1].split("##")[0]
+    assert summary.strip() == "Bir havalimanı görülüyor. Çevrede 4.5 m genişliğinde yollar var."
+
+
+def test_sentence_that_leans_on_an_uncertain_one():
+    _, rows = scene("Pistte beş uçak var. Bunlardan biri beyaz. Diğerleri gri. Pist uzun. Bunun yanında yol var.")
+    assert [ok for _, ok in rows] == [False, False, False, True, True]
+    assert "önceki cümleye bağlı" in rows[1][0]
+    _, rows = scene("Pistte beş uçak var. Bu görüntüde ağaçlar da var. Birikintiler göze çarpıyor.")
+    assert [ok for _, ok in rows] == [False, True, True]        # bağımsız cümleler elenmez
+    _, rows = scene("Pistte üç uçak var. Bunlardan biri beyaz.")
+    assert [ok for _, ok in rows] == [True, True]
+
+
+def test_counts_spread_over_sentences():
+    _, rows = scene("Solda bir uçak var. Ortada iki uçak var. Sağda üç uçak var.")
+    assert all(ok for _, ok in rows)                           # üç = toplam
+    _, rows = scene("Solda dört uçak var. Gökyüzü açık. Sağda beş uçak var.")
+    assert [ok for _, ok in rows] == [False, True, False]
+
+
 def test_event_rules():
     ev = load("video")
     ev["event"] = {"label": "Fire", "score": 0.4}
