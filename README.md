@@ -24,6 +24,31 @@ görüntü / video
 report.json + Türkçe metin
 ```
 
+## Betimleme sonuçları: özet
+
+Son güncelleme 2026-12-24. Her satırın ayarı, örnek sayısı ve uyarıları ilgili bölümdedir. Farklı veri setlerinin puanları
+birbiriyle karşılaştırılmaz.
+
+| Veri | Model | BLEU-4 | CIDEr | BERTScore-F1 | Ana nesne F1 |
+|---|---|---:|---:|---:|---:|
+| VRSBench, 500 görüntü | ResNet-18 + Transformer, donmuş | 7,75 | 0,196 | 0,662 | 0,618 |
+| | ResNet-18 + Transformer, layer4 | 7,94 | 0,176 | 0,665 | 0,632 |
+| | Qwen3-VL-4B (eğitimsiz) | 0,98 | 0,028 | 0,559 | 0,643 |
+| | Qwen3-VL-30B (eğitimsiz) | 1,44 | 0,072 | 0,573 | 0,676 |
+| RSICD, 300 görüntü | ResNet-18 + Transformer, donmuş | 0,79 | 0,002 | 0,481 | 0,265 |
+| | ResNet-18 + Transformer, layer4 | 0,63 | 0,001 | 0,486 | 0,254 |
+| | Qwen3-VL-4B (eğitimsiz, üç cümle) | 0,53 | 0,000 | 0,502 | 0,593 |
+| | Qwen3-VL-30B (eğitimsiz, tek cümle) | 1,55 | 0,103 | 0,589 | 0,523 |
+| CapERA, 200 video | ResNet-18 video modeli, sıfırdan (layer4) | 7,82 | 0,363 | 0,641 | 0,463 |
+| | ResNet-18 video modeli, VRSBench ağırlıklı (layer4) | 7,89 | 0,357 | 0,639 | 0,433 |
+| | Qwen3-VL-30B (eğitimsiz) | 0,90 | 0,213 | 0,585 | 0,718 |
+
+- **BLEU-4, CIDEr ve BERTScore üslubu da ödüllendirir.** Referansların kalıbını öğrenen ResNet, eğitildiği veri setinde bu
+  yüzden öndedir. Görüntüde ne olduğuna bakan ana nesne F1'de Qwen3-VL-30B üç veri setinde de ResNet'lerden yüksektir ve
+  farkların %95 güven aralıkları sıfırı içermez.
+- **RSICD'de 4B ile 30B karşılaştırılmaz:** farklı uzunlukta metin isteyen istemlerle ölçüldüler.
+- **Henüz yok:** 4B'nin Türkçe veriyle ince ayarlı sonucu, insan değerlendirmesi, S1–S5 karşılaştırması.
+
 ## Klasör yapısı
 
 | Klasör | İçerik | Sorumlu |
@@ -167,8 +192,7 @@ geçer. Betimleme ve olay videonun tamamından çıktığı için yalnızca son 
 ## Toplu betimleme ve metrikler (Çağatay)
 
 `notebooks/01_captioning_degerlendirme.ipynb` hazırlık, toplu çıkarım ve ölçümü çağırır.
-Önce `00_colab_kurulum.ipynb` kurulumu yapılır. Bu PR birleşmediyse
-`cagatay/evren-istemci` dalı kullanılmalıdır. Yerelde eğitim için ayrıca
+Önce `00_colab_kurulum.ipynb` kurulumu yapılır. Yerelde eğitim için ayrıca
 `pip install -r requirements-baseline.txt` gerekir; Colab'da torch/torchvision hazırdır.
 
 ```bash
@@ -237,8 +261,7 @@ python -m src.evidence.export_records export --run <koşu> --system S2 --out <ka
 python -m src.evidence.export_records check --reference <kanit>/S2 <kanit>/S3 <kanit>/S4 <kanit>/S5
 ```
 
-Fiyat dilimi (hafta içi 09–18, x2) artık Türkiye saatine göre hesaplanır; Colab UTC çalıştığından eski kontrol
-3 saat kayıyordu. 50'den fazla örnekli `batch` bu saatlerde `--yes-peak` verilmeden başlamaz.
+Fiyat dilimi (hafta içi 09–18, x2) Colab UTC'de çalışsa da Türkiye saatine göre hesaplanır. 50'den fazla örnekli `batch` bu saatlerde `--yes-peak` verilmeden başlamaz.
 
 ## S1–S5 karşılaştırması (Özkan)
 
@@ -387,6 +410,20 @@ karşılaştırıldı: 4'ü giderilmiş, 12'si hâlâ geçerliydi. Özkan bu 12'
 [Kontrol tablosu](https://drive.google.com/file/d/1E2KtsdMVWof6H0ZqGmHhnYG5EZl42Tzk/view) ·
 [inceleme kaydı](https://drive.google.com/file/d/1B4IRqg2im8cdtUh2RDGsfloVOxZ-0gan/view).
 
+Aşağıdaki klasördeki puanlar **ilk (denetlenmemiş) referansla** hesaplanan sürümdür.
+[500 görüntülük değerlendirme klasörü](https://drive.google.com/drive/folders/1wnSoduObJG0yfY84yMwzvtAUWBLKLM_d)
+tahminleri, referansları, tüm BLEU-1..4/ROUGE-L/CIDEr/chrF/BERTScore-P/R/F1 puanlarını,
+metrik imzalarını, kaynak özetlerini, `metrics_comparison.csv/json` ve PNG/SVG grafiğini içerir.
+`comparison.csv` yalnızca eğitim içi doğrulama kaybıdır; değerlendirme metrikleri
+`test_vrs_eval_500_20261216/metrics_comparison.csv` dosyasındadır.
+VRSBench değerlendirme ve RSICD test görüntüleri eğitime alınmaz.
+Medya, çeviriler, tokenizer ve ağırlıklar Git dışındaki çıktı dizininde kalır.
+
+Küçük gerçek eğitim adımlarıyla SentencePiece checkpoint yükleme, iki aşama/devam,
+önceki ResNet bloklarının değişmemesi ve layer4 gradyanları test edilir. 2026-12-15
+canlı pilotunda iki özgün CapERA Test videosuyla EVREN ve beş betimleme metriği
+ayrıca doğrulandı; 2/200 kapsamlı pilotun puanları tez başarımı değildir.
+
 ### Başka veri setinde: 300 RSICD görüntüsü
 
 2026-12-23, `rsicd_eval_300`, iki model de 300/300 tamam. RSICD hiçbir eğitimde kullanılmadı. Referans:
@@ -501,20 +538,6 @@ python -m src.eval.caption_controls --references <vrs_eval_500.jsonl> --out <kla
 | kisa_c | 56 | 0 | 0 | 0,577 |
 | kisa_d | 64,5 | 0 | 0 | 0,579 |
 | **kisa_e** | 47 | 0 | 0 | 0,575 |
-
-Aşağıdaki klasördeki puanlar **ilk (denetlenmemiş) referansla** hesaplanan sürümdür.
-[500 görüntülük değerlendirme klasörü](https://drive.google.com/drive/folders/1wnSoduObJG0yfY84yMwzvtAUWBLKLM_d)
-tahminleri, referansları, tüm BLEU-1..4/ROUGE-L/CIDEr/chrF/BERTScore-P/R/F1 puanlarını,
-metrik imzalarını, kaynak özetlerini, `metrics_comparison.csv/json` ve PNG/SVG grafiğini içerir.
-`comparison.csv` yalnızca eğitim içi doğrulama kaybıdır; değerlendirme metrikleri
-`test_vrs_eval_500_20261216/metrics_comparison.csv` dosyasındadır.
-VRSBench değerlendirme ve RSICD test görüntüleri eğitime alınmaz.
-Medya, çeviriler, tokenizer ve ağırlıklar Git dışındaki çıktı dizininde kalır.
-
-Küçük gerçek eğitim adımlarıyla SentencePiece checkpoint yükleme, iki aşama/devam,
-önceki ResNet bloklarının değişmemesi ve layer4 gradyanları test edilir. 2026-12-15
-canlı pilotunda iki özgün CapERA Test videosuyla EVREN ve beş betimleme metriği
-ayrıca doğrulandı; 2/200 kapsamlı pilotun puanları tez başarımı değildir.
 
 ## CapERA ile video betimleme modeli (Çağatay)
 
