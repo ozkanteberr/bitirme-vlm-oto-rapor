@@ -10,6 +10,7 @@
 3. Birden çok model verilirse ana nesne F1 farklarının %95 güven aralığı: aynı örnekler iki model için birlikte
    yeniden örneklenir (eşleştirilmiş bootstrap). Aralık sıfırı içeriyorsa fark örneklem oynamasından ayırt edilemez.
 4. --train-translations verilirse: metinlerin kaçı bir eğitim cümlesiyle harfi harfine aynı (ezber göstergesi).
+   Karşılaştırma değeri olarak aynı oran, insanların yazdığı referans cümleleri için de verilir.
 """
 from __future__ import annotations
 
@@ -119,7 +120,7 @@ def markdown(results, differences=(), copied=None):
                   f"{comma(d['ci95'][0], 3)} – {comma(d['ci95'][1], 3)} |" for d in differences]
     if copied:
         lines += ["", "| Model | Eğitim cümlesiyle birebir aynı | Farklı metin |", "|---|---:|---:|"]
-        lines += [f"| {n} | {c['copied']}/{c['n']} | {c['distinct']} |" for n, c in copied.items()]
+        lines += [f"| {n} | {c['copied']}/{c['n']} (%{comma(100 * c['copied'] / c['n'], 1)}) | {c['distinct']} |" for n, c in copied.items()]
     return "\n".join(lines) + "\n"
 
 
@@ -150,6 +151,10 @@ def main(argv=None):
         results[name], counts[name] = controls(texts, references, cfg, a.seed), object_counts(texts, references)
         if train is not None:
             copied[name] = {"n": len(texts), "copied": sum(t.strip() in train for t in texts), "distinct": len(set(texts))}
+    if train is not None:
+        human = [t for row in refs.values() for t in row["refs_tr"]]
+        copied["Referans cümleleri"] = {"n": len(human), "copied": sum(t.strip() in train for t in human),
+                                        "distinct": len(set(human))}
     differences = [{"first": y, "second": x, **f1_difference(counts[y], counts[x], a.bootstrap, a.seed)}
                    for x, y in combinations(counts, 2)]
     a.out.mkdir(parents=True, exist_ok=True)

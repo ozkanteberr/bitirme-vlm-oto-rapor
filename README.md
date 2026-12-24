@@ -560,7 +560,8 @@ Raporlanacak aşama test puanına göre değil doğrulama kaybına göre seçild
 - **Qwen metin benzerliğinde geride, içerikte öndedir.** Ana nesne F1'i sıfırdan layer4'ten 0,255 (0,157–0,352), VRSBench
   ağırlıklı layer4'ten 0,285 (0,195–0,379) yüksektir. Ana nesne listesi olayları kapsamaz.
 - **ResNet ezbere yatkındır:** 200 çıktının 99'u (sıfırdan) ve 97'si (VRSBench ağırlıklı) bir eğitim cümlesiyle harfi
-  harfine aynıdır; Qwen'de 0. Yanlış videolarla eşleştirildiğinde CIDEr %10'a iner, yani cümle seçimi görüntüye bağlıdır.
+  harfine aynıdır (%49,5 ve %48,5); Qwen'de 0. CapERA cümleleri kısa ve kalıplı olduğu için insanların yazdığı test
+  cümlelerinde de bu oran sıfır değildir: 1.000 referans cümlesinin 146'sı (%14,6). ResNet bunun üç katından fazladır. Yanlış videolarla eşleştirildiğinde CIDEr %10'a iner, yani cümle seçimi görüntüye bağlıdır.
 - Okunan 22 örnekte akıcı ama yanlış cümleler sıktır (ör. futbol sahnesi olmayan videoya "sahada futbol oynayan insanlar").
 
 ```bash
