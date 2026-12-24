@@ -3,7 +3,8 @@
     python -m src.captioning.infer_vlm --manifest vrs_eval_500.jsonl --out <klasör>/egitimsiz
     python -m src.captioning.infer_vlm --manifest vrs_eval_500.jsonl --adapter <eğitim>/best --out <klasör>/ince_ayarli
 
-Çıktı biçimi batch ve infer_baseline ile aynıdır.
+Çıktı biçimi batch ve infer_baseline ile aynıdır. Token sınırında kesilen yanıt (çoğu kez tekrar döngüsü) atılmaz:
+modelin gerçek çıktısıdır, metin olduğu gibi puanlanır, kaydında "truncated" işaretlenir ve özette sayılır.
 """
 from __future__ import annotations
 
@@ -30,12 +31,11 @@ def generate(model, processor, path, prompt, cfg):
     output = model.generate(**batch, max_new_tokens=cfg["generate"]["max_new_tokens"], do_sample=False,
                             temperature=None, top_p=None, top_k=None, eos_token_id=stop, pad_token_id=stop)
     answer = output[0, batch["input_ids"].shape[1]:].tolist()
-    if stop not in answer:
-        raise ValueError("Yanıt token sınırında kesildi")
-    text = processor.tokenizer.decode(answer[:answer.index(stop)], skip_special_tokens=True).strip()
+    truncated = stop not in answer
+    text = processor.tokenizer.decode(answer if truncated else answer[:answer.index(stop)], skip_special_tokens=True).strip()
     if not text:
         raise ValueError("Boş yanıt")
-    return text
+    return text, truncated
 
 
 def main(argv=None):
@@ -87,7 +87,7 @@ def main(argv=None):
             else:
                 from PIL import Image
                 start = time.perf_counter()
-                text = generate(model, processor, row["path"], prompt, cfg)
+                text, truncated = generate(model, processor, row["path"], prompt, cfg)
                 with Image.open(row["path"]) as image:
                     metadata = {"width": image.width, "height": image.height}
                 evidence = make_evidence(Path(row["path"]), "image", row["dataset"], metadata, {"mode": "image"}, text,
@@ -95,7 +95,7 @@ def main(argv=None):
                 evidence["source"]["id"] = row["id"]
                 evidence["source"].pop("path", None)
                 evidence["modules"][0]["version"] = adapter_sha or commit
-                saved = {"id": row["id"], "text_tr": text, "input_sha256": media_sha, "sampling": {"mode": "image"},
+                saved = {"id": row["id"], "text_tr": text, "truncated": truncated, "input_sha256": media_sha, "sampling": {"mode": "image"},
                          "elapsed_s": time.perf_counter() - start, "evidence": evidence}
                 atomic_json(dest, saved)
             successes.append(saved)
@@ -109,6 +109,7 @@ def main(argv=None):
             stream.write(json.dumps({k: row[k] for k in ("id", "text_tr", "input_sha256")}, ensure_ascii=False) + "\n")
     temp.replace(a.out / "predictions.jsonl")
     summary = {"expected": len(rows), "successful": len(successes), "failed": len(failures),
+               "truncated": [row["id"] for row in successes if row.get("truncated")],
                "complete": not failures, "failures": failures}
     atomic_json(a.out / "summary.json", summary)
     print(json.dumps(summary, ensure_ascii=False))

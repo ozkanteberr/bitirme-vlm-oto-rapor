@@ -112,6 +112,10 @@ def test_train_resume_and_infer(setup, monkeypatch):
                   "--adapter", str(tmp / "full/best"), "--out", str(out)])
     summary = json.loads((out / "summary.json").read_text())
     assert summary["expected"] == 2 and code == (0 if summary["complete"] else 1)
+    # Kesilen yanıt atılmaz: metni puanlanır, kimliği özette ve kaydında işaretlenir.
+    records = [json.loads(p.read_text()) for p in (out / "records").glob("*.json")]
+    assert sorted(r["id"] for r in records if r["truncated"]) == sorted(summary["truncated"])
+    assert not any("kesildi" in f["detail"] for f in summary["failures"])
     with pytest.raises(ValueError, match="değişmiş"):
         infer(["--manifest", str(data / "validation.jsonl"), "--config", str(config), "--out", str(out), "--resume"])
 
