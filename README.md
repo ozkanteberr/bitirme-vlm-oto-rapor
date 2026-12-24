@@ -40,6 +40,7 @@ report.json + Türkçe metin
 | `src/evidence/` | Modül çıktılarını `evidence.json`'da birleştirme | Özkan |
 | `src/report/` | Rapor üreteci (R1 + R2) | Özkan |
 | `src/eval/` | Metrikler (BLEU, ROUGE-L, CIDEr, chrF, BERTScore, mAP, IDF1, MOTA, MAE) | Çağatay + Özkan |
+| `gorevler/` | Ekip üyelerinin güncel görev listeleri: [Çağatay](gorevler/CAGATAY.md), [Eyüp](gorevler/EYUP.md) | Özkan |
 | `data/subsets/` | Dondurulmuş değerlendirme alt kümelerinin ID listeleri (veri değil, yalnızca liste) | Özkan |
 | `notebooks/` | Colab not defterleri — yalnızca `src/` içindeki kodu çağırır | Herkes |
 | `scripts/` | Tek komutluk yardımcı betikler | Herkes |
