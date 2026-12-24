@@ -47,7 +47,7 @@ birbiriyle karşılaştırılmaz.
   yüzden öndedir. Görüntüde ne olduğuna bakan ana nesne F1'de Qwen3-VL-30B üç veri setinde de ResNet'lerden yüksektir ve
   farkların %95 güven aralıkları sıfırı içermez.
 - **RSICD'de 4B ile 30B karşılaştırılmaz:** farklı uzunlukta metin isteyen istemlerle ölçüldüler.
-- **Henüz yok:** 4B'nin Türkçe veriyle ince ayarlı sonucu, insan değerlendirmesi, S1–S5 karşılaştırması.
+- **Henüz yok:** 4B'nin Türkçe veriyle ince ayarlı sonucu (öğrenme hızı seçildi, asıl eğitim bekliyor), insan değerlendirmesi, S1–S5 karşılaştırması.
 
 ## Klasör yapısı
 
@@ -668,5 +668,22 @@ sınırında kesildi (tekrar döngüsü). 14 ve 6 yanıtta yabancı alfabeden ka
 
 100 eğitim, 20 doğrulama örneği, 1 tur, öğrenme hızı 0,0001. Doğrulama kaybı **2,615'ten 1,793'e** düştü; model kaydedilip
 yeniden yüklendi. Ancak 10 doğrulama görüntüsünden **5'inde yanıt tekrar döngüsüne girip kesildi.** Kaybın düşmesi metnin
-kullanılabilir olduğunu göstermez. Bu yüzden asıl eğitimden önce, öğrenme hızı aramasının (1.000 örnek) çıktıları
-doğrulama görüntülerinde okunacak; döngü sürüyorsa asıl eğitim başlatılmadan çözülecek. Asıl eğitim henüz yapılmadı.
+kullanılabilir olduğunu göstermez; bu yüzden öğrenme hızı aramasının çıktıları da okundu (aşağıda).
+
+### Öğrenme hızı araması
+
+2026-12-24, Colab T4, 82 dakika. İki hız, 1.000 eğitim örneği ve 1 tur; seçim yalnızca 500 doğrulama örneğinin kaybına
+göre. Metinler tohum 7 ile seçilen aynı 20 doğrulama görüntüsünde üretildi; test görüntülerine bakılmadı.
+
+| Model | Doğrulama kaybı | Kesilen yanıt | Yabancı alfabe | "GoogleEarth" geçen | Ortanca kelime |
+|---|---:|---:|---:|---:|---:|
+| Eğitimsiz | 2,608 | 1/20 | 1/20 | 0/20 | 62,5 |
+| Öğrenme hızı 0,0001 | 1,321 | 0/20 | 0/20 | 20/20 | 28 |
+| **Öğrenme hızı 0,0002 (seçilen)** | **1,265** | 0/20 | 0/20 | 20/20 | 25,5 |
+
+- 100 örnekle görülen tekrar döngüsü 1.000 örnekte hiç görülmedi; o aşamada model yarım öğrenmişti.
+- **İnce ayarlı modelin bütün yanıtları "GoogleEarth" ile başlar.** Bu bilgi görüntüden bilinemez, eğitim metinlerinden
+  öğrenilmiştir. Asıl eğitimin metin puanları yükselirse bir kısmı bu kalıptan gelir; ana nesne F1 ve karıştırma denetimiyle
+  birlikte okunmalıdır.
+- Seçilen hız denenen aralığın üst ucundadır; daha yüksek hız denenmedi.
+- Asıl eğitim (4.500 örnek, 2 tur) henüz yapılmadı.
