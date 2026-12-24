@@ -62,6 +62,46 @@ def _cache_file(path, cfg, cache_dir):
     return Path(cache_dir) / (hashlib.sha256(key.encode()).hexdigest() + ".npy")
 
 
+def _video_frames(path, max_frames):
+    """İlk ve son kareyi kapsayan eşit aralıklı RGB kareler.
+
+    Bazı ERA videolarının başlığındaki kare sayısı çözülebilen kareden fazladır ve son kare okunamaz. O zaman video
+    baştan sona çözülür, konumlar gerçek kare sayısına göre yeniden hesaplanır. Fark %10'u geçerse video bozuktur."""
+    import cv2
+    from src.evren.media import video_info
+    total = video_info(path)["n_frames"]
+
+    def positions(count):
+        n = min(count, max_frames)
+        return [round(i * (count - 1) / max(1, n - 1)) for i in range(n)]
+
+    capture = cv2.VideoCapture(str(path))
+    try:
+        frames = []
+        for index in positions(total):
+            capture.set(cv2.CAP_PROP_POS_FRAMES, index)
+            ok, frame = capture.read()
+            if not ok:
+                break
+            frames.append(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+        else:
+            return frames
+    finally:
+        capture.release()
+    capture, decoded = cv2.VideoCapture(str(path)), []
+    try:
+        while True:
+            ok, frame = capture.read()
+            if not ok:
+                break
+            decoded.append(frame)
+    finally:
+        capture.release()
+    if len(decoded) < 0.9 * total:
+        raise ValueError(f"Video bozuk: {Path(path).name}, {total} kareden {len(decoded)} tanesi çözüldü")
+    return [cv2.cvtColor(decoded[i], cv2.COLOR_BGR2RGB) for i in positions(len(decoded))]
+
+
 def load_frames(path, media_type, cfg, cache_dir=None):
     """Eşit aralıklı kareler; görüntü tek kare. Tüm girdiler aynı uzamsal dönüşümden geçer.
 
@@ -80,21 +120,7 @@ def load_frames(path, media_type, cfg, cache_dir=None):
     cached = _cache_file(path, cfg, cache_dir) if cache_dir else None
     if cached and cached.exists():
         return torch.stack([to_tensor(frame) for frame in np.load(cached)])
-    import cv2
-    from src.evren.media import video_info
-    info = video_info(path)
-    n = min(info["n_frames"], cfg["model"]["max_frames"])
-    indices = [round(i * (info["n_frames"] - 1) / max(1, n - 1)) for i in range(n)]
-    frames, capture = [], cv2.VideoCapture(str(path))
-    try:
-        for index in indices:
-            capture.set(cv2.CAP_PROP_POS_FRAMES, index)
-            ok, frame = capture.read()
-            if not ok:
-                raise ValueError(f"Video karesi okunamadı: {index}")
-            frames.append(np.array(resize(Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)))))
-    finally:
-        capture.release()
+    frames = [np.array(resize(Image.fromarray(frame))) for frame in _video_frames(path, cfg["model"]["max_frames"])]
     if cached:
         cached.parent.mkdir(parents=True, exist_ok=True)
         # Birden çok yükleyici aynı videoyu yazabilir; her biri kendi geçici dosyasını kullanır.
