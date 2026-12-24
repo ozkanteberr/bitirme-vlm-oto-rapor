@@ -351,24 +351,25 @@ Bu görüntüler eğitim ve eğitim içi doğrulama örneklerinden ayrıdır. Ch
 değerlendirme puanlarına göre değiştirilmedi; aynı greedy üretim ve 160 token sınırı
 kullanıldı. Referanslar ve `configs/evaluation.yaml` iki model için aynıdır.
 
-Puanlar 2026-12-23'te **düzeltilmiş ortak referansla** yeniden hesaplandı; modeller yeniden çalıştırılmadı,
+Puanlar 2026-12-24'te **son ortak referansla** yeniden hesaplandı; modeller yeniden çalıştırılmadı,
 eldeki `predictions.jsonl` dosyaları kullanıldı. Referans:
-`outputs/translations/refs_tr/vrs_eval_500.jsonl` (SHA-256 `1c06d8074504…`).
+`outputs/translations/refs_tr/vrs_eval_500.jsonl` (SHA-256 `f05b5632fe8e…`). Önceki sürümden (`1c06d8074504…`)
+14/500 metin farklıdır; puanlar en çok 0,02 değişti. Çıktılar: Drive `outputs/vrs_eval_500_son_referans/`.
 
 | Metrik | frozen | layer4_finetune |
 |---|---:|---:|
-| BLEU-4 (0–100) | 7,761129 | 7,951710 |
-| ROUGE-L | 0,269939 | 0,268581 |
-| CIDEr (ham) | 0,195661 | 0,176504 |
-| chrF (0–100) | 38,125669 | 38,505693 |
-| BERTScore-F1 | 0,662105 | 0,665415 |
+| BLEU-4 (0–100) | 7,751483 | 7,942834 |
+| ROUGE-L | 0,270053 | 0,268531 |
+| CIDEr (ham) | 0,196020 | 0,176151 |
+| chrF (0–100) | 38,129760 | 38,508505 |
+| BERTScore-F1 | 0,662155 | 0,665428 |
 
 İnce ayar BLEU-4, chrF ve BERTScore'u artırırken ROUGE-L ve CIDEr'ı düşürdü; her metrikte iyileşme elde edilmedi ve
 farklar küçük. CIDEr pycocoevalcap ham ölçeğindedir (100 ile çarpılmadı). BERTScore Türkçe BERT'in 9.
 katmanından, IDF ve baseline rescaling kapalı olarak hesaplanır.
 
 Referanslar `gemma-4-31b` ile yapılan otomatik çevirinin düzeltilmiş sürümüdür: ön kontrolü yapay zekâ yaptı,
-Özkan onayladı. İlk puanlamada kullanılan denetlenmemiş sürümden 144/500 metin farklıdır. Aynı kod eski
+Özkan onayladı. İlk puanlamada kullanılan denetlenmemiş sürümden 144/500 metin farklıydı (sonraki 14 düzeltmeden önce). Aynı kod eski
 referansla önceki puanları (BERTScore'da denenmedi) birebir yeniden üretti; değişim yalnızca referanstan gelir. Bu çeviriler eğitime eklenmedi.
 
 Referansların 424'ünde "GoogleEarth" geçer ve bu, görüntüden bilinemez. Eğitim metinlerinde de bulunduğu için
@@ -376,7 +377,7 @@ iki ResNet modeli bu ifadeyi 500 çıktının 440 ve 441'inde üretir. Eğitilme
 karşılaştırmada bu fark belirtilmelidir.
 
 İlk 100 örneğin Codex ile yapılan AI incelemesindeki 15 öneri ve 1 kaynak belirsizliği yeni dosyayla
-karşılaştırıldı: 4'ü giderilmiş, 12'si hâlâ geçerli. Liste Özkan'a iletilir; referans dosyası burada değiştirilmez.
+karşılaştırıldı: 4'ü giderilmiş, 12'si hâlâ geçerliydi. Özkan bu 12'yi ve taramada çıkan 2 cümleyi son sürümde düzeltti.
 [Kontrol tablosu](https://drive.google.com/file/d/1E2KtsdMVWof6H0ZqGmHhnYG5EZl42Tzk/view) ·
 [inceleme kaydı](https://drive.google.com/file/d/1B4IRqg2im8cdtUh2RDGsfloVOxZ-0gan/view).
 
@@ -387,9 +388,9 @@ karşılaştırıldı: 4'ü giderilmiş, 12'si hâlâ geçerli. Liste Özkan'a i
 
 | Metrik | frozen · VRSBench | frozen · RSICD | layer4 · VRSBench | layer4 · RSICD |
 |---|---:|---:|---:|---:|
-| BLEU-4 (0–100) | 7,76 | 0,79 | 7,95 | 0,63 |
+| BLEU-4 (0–100) | 7,75 | 0,79 | 7,94 | 0,63 |
 | ROUGE-L | 0,270 | 0,102 | 0,269 | 0,105 |
-| CIDEr (ham) | 0,196 | 0,002 | 0,177 | 0,001 |
+| CIDEr (ham) | 0,196 | 0,002 | 0,176 | 0,001 |
 | chrF (0–100) | 38,13 | 24,79 | 38,51 | 24,96 |
 | BERTScore-F1 | 0,662 | 0,481 | 0,665 | 0,486 |
 
@@ -409,13 +410,52 @@ değildir: modeller 300 çıktının 297 ve 298'inde yine "GoogleEarth" yazar ve
 | Qwen3-VL-30B (eğitimsiz) | **1,55** | **0,184** | **0,103** | 20,39 | **0,589** | **0,523** |
 
 VRSBench'teki sıra burada tersine döner: Qwen chrF dışında bütün ölçülerde öndedir. ResNet'in ana nesne F1'i
-VRSBench'teki 0,62–0,63'ten 0,25–0,27'ye düşer.
+VRSBench'teki 0,62–0,63'ten 0,25–0,27'ye düşer. Qwen'in ana nesne F1 farkı donmuş modele göre 0,257 (%95 güven aralığı
+0,194–0,321), layer4'e göre 0,269'dur (0,206–0,332); aynı `caption_controls` komutuyla hesaplanır.
 
 **Karşılaştırma tam eşit değildir:** Qwen'e tek kısa cümle istenmiştir; ResNet'in metin uzunluğu ayarlanamaz (ortalama
 28 kelime, referans 9). Metin puanlarındaki farkın bir kısmı bundandır; uzun metin nesne kesinliğini de düşürebilir.
 
 İstem yalnızca 20 CapERA TRAIN videosunda, önceden yazılmış uzunluk kuralıyla seçildi (`src/captioning/sentence_trial.py`);
 RSICD'de istem denenmedi. Hedef 7,4 kelime; ortancalar: a = 6, b = 12, c = 13. Kurala yalnızca a uydu.
+
+### Büyük modelin uydurduğu bilgiler (ön inceleme)
+
+2026-12-23. Ç2 ve Ç4 çıktılarından tohum 42 ile 50 VRSBench görüntüsü ve 25 CapERA videosu seçildi.
+**İşaretlemeyi tek başına bir yapay zekâ (Claude) yaptı; insan değerlendirmesi değildir ve tezde öyle yazılmamalıdır.**
+Referans metinlere bakılmadı. Videolar 6 kareden incelendi. Yalnızca açık hatalar sayıldı; renk hataları ve belirsiz
+ifadeler not sütununda. İkinci kişinin boş tablosu Drive `outputs/uydurma_inceleme_20261223/isaretleme_2.csv`.
+
+| Hata türü | Hata sayısı | Görüntü (n=50) | Video (n=25) | Örnekler |
+|---|---:|---:|---:|---|
+| Olmayan nesne | 18 | 16 | 1 | tanker için "sarı bir otobüs"; bina gölgesi için "siyah bir yol" |
+| Yanlış sayı | 8 | 8 | 0 | dört basketbol sahası için "iki"; tek iskele için "iki" |
+| Yanlış konum | 7 | 7 | 0 | sağ alttaki soğutma kulesi için "ortasında"; ortadaki iskeleler için "sol üst" |
+| Yanlış hareket | 3 | 0 | 3 | duran oyuncu için "topa koşuyor"; eski kayma için "meydana geliyor" |
+| Görülemeyecek bilgi | 2 | 0 | 2 | su püskürtülürken "yağmurlu"; kaynağı görünmeyen su için "bir araç" |
+| **En az bir hata** | 38 | 27 (%54) | 5 (%20) | %95 güven aralığı (Wilson): görüntü %40–67, video %9–39 |
+
+Görüntü ve video sütunları hatalı betimleme sayısıdır. Videodaki düşük oran modelin videoda daha iyi olduğunu
+göstermez: video metinleri tek kısa cümledir. Cümle başına hata görüntüde 0,17, videoda 0,24'tür.
+
+**Raporlarda (S2–S5) `cumle_a` kullanılmaz.** `src.eval.systems` önemli nesnelerin raporda bulunma oranını da ölçer;
+en çok 8 kelimelik metin S2'yi baştan geri düşürür. `cumle_a` yalnızca puanlama içindir; raporlar için ayrı,
+ayrıntılı bir istem CapERA eğitim videolarıyla seçilecek (Ç17). Bu incelemede `gold_40` örneklerinden üçü görüldü
+(Basketball_026, Concert_035, Conflict_005); istem seçiminde bunlardan yararlanılmaz.
+
+### Büyük model: 200 CapERA videosu
+
+2026-12-23, `qwen3-vl-30b`, eğitimsiz, ham video (`native`), istem `caption_tr_cumle_a_v1`, 200/200 tamam; sınırı aşan
+video yok (süreler 5,2–5,8 sn). 510.176 giriş + 3.370 çıkış token. Referans: `refs_tr/capera_eval_200.jsonl`
+(video başına 5 cümle). Çıktılar: Drive `outputs/capera_vlm_200_20261223/`.
+
+| BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
+|---:|---:|---:|---:|---:|---:|
+| 0,90 | 0,210 | 0,213 | 25,91 | 0,585 | 0,718 |
+
+Metinler yanlış videolarla eşleştirildiğinde CIDEr 0,024'e, ana nesne F1 0,097'ye düşer: puan gerçekten içerikten
+gelir. Ana nesne listesi VRSBench türlerine göredir; olayları (yangın, sel, koşu…) kapsamaz. Yanıtların ortancası
+6 kelimedir. ResNet video modeliyle karşılaştırma: "CapERA ile video betimleme modeli" bölümü.
 
 ### Büyük model: 500 VRSBench görüntüsü
 
@@ -425,9 +465,9 @@ RSICD'de istem denenmedi. Hedef 7,4 kelime; ortancalar: a = 6, b = 12, c = 13. K
 
 | Model | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
 |---|---:|---:|---:|---:|---:|---:|
-| ResNet donmuş | 7,76 | 0,270 | 0,196 | 38,13 | 0,662 | 0,618 |
-| ResNet layer4 | 7,95 | 0,269 | 0,177 | 38,51 | 0,665 | 0,632 |
-| Qwen3-VL-30B (eğitimsiz) | 1,42 | 0,155 | 0,072 | 30,48 | 0,573 | **0,676** |
+| ResNet donmuş | 7,75 | 0,270 | 0,196 | 38,13 | 0,662 | 0,618 |
+| ResNet layer4 | 7,94 | 0,269 | 0,176 | 38,51 | 0,665 | 0,632 |
+| Qwen3-VL-30B (eğitimsiz) | 1,44 | 0,155 | 0,072 | 30,47 | 0,573 | **0,676** |
 
 **Bu tablo tek başına "küçük model daha iyi betimliyor" demek değildir.** `src/eval/caption_controls.py` denetimi:
 
@@ -435,7 +475,13 @@ RSICD'de istem denenmedi. Hedef 7,4 kelime; ortancalar: a = 6, b = 12, c = 13. K
   Qwen'in doğru görüntülerdeki puanlarından yüksek. Metin benzerliği puanlarının önemli bir kısmı görüntüyü
   tanımaktan değil, referansların kalıbını ("GoogleEarth'ten alınan yüksek çözünürlüklü görüntü…") öğrenmekten gelir.
 - Görüntüde ne olduğuna bakan ana nesne ölçüsünde sıra tersine döner: Qwen, layer4'ten 0,044 yüksek
-  (%95 güven aralığı 0,009–0,079; donmuş modele göre 0,059, aralık 0,025–0,093). Ölçü kural tabanlıdır; insan incelemesinin (Ç8) yerini tutmaz.
+  (%95 güven aralığı 0,009–0,078; donmuş modele göre 0,059, aralık 0,024–0,093). layer4 ile donmuş model arasındaki
+  0,015'lik fark ise ayırt edilemez (−0,008–0,038). Ölçü kural tabanlıdır; insan incelemesinin (Ç8) yerini tutmaz.
+
+```bash
+# Karıştırma, ana nesne F1 ve farkların güven aralığı (eşleştirilmiş bootstrap, 10.000 çekiliş, tohum 42)
+python -m src.eval.caption_controls --references <vrs_eval_500.jsonl> --out <klasör> --run "ResNet donmuş=<...>/predictions.jsonl" --run "ResNet layer4=<...>/predictions.jsonl" --run "Qwen3-VL-30B=<...>/predictions.jsonl"
+```
 
 **İstem seçimi** yalnızca kaynak TRAIN'den 30 görüntüyle ve önceden yazılmış kurala göre yapıldı
 (`src/captioning/prompt_trial.py`): Markdown yok, kesilme yok, ortanca uzunluk referans ortancasının (40 kelime)
@@ -484,7 +530,39 @@ python -m src.captioning.compare_transfer --scratch <sifirdan> --transfer <vrs_a
 - **Kare konumları:** VRSBench tek kare olduğundan 2–8. karelerin konum vektörleri orada hiç eğitilmedi.
   Aktarımda ilk karenin öğrenilmiş konumları bütün karelere kopyalanır.
 - `--frame-cache` yalnızca hız içindir; değerler önbelleksiz okumayla birebir aynıdır.
-- Eğitim henüz yapılmadı; CapERA TRAIN çevirisi bekleniyor.
+- Bazı ERA videolarının başlığı, çözülebilenden fazla kare bildirir. Son kare okunamazsa video baştan sona çözülür ve
+  konumlar gerçek kare sayısına göre hesaplanır.
+
+### Sonuç: 200 CapERA test videosu
+
+2026-12-24, Colab T4, tohum 42, `configs/baseline.yaml`. 1.473 eğitim videosu (%10'u doğrulama), 7.365 Türkçe cümle.
+Referans: `refs_tr/capera_eval_200.jsonl` (SHA-256 `eb766f95e902…`). Bütün modeller 200/200 tamam.
+
+| Model | Doğrulama kaybı | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Sıfırdan, donmuş | 2,026 (5. tur) | 7,82 | 0,290 | 0,349 | 34,57 | 0,631 | 0,480 |
+| **Sıfırdan, layer4** | 1,977 (1. tur) | 7,82 | 0,298 | 0,363 | 34,66 | 0,641 | 0,463 |
+| VRSBench ağırlıkları, donmuş | 2,022 (3. tur) | 7,79 | 0,279 | 0,351 | 34,58 | 0,641 | 0,453 |
+| **VRSBench ağırlıkları, layer4** | **1,963** (1. tur) | 7,89 | 0,292 | 0,357 | 35,00 | 0,639 | 0,433 |
+| Qwen3-VL-30B (eğitimsiz) | – | 0,90 | 0,210 | 0,213 | 25,91 | 0,585 | **0,718** |
+
+Raporlanacak aşama test puanına göre değil doğrulama kaybına göre seçildi: iki başlangıçta da layer4 (koyu).
+
+- **VRSBench ağırlıklarından başlamanın belirgin bir faydası görülmedi.** Doğrulama kaybı biraz düşük (1,963 / 1,977) ve
+  ilk aşama daha erken en iyiye ulaşıyor (3. / 5. tur); ama test puanlarında tutarlı bir üstünlük yok, ana nesne F1
+  farkı −0,030 (%95 güven aralığı −0,109–0,047). Tek tohumla eğitildi.
+- **Qwen metin benzerliğinde geride, içerikte öndedir.** Ana nesne F1'i sıfırdan layer4'ten 0,255 (0,157–0,352), VRSBench
+  ağırlıklı layer4'ten 0,285 (0,195–0,379) yüksektir. Ana nesne listesi olayları kapsamaz.
+- **ResNet ezbere yatkındır:** 200 çıktının 99'u (sıfırdan) ve 97'si (VRSBench ağırlıklı) bir eğitim cümlesiyle harfi
+  harfine aynıdır; Qwen'de 0. Yanlış videolarla eşleştirildiğinde CIDEr %10'a iner, yani cümle seçimi görüntüye bağlıdır.
+- Okunan 22 örnekte akıcı ama yanlış cümleler sıktır (ör. futbol sahnesi olmayan videoya "sahada futbol oynayan insanlar").
+
+```bash
+python -m src.eval.caption_controls --references <capera_eval_200.jsonl> --train-translations <capera.jsonl> --out <klasör> --run "Sıfırdan layer4=<...>/predictions.jsonl" --run "VRS layer4=<...>/predictions.jsonl" --run "Qwen=<...>/predictions.jsonl"
+```
+
+Çıktılar: Drive `outputs/capera_video_sifirdan/`, `capera_video_vrs_agirlikli/`, `capera_video_karsilastirma/`;
+günlük `outputs/c7_c16_gunluk.txt`.
 
 ## Ortak tespit / takip / sayım değerlendirmesi
 

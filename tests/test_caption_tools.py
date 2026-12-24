@@ -135,3 +135,9 @@ def test_single_video_uses_test_split_and_limits(tmp_path):
         extract("Cycling_021.mp4", paths, {**limits, "max_video_duration_s": 1}, tmp_path / "out")
     with pytest.raises(ValueError, match="değerlendirme kümesinde"):
         extract("Baseball_004.mp4", paths, limits, tmp_path / "out")
+
+
+def test_wilson_interval():
+    low, high = hallucination.wilson(27, 50)
+    assert round(low, 2) == 0.40 and round(high, 2) == 0.67
+    assert hallucination.wilson(0, 10)[0] == 0

@@ -12,6 +12,7 @@ import argparse
 import csv
 import json
 import random
+import re
 from pathlib import Path
 
 ERRORS = {"olmayan_nesne": "Olmayan nesne", "yanlis_sayi": "Yanlış sayı", "yanlis_konum": "Yanlış konum",
@@ -65,6 +66,14 @@ def kappa(a, b):
     return None if expected == 1 else (observed - expected) / (1 - expected)
 
 
+def wilson(k, n, z=1.96):
+    """k/n oranının %95 Wilson güven aralığı; küçük örneklemde de 0–1 dışına taşmaz."""
+    p, d = k / n, 1 + z * z / n
+    half = z * (p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5
+    mid = p + z * z / (2 * n)
+    return [max(0.0, (mid - half) / d), min(1.0, (mid + half) / d)]
+
+
 def summarize(first, second=None, examples=2):
     if second is not None and first.keys() != second.keys():
         raise ValueError("İki tablo aynı örnekleri içermeli")
@@ -80,9 +89,17 @@ def summarize(first, second=None, examples=2):
             row["agreement"] = sum(x == y for x, y in zip(a, b)) / len(a)
             row["kappa"] = kappa(a, b)
         table.append(row)
+    wrong = {}
+    for d in datasets:
+        rows = [r for r in first.values() if r["veri"] == d]
+        k = sum(any(r[e] for e in ERRORS) for r in rows)
+        sentences = sum(len(re.findall(r"[.!?](?:\s|$)", r.get("betimleme", ""))) for r in rows)
+        errors = sum(r[e] for r in rows for e in ERRORS)
+        wrong[d] = {"captions": k, "n": len(rows), "ci95": wilson(k, len(rows)),
+                    "errors_per_sentence": errors / sentences if sentences else None}
     clean = sum(not any(r[k] for k in ERRORS) for r in first.values())
     return {"n": len(first), "n_by_dataset": {d: sum(r["veri"] == d for r in first.values()) for d in datasets},
-            "captions_without_error": clean, "two_annotators": second is not None, "errors": table}
+            "captions_without_error": clean, "with_error": wrong, "two_annotators": second is not None, "errors": table}
 
 
 def markdown(result):
@@ -97,6 +114,10 @@ def markdown(result):
         shown = "<br>".join(f"{e['id']}: {e['text']}".replace("|", "/") for e in r["examples"]) or "–"
         lines.append("| " + " | ".join(map(str, cells + [shown])) + " |")
     lines += ["", f"Hiç hata işaretlenmeyen betimleme: {result['captions_without_error']}/{result['n']}."]
+    for d, w in result["with_error"].items():
+        low, high = (f"{100 * x:.0f}" for x in w["ci95"])
+        lines.append(f"{d}: en az bir hatası olan {w['captions']}/{w['n']} (%95 güven aralığı %{low}–{high}); "
+                     f"cümle başına {comma(w['errors_per_sentence'])} hata.")
     if two:
         lines.append("Sayılar birinci kişinin işaretleridir; uyum ve kappa hatanın var/yok işaretine göredir.")
     return "\n".join(lines) + "\n"

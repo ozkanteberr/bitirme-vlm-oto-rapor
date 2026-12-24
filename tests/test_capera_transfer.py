@@ -147,3 +147,25 @@ def test_frame_cache_is_identical(tmp_path):
 def test_capera_train_list_is_complete():
     ids = read_ids(ROOT / "data/subsets/capera_train_1473.txt")
     assert len(ids) == 1473 and ids == sorted(ids)
+
+
+def test_video_header_overstates_frame_count(tmp_path, monkeypatch):
+    """Başlık fazla kare bildirirse gerçek kare sayısıyla örneklenir; çok eksikse video bozuk sayılır."""
+    import cv2
+    import numpy as np
+    from src.captioning import baseline
+    from src.evren import media
+    path = tmp_path / "v.avi"
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), 10, (64, 64))
+    for i in range(20):
+        writer.write(np.full((64, 64, 3), i * 12, np.uint8))
+    writer.release()
+    levels = lambda: [round(f.mean() / 12) for f in baseline._video_frames(path, 4)]
+    expected = [0, 6, 13, 19]
+    assert levels() == expected
+    real = media.video_info
+    monkeypatch.setattr(media, "video_info", lambda p: {**real(p), "n_frames": 22})
+    assert levels() == expected
+    monkeypatch.setattr(media, "video_info", lambda p: {**real(p), "n_frames": 40})
+    with pytest.raises(ValueError, match="bozuk"):
+        levels()
