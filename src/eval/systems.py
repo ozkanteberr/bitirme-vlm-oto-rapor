@@ -196,8 +196,10 @@ def read_report(rep: dict, fam: Families) -> dict:
         return objs.setdefault(f, {"kesin": None, "ham": None, "belirsiz": False, "var": False, "kaynak": None,
                                    "ayni_anda": None, "bolgeler": set(), "ilk": None, "son": None})
 
-    scene = next(c for c in rep["claims"] if c["kind"] == "scene")
-    caption = (scene.get("value") or {}).get("caption", "")
+    # Betimleme cümle cümle iddiadır; yalnızca BELİRLİ cümleler sistemin söylediği sayılır.
+    scenes = [c for c in rep["claims"] if c["kind"] == "scene" and "caption" in (c.get("value") or {})]
+    caption = " ".join(c["value"]["caption"] for c in scenes)
+    stated = " ".join(c["value"]["caption"] for c in scenes if c["status"] == "BELİRLİ")
     event, peaks, counted, unverified = None, defaultdict(list), defaultdict(list), set()
     for c in rep["claims"]:
         sure, v = c["status"] == "BELİRLİ", c.get("value") or {}
@@ -237,18 +239,18 @@ def read_report(rep: dict, fam: Families) -> dict:
             objs[f]["ayni_anda"] = ns[0]
 
     numbers = fam.counts(caption)
-    if scene["status"] == "BELİRLİ":
-        for f in fam.mentions(caption) | set(numbers):
-            get(f)["var"] = True
+    sure_numbers = fam.counts(stated)
+    for f in fam.mentions(stated) | set(sure_numbers):
+        get(f)["var"] = True
     for f, n in numbers.items():
         o = get(f)
         if o["kaynak"] is None:  # modülün sayısı varsa betimlemedeki sayı kullanılmaz
-            o["ham"], o["kaynak"] = n, "betimleme"
-            if scene["status"] == "BELİRLİ" and f not in unverified:
-                o["kesin"] = n
+            o["ham"], o["kaynak"] = sure_numbers.get(f, n), "betimleme"
+            if f in sure_numbers and f not in unverified:
+                o["kesin"] = sure_numbers[f]
             else:
                 o["belirsiz"] = True
-    return {"nesneler": objs, "olay": event, "sahne": caption if scene["status"] == "BELİRLİ" else ""}
+    return {"nesneler": objs, "olay": event, "sahne": stated}
 
 
 def read_gold(row: dict, fam: Families) -> dict:

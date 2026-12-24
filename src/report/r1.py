@@ -17,7 +17,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from src.common.config import load_config
-from src.common.text import tr_capitalize
+from src.common.text import tr_capitalize, tr_lower
 from src.evidence.schema import REGIONS, validate_evidence
 from src.report.lexicon import Lexicon, load_lexicon, norm_class
 from src.report.schema import evidence_hash, validate_report
@@ -29,6 +29,18 @@ CAPTION, MODEL, SOURCE = "metinsel_aciklama", "model_tespiti", "kaynak_bilgisi"
 
 def _num(x: float, digits: int = 1) -> str:
     return f"{x:.{digits}f}".replace(".", ",")
+
+
+# Cümle sonu: noktalama + boşluk + büyük harf ("4.5 m" ve "3. kat" bölünmez; rakamla başlayan cümle öncekinde kalır).
+_SENTENCE = re.compile(r'(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ"“])')
+# Önceki cümledeki nesneleri anlatan cümle başları. Önceki cümle belirsizse bunlar da tek başına anlamlı değildir.
+_FOLLOWS = re.compile(r"(?:bu(?! görüntü| video| sahne| kare)|bunlar\w*|bunun|onlar\w*|onun|biri(?:si|nin|nde|ne|ni|nci\w*)?|"
+                      r"diğer\w*|öbür\w*|ilk\w*|ikinci\w*|üçüncü\w*|her iki\w*|her bir\w*|hepsi\w*|tümü\w*|tamamı\w*|"
+                      r"söz konusu)(?!\w)")
+
+
+def sentences(text: str) -> list[str]:
+    return [s for s in _SENTENCE.split(text.strip()) if s]
 
 
 def _regions_text(counter: dict) -> str:
@@ -129,15 +141,16 @@ class _Builder:
                         "dets": good, "tracks": tracks[cls], "peak": peak, "per_frame": per_frame, "reason": reason, "low": low_reason})
         return sorted(out, key=lambda f: (-f["count"], f["tr"], f["class"]))
 
-    def caption_conflicts(self, facts: list[dict]) -> tuple[list[str], dict[str, str], list[list[dict]]]:
-        """Betimlemedeki kesin sayılar tespitle uyuşmuyorsa: (sahne nedenleri, sınıf -> neden).
+    def caption_conflicts(self, facts: list[dict]) -> tuple[dict[int, list[str]], dict[str, str], list[list[dict]]]:
+        """Betimlemedeki kesin sayılar tespitle uyuşmuyorsa: (cümle sırası -> nedenler, sınıf -> neden).
         Üçüncü değer: tespit modelinin tanımadığı nesneler; bunlar ne çelişki ne doğrulama sayılır."""
-        scene, by_class, unchecked = [], {}, []
+        scene, by_class, unchecked = defaultdict(list), {}, []
         if "caption" not in self.ev or "detection" not in self.modules:
             return scene, by_class, unchecked
         groups = defaultdict(list)
-        for m in self.lex.caption_counts(self.ev["caption"]["text_tr"]):
-            groups[m["covers"]].append(m)
+        for i, sentence in enumerate(sentences(self.ev["caption"]["text_tr"])):
+            for m in self.lex.caption_counts(sentence):
+                groups[m["covers"]].append({**m, "sentence": i})
         for covers, mentions in groups.items():
             if not covers & self.known:
                 if not any(norm_class(f["class"]) in covers for f in facts):
@@ -159,7 +172,8 @@ class _Builder:
             if not agrees:
                 m = {"phrase": "\" ve \"".join(m["phrase"] for m in mentions)}
                 found = f"tespitte {total}" if total else "tespitte yok"
-                scene.append(f"betimlemede \"{m['phrase']}\" geçiyor, {found}")
+                for i in sorted({x["sentence"] for x in mentions}):
+                    scene[i].append(f"betimlemede \"{m['phrase']}\" geçiyor, {found}")
                 for f in hit:
                     by_class.setdefault(f["class"], f"betimlemede \"{m['phrase']}\" geçiyor, {found}")
         return scene, by_class, unchecked
@@ -184,9 +198,15 @@ class _Builder:
         if not cap:
             self.add("scene", "ne", "Sahne özeti", [], reason="betimleme yok")
             return
-        text = cap["text_tr"].strip()
-        self.add("scene", "ne", text.rstrip(".") if reasons else text, [CAPTION], {"blocks": ["caption"]},
-                 reason="; ".join(reasons) or None, value={"caption": text})
+        # Her cümle ayrı iddiadır: birindeki yanlış sayı ötekileri belirsiz yapmaz.
+        unsure_before = False
+        for i, text in enumerate(sentences(cap["text_tr"])):
+            why = reasons.get(i, [])
+            if not why and unsure_before and _FOLLOWS.match(tr_lower(text)):
+                why = ["belirsiz olan önceki cümleye bağlı"]
+            unsure_before = bool(why)
+            self.add("scene", "ne", text.rstrip(".") if why else text, [CAPTION], {"blocks": ["caption"]},
+                     reason="; ".join(why) or None, value={"caption": text})
 
     def event(self):
         e = self.ev.get("event")
@@ -334,7 +354,7 @@ def _render(ev: dict, claims: list[dict], version: str) -> str:
         if not rows:
             rows_txt = [empty or "BELİRSİZ (ayrıntı: Belirsiz bilgiler)"]
         elif title == "Sahne özeti":
-            rows_txt = [c["text_tr"] for c in rows]
+            rows_txt = [" ".join(c["text_tr"] for c in rows)]
         else:
             rows_txt = [f"- {c['text_tr']}" for c in rows]
         lines.extend([f"## {title}", "", *rows_txt, ""])
