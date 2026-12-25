@@ -34,7 +34,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç15 | Güven aralığı kodu | Tamam, testi var, RSICD için de veriyor. `main`'de |
 | Ç16 | VRSBench puanlarını son referansla yenileme | Tamam, referans özeti doğru (`f05b5632fe8e…`). `main`'de |
 | Ç18 | Ezber oranının karşılaştırma değeri | Tamam. Test referanslarında 146/1.000 (%14,6); insanların yazdığı ilk cümlelerde 19/200 (%9,5) |
-| Ç6 (ilk iki adım) | Küçük modelin eğitimsiz ölçümü ve öğrenme hızı araması | Tamam, asıl eğitim bekliyor (aşağıda) |
+| Ç6 (asıl eğitim) | Küçük modelin eğitimsiz ölçümü, öğrenme hızı araması, asıl eğitimi ve son ölçümü | Bitti: ana nesne F1 VRSBench'te 0,643 → 0,777, RSICD'de 0,593 → 0,489. Kalan: 0,0004 denemesi (aşağıda) |
 | Ç8 (ön inceleme) | Uydurma bilgilerin sayılması | 50 görüntünün 27'sinde, 25 videonun 5'inde en az bir hata. İşaretlemeyi yapay zekâ yaptı; insan işaretlemesi bekleniyor |
 
 **Ölçülen sonuçlar**
@@ -43,9 +43,13 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 |---|---|---:|---:|---:|---:|
 | ResNet-18 (sabit) | VRSBench 500 | 7,75 | 0,196 | 0,662 | 0,618 |
 | ResNet-18 (son katmanı eğitilen) | VRSBench 500 | 7,94 | 0,176 | 0,665 | 0,632 |
+| Qwen3-VL-4B (eğitimsiz) | VRSBench 500 | 0,98 | 0,028 | 0,559 | 0,643 |
+| Qwen3-VL-4B (Türkçe ince ayarlı) | VRSBench 500 | 10,01 | 0,271 | 0,688 | 0,777 |
 | Qwen3-VL-30B (eğitimsiz) | VRSBench 500 | 1,44 | 0,072 | 0,573 | 0,676 |
 | ResNet-18 (sabit) | RSICD 300 | 0,79 | 0,002 | 0,481 | 0,265 |
 | ResNet-18 (son katmanı eğitilen) | RSICD 300 | 0,63 | 0,001 | 0,486 | 0,254 |
+| Qwen3-VL-4B (eğitimsiz) | RSICD 300 | 0,53 | 0,000 | 0,502 | 0,593 |
+| Qwen3-VL-4B (Türkçe ince ayarlı) | RSICD 300 | 0,96 | 0,007 | 0,510 | 0,489 |
 | Qwen3-VL-30B (eğitimsiz) | RSICD 300 | 1,55 | 0,103 | 0,589 | 0,523 |
 | ResNet-18 video modeli, sıfırdan (layer4) | CapERA 200 video | 7,82 | 0,363 | 0,641 | 0,463 |
 | ResNet-18 video modeli, VRSBench ağırlıklı (layer4) | CapERA 200 video | 7,89 | 0,357 | 0,639 | 0,433 |
@@ -53,7 +57,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 
 **Ne anlama geliyor?** ResNet metin benzerliğinde yalnızca eğitildiği veri setinde önde; hiç görmediği RSICD'de büyük model chrF dışında bütün ölçülerde önde. Ana nesneleri bulmada büyük model üç sette de önde. VRSBench ağırlıklarından başlamanın belirgin bir faydası görülmedi (tek tohum). CapERA'da metinler yanlış videolarla eşleştirilince CIDEr 0,213'ten 0,024'e düşüyor, yani puan gerçekten içerikten geliyor. Farklı veri setlerinin puanları birbiriyle doğrudan karşılaştırılmaz.
 
-**Henüz sonucu olmayan:** Küçük modelin ince ayarlı hâli. Eğitimsiz ölçümü ve öğrenme hızı araması README'de.
+**Henüz sonucu olmayan:** Küçük model için 0,0004 öğrenme hızı denemesi.
 
 ## Görev listesi
 
@@ -63,7 +67,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç17 | Rapor videoları için ayrıntılı betimleme istemini seç | – |
 | **Sonra** | | |
 | Ç19 | ResNet modeli için en iyi ayarları ara, yeniden eğit ve ölç | **Başlama:** ayar aramasını Özkan yapıyor. Sonuç gelince kalan adımlar buraya yazılacak |
-| Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA): asıl eğitim ve son ölçüm | Colab ekran kartı |
+| Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA): asıl eğitim ve son ölçüm bitti, 0,0004 denemesi kaldı | Colab ekran kartı |
 | Ç8 | Uydurma incelemesini insan işaretlemesiyle tamamla | İşaretleyecek kişi |
 | Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S2 için Ç17, S1 için Ç19 |
 | **Daha sonra** | | |
@@ -137,9 +141,9 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 
 **Neden:** İkinci araştırma sorusu: Türkçe veriyle ince ayar ne kazandırıyor? Tezde bunu yapacağımızı yazdık.
 
-**Şu anki durum:** 1–3. adımlar ve öğrenme hızı araması bitti. 0,0001 → 1,321; 0,0002 → 1,265 (eğitimsiz 2,608). Sırada:
-- **Önce 0,0004'ü dene.** Seçilen 0,0002, denediğin iki değerin büyüğü; daha iyisi yukarıda olabilir. Aynı 1.000 örnek, 1 tur, ayrı klasör. Kural aynı: en düşük doğrulama kaybı. `configs/qlora.yaml` içindeki listeyi değiştirme, `--learning-rate 0.0004 --limit-train 1000 --epochs 1` kullan.
-- Sonra 4. ve 6. adımlar (asıl eğitim, son ölçüm). Bütün yanıtlar "GoogleEarth" ile başladığı için metin puanlarının yanında ana nesne F1 ve karıştırma denetimini de ver.
+**Şu anki durum:** Bütün adımlar 0,0002 ile bitti, sonuçlar README'de. Bu listedeki "önce 0,0004" notu gelmeden asıl eğitim başlamıştı; deneme sonradan yapılacak, ne olursa ne yapılacağı README'de önceden yazılı. Arama: 0,0001 → 1,321; 0,0002 → 1,265 (eğitimsiz 2,608). Kalan:
+- **0,0004'ü dene.** Seçilen 0,0002, denediğin iki değerin büyüğü; daha iyisi yukarıda olabilir. Aynı 1.000 örnek, 1 tur, ayrı klasör. Kural aynı: en düşük doğrulama kaybı. `configs/qlora.yaml` içindeki listeyi değiştirme, `--learning-rate 0.0004 --limit-train 1000 --epochs 1` kullan.
+- Kayıp 1,265'ten düşükse 4. ve 6. adımları 0,0004 ile yinele. Bütün yanıtlar "GoogleEarth" ile başladığı için metin puanlarının yanında ana nesne F1 ve karıştırma denetimini de ver.
 
 **Nasıl:**
 1. **Modeli seç.** Önerim önce Qwen3-VL-4B, olmazsa Qwen2.5-VL-3B. Seçmeden önce model sayfasından lisansını ve gereken belleği kontrol et.

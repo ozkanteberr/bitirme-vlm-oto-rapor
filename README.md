@@ -26,7 +26,7 @@ report.json + Türkçe metin
 
 ## Betimleme sonuçları: özet
 
-Son güncelleme 2026-12-24. Her satırın ayarı, örnek sayısı ve uyarıları ilgili bölümdedir. Farklı veri setlerinin puanları
+Son güncelleme 2026-12-26. Her satırın ayarı, örnek sayısı ve uyarıları ilgili bölümdedir. Farklı veri setlerinin puanları
 birbiriyle karşılaştırılmaz.
 
 | Veri | Model | BLEU-4 | CIDEr | BERTScore-F1 | Ana nesne F1 |
@@ -34,10 +34,12 @@ birbiriyle karşılaştırılmaz.
 | VRSBench, 500 görüntü | ResNet-18 + Transformer, donmuş | 7,75 | 0,196 | 0,662 | 0,618 |
 | | ResNet-18 + Transformer, layer4 | 7,94 | 0,176 | 0,665 | 0,632 |
 | | Qwen3-VL-4B (eğitimsiz) | 0,98 | 0,028 | 0,559 | 0,643 |
+| | **Qwen3-VL-4B (Türkçe ince ayarlı)** | **10,01** | **0,271** | **0,688** | **0,777** |
 | | Qwen3-VL-30B (eğitimsiz) | 1,44 | 0,072 | 0,573 | 0,676 |
 | RSICD, 300 görüntü | ResNet-18 + Transformer, donmuş | 0,79 | 0,002 | 0,481 | 0,265 |
 | | ResNet-18 + Transformer, layer4 | 0,63 | 0,001 | 0,486 | 0,254 |
 | | Qwen3-VL-4B (eğitimsiz, üç cümle) | 0,53 | 0,000 | 0,502 | 0,593 |
+| | Qwen3-VL-4B (Türkçe ince ayarlı) | 0,96 | 0,007 | 0,510 | 0,489 |
 | | Qwen3-VL-30B (eğitimsiz, tek cümle) | 1,55 | 0,103 | 0,589 | 0,523 |
 | CapERA, 200 video | ResNet-18 video modeli, sıfırdan (layer4) | 7,82 | 0,363 | 0,641 | 0,463 |
 | | ResNet-18 video modeli, VRSBench ağırlıklı (layer4) | 7,89 | 0,357 | 0,639 | 0,433 |
@@ -46,8 +48,10 @@ birbiriyle karşılaştırılmaz.
 - **BLEU-4, CIDEr ve BERTScore üslubu da ödüllendirir.** Referansların kalıbını öğrenen ResNet, eğitildiği veri setinde bu
   yüzden öndedir. Görüntüde ne olduğuna bakan ana nesne F1'de Qwen3-VL-30B üç veri setinde de ResNet'lerden yüksektir ve
   farkların %95 güven aralıkları sıfırı içermez.
+- **Türkçe ince ayar eğitildiği veri setinde kazandırır, başka veri setinde kaybettirir:** 4B'nin ana nesne F1'i VRSBench'te
+  0,643'ten 0,777'ye çıkar, hiç görmediği RSICD'de 0,593'ten 0,489'a iner. İki farkın da %95 güven aralığı sıfırı içermez.
 - **RSICD'de 4B ile 30B karşılaştırılmaz:** farklı uzunlukta metin isteyen istemlerle ölçüldüler.
-- **Henüz yok:** 4B'nin Türkçe veriyle ince ayarlı sonucu (öğrenme hızı seçildi, asıl eğitim bekliyor), insan değerlendirmesi, S1–S5 karşılaştırması.
+- **Henüz yok:** 4B için 0,0004 öğrenme hızı denemesi, insan değerlendirmesi, S1–S5 karşılaştırması.
 
 ## Klasör yapısı
 
@@ -794,6 +798,42 @@ göre. Metinler tohum 7 ile seçilen aynı 20 doğrulama görüntüsünde üreti
 - **İnce ayarlı modelin bütün yanıtları "GoogleEarth" ile başlar.** Bu bilgi görüntüden bilinemez, eğitim metinlerinden
   öğrenilmiştir. Asıl eğitimin metin puanları yükselirse bir kısmı bu kalıptan gelir; ana nesne F1 ve karıştırma denetimiyle
   birlikte okunmalıdır.
-- Seçilen hız denenen aralığın üst ucundadır; daha yüksek hız denenmedi. Asıl eğitimden önce 0,0004 de aynı 1.000 örnekle
-  denenmelidir: `--learning-rate 0.0004 --limit-train 1000 --epochs 1`, ayrı bir `--out` klasörüne.
-- Asıl eğitim (4.500 örnek, 2 tur) henüz yapılmadı.
+- Seçilen hız denenen aralığın üst ucundadır. 0,0004 denemesi asıl eğitimden önce yapılmadı, **sonradan yapılacak:** aynı 1.000
+  örnek, `--learning-rate 0.0004 --limit-train 1000 --epochs 1`, ayrı `--out`. **Kural (sonuçtan önce yazıldı):** kaybı
+  1,265'ten düşükse asıl eğitim 0,0004 ile yinelenir ve iki asıl eğitimden doğrulama kaybı düşük olan seçilir; değilse
+  aşağıdaki sonuç kalır. Test puanlarına bakılmaz, iki sonuç da yazılır.
+
+### Asıl eğitim ve son ölçüm
+
+2026-12-24/25, Colab T4, öğrenme hızı 0,0002, 4.500 eğitim + 500 doğrulama örneği, 2 tur, 277 dakika. Doğrulama kaybı:
+eğitimden önce 2,608, 1. tur 1,079, **2. tur 1,037 (seçilen)**. Referanslar, istem ve puanlama eğitimsiz ölçümle aynıdır.
+Çıktılar: Drive `outputs/qlora_qwen3vl4b/egitim/` ve `ince_ayarli/`; günlük `outputs/c6_gunluk.txt`.
+
+| Veri | Model | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| VRSBench 500 | Eğitimsiz | 0,98 | 0,130 | 0,028 | 31,99 | 0,559 | 0,643 |
+| VRSBench 500 | **İnce ayarlı** | 10,01 | 0,295 | 0,271 | 41,55 | 0,688 | **0,777** |
+| RSICD 300 | Eğitimsiz | 0,53 | 0,093 | 0,000 | 22,64 | 0,502 | **0,593** |
+| RSICD 300 | **İnce ayarlı** | 0,96 | 0,125 | 0,007 | 27,36 | 0,510 | 0,489 |
+
+Ana nesne F1 farkları (eşleştirilmiş bootstrap, %95 güven aralığı):
+
+| Karşılaştırma | VRSBench | RSICD |
+|---|---:|---:|
+| İnce ayarlı 4B − eğitimsiz 4B | 0,134 (0,104–0,166) | −0,104 (−0,156 – −0,054) |
+| İnce ayarlı 4B − Qwen3-VL-30B (eğitimsiz) | 0,101 (0,072–0,130) | karşılaştırılmaz |
+| İnce ayarlı 4B − ResNet-18 donmuş | 0,159 (0,128–0,192) | 0,223 (0,174–0,272) |
+| İnce ayarlı 4B − ResNet-18 layer4 | 0,145 (0,114–0,176) | 0,235 (0,182–0,288) |
+
+- **VRSBench'te kazanç yalnızca kalıptan gelmez.** Metin puanlarının bir kısmı öğrenilen kalıptır: yanlış görüntülerle
+  eşleştirilince BLEU-4 3,66'da kalır, ResNet'inkine (3,85–3,96) yakındır. Ama doğru görüntüde 10,01'dir ve kalıptan
+  etkilenmeyen ana nesne ölçüsünde hem kesinlik (0,723 → 0,811) hem duyarlılık (0,578 → 0,746) artar.
+- **RSICD'de içerik kötüleşir.** Duyarlılık az değişir (0,612 → 0,591), kesinlik 0,575'ten 0,417'ye düşer: model orada
+  olmayan VRSBench nesnelerini yazar (ör. meydan için "stadyum", sanayi alanı için "küçük bir köprü"). Metin puanlarının
+  hafif artışı bunu gizler. Tek veri setiyle ince ayarın bedeli budur.
+- **Metin bozuklukları düzelir:** kesilen yanıt 17/500'den 0'a, 6/300'den 1'e iner; yabancı alfabe kalmaz. Eğitim cümlesiyle
+  birebir aynı çıktı yoktur (0/500).
+- **Kaynak bilgisi uydurulur:** çıktıların 432/500'ü ve 298/300'ü "GoogleEarth" içerir. RSICD referanslarında böyle bir bilgi
+  yoktur. Raporda kullanılacaksa bu ifade ayıklanmalıdır.
+- Tek tohumla eğitildi; 30B'ye ince ayar yapılmadığı için "4B 30B'den iyidir" değil, "ince ayarlı 4B, eğitimsiz 30B'yi
+  VRSBench'te geçti" denebilir.
