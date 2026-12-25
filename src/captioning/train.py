@@ -61,12 +61,27 @@ def select_device(name):
                         "mps" if torch.backends.mps.is_available() else "cpu")
 
 
-def epoch_loss(model, loader, device, optimizer=None, grad_clip=1.0, precomputed=False):
+def schedule_scale(cfg, step, steps_per_epoch):
+    """Öğrenme hızının çarpanı. Ayarda `schedule` yoksa hız sabittir (eski deneyler)."""
+    schedule = cfg["train"].get("schedule", "constant")
+    if schedule == "constant":
+        return 1.0
+    if schedule != "warmup_linear":
+        raise ValueError(f"Bilinmeyen öğrenme hızı planı: {schedule}")
+    total = cfg["train"]["epochs"] * steps_per_epoch
+    warmup = max(1, round(0.1 * total))
+    return (step + 1) / warmup if step < warmup else max(0.0, (total - step) / max(1, total - warmup))
+
+
+def epoch_loss(model, loader, device, optimizer=None, grad_clip=1.0, precomputed=False, label_smoothing=0.0,
+               before_step=None):
     model.train(optimizer is not None)
     total_loss, total_tokens = 0.0, 0
-    criterion = torch.nn.CrossEntropyLoss(ignore_index=0, reduction="sum")
+    # Yumuşatma yalnızca eğitimde kullanılır; doğrulama kaybı bütün ayarlarda aynı biçimde ölçülür.
+    criterion = torch.nn.CrossEntropyLoss(ignore_index=0, reduction="sum",
+                                          label_smoothing=label_smoothing if optimizer is not None else 0.0)
     with torch.set_grad_enabled(optimizer is not None):
-        for frames, valid, ids in loader:
+        for step, (frames, valid, ids) in enumerate(loader):
             frames, valid, ids = frames.to(device), valid.to(device), ids.to(device)
             logits = model(frames, valid, ids[:, :-1], precomputed)
             labels = ids[:, 1:]
@@ -75,6 +90,8 @@ def epoch_loss(model, loader, device, optimizer=None, grad_clip=1.0, precomputed
             if not bool(torch.isfinite(loss)):
                 raise ValueError("Eğitim kaybı sonlu değil")
             if optimizer is not None:
+                if before_step:
+                    before_step(step)
                 optimizer.zero_grad(set_to_none=True)
                 (loss / count).backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
@@ -273,6 +290,7 @@ def main(argv=None):
         model.load_state_dict(donor["model"])
         spread_visual_positions(model, cfg)
     optimizer = make_optimizer(model, cfg)
+    base_rates = [group["lr"] for group in optimizer.param_groups]
     start, best, stale, history = 0, float("inf"), 0, []
     if checkpoint:
         model.load_state_dict(checkpoint["model"])
@@ -301,9 +319,16 @@ def main(argv=None):
         def loader(rows, shuffle):
             return DataLoader(CaptionDataset(rows, tokenizer, cfg, a.frame_cache, features), batch_size=cfg["train"]["batch_size"],
                               shuffle=shuffle, collate_fn=collate, generator=generator,
-                              num_workers=cfg["train"]["workers"])
-        training_loss = epoch_loss(model, loader(train, True), device, optimizer, cfg["train"]["grad_clip"],
-                                   precomputed=bool(features))
+                              num_workers=0 if features else cfg["train"]["workers"])  # özellikler zaten bellekte
+        training = loader(train, True)
+
+        def set_rate(step):
+            scale = schedule_scale(cfg, epoch * len(training) + step, len(training))
+            for group, rate in zip(optimizer.param_groups, base_rates):
+                group["lr"] = rate * scale
+        training_loss = epoch_loss(model, training, device, optimizer, cfg["train"]["grad_clip"],
+                                   precomputed=bool(features), label_smoothing=cfg["train"].get("label_smoothing", 0.0),
+                                   before_step=set_rate)
         validation_loss = epoch_loss(model, loader(val, False), device, precomputed=bool(features))
         improved = validation_loss < best
         best, stale = (validation_loss, 0) if improved else (best, stale + 1)

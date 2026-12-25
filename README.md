@@ -419,7 +419,7 @@ metrik imzalarını, kaynak özetlerini, `metrics_comparison.csv/json` ve PNG/SV
 VRSBench değerlendirme ve RSICD test görüntüleri eğitime alınmaz.
 Medya, çeviriler, tokenizer ve ağırlıklar Git dışındaki çıktı dizininde kalır.
 
-### ResNet-50 denemesi (sonuç bekleniyor)
+### ResNet-50 denemesi
 
 Soru: Görüntüyü okuyan bölüm ResNet-18 yerine daha derin ResNet-50 olursa betimleme iyileşir mi?
 ResNet-18 sonuçları silinmez, ResNet-50 yanına eklenir.
@@ -430,7 +430,19 @@ ResNet-18 sonuçları silinmez, ResNet-50 yanına eklenir.
 - **Seçme kuralı (sonuçlardan önce yazıldı):** ResNet-50, ortalama doğrulama kaybı daha düşükse ve fark tohumlar
   arasındaki en büyük oynamadan fazlaysa seçilir. Aksi hâlde ResNet-18 kalır. Test kümelerine bakılmaz.
 - **Sınır:** Öğrenme hızı ve diğer ayarlar ikisinde de aynıdır; ResNet-50'nin en iyi ayarı farklı olabilir. Ayar araması
-  (Ç19) seçilen kodlayıcıyla yapılır.
+  aşağıda, iki kodlayıcı için ayrı ayrı yapılır.
+
+**Sonuç (25 Aralık 2026, Colab T4, 500 doğrulama görüntüsü, düşük olan iyi):**
+
+| Kodlayıcı | Tohum 42 | Tohum 43 | Tohum 44 | Ortalama | Tohum oynaması |
+|---|---:|---:|---:|---:|---:|
+| ResNet-18 | 2,896 | 2,891 | 2,898 | 2,895 | 0,007 |
+| ResNet-50 | 2,880 | 2,882 | 2,899 | 2,887 | 0,019 |
+
+ResNet-50 ortalamada 0,008 daha iyi, ama fark kendi tohumları arasındaki oynamadan (0,019) küçük. **Kurala göre bu
+ayarlarla ResNet-18 kalır.** Altı eğitimde de en iyi tur 8, sonra ezber başlıyor. ResNet-18'in tohum 42 sonucu eski
+deneyle (2,893) tutarlı. Bu, ResNet-50'nin işe yaramadığını değil, bu ayarlarla üstünlüğünün gösterilemediğini söyler.
+Kesin seçim, iki kodlayıcı da kendi en iyi ayarıyla yarıştıktan sonra yapılır.
 
 `notebooks/06_resnet50_deneme.ipynb` ya da:
 
@@ -440,6 +452,77 @@ python -m src.captioning.encoder_trial --data <eski deney>/data --tokenizer-dir 
 
 `--feature-cache` sabit ResNet'in özelliklerini bir kez hesaplayıp yerel diskte saklar. Sonuç görüntüden eğitimle
 aynıdır (testi var), ama ekran kartı gerekmez. İkinci aşamada (`layer4` açık) kullanılamaz.
+
+### Ayar araması (sonuç bekleniyor)
+
+`src/captioning/hyper_search.py`, yalnızca eğitim verisinden ayrılan 500 doğrulama görüntüsündeki kayba bakar.
+
+| Ayar | Bugünkü | Denenen | Neden |
+|---|---|---|---|
+| Öğrenme hızı | 0,0003 | 0,0001 / 0,0003 / 0,001 | Literatürde 0,0001 [2, 3] ve 0,0003 [4]; 0,001 üst sınırı görmek için |
+| Dropout | 0,1 | 0,1 / 0,3 / 0,5 | Modelimiz 8. turda ezbere geçiyor; [2] 0,5 kullanıyor |
+| Katman sayısı | 3 | 2 / 3 / 4 | [4] 2, 3 ve 4 katmanı denemiş |
+| Model genişliği | 256 | 256 / 512 | [2] 256; daha genişi 4.500 örnekte ezberleyebilir |
+| Yığın boyutu | 16 | 16 / 64 | [2, 3] 64 |
+| Etiket yumuşatma | 0 | 0 / 0,1 | Tek doğru sözcüğe aşırı güveni azaltır |
+| Hız planı | sabit | sabit / ısınma + doğrusal azalma | [3] ilk %10'da ısınma kullanıyor |
+
+1. **Tarama:** 432 olası birleşimden sabit tohumla seçilen 24 ayar, iki kodlayıcıda da denenir. İlki bugünkü ayardır.
+2. **Doğrulama:** Her kodlayıcının en iyi üç ayarı ve bugünkü ayar, taramada kullanılmamış üç tohumla yeniden eğitilir.
+   Taramada şansla öne çıkan ayar böyle elenir.
+3. **Seçim:** Yeni tohumların ortalama doğrulama kaybı en düşük olan ayar. Kodlayıcı kararı yukarıdaki kuralladır.
+
+Üst sınır 40 turdur (eskiden 20), erken durdurma aynıdır (4 tur). Test kümelerine bakılmaz.
+
+### Literatürle karşılaştırma
+
+Yayınlardaki puanlar İngilizce metinlerle, çoğu zaman bütün test kümesinde ölçülmüştür. Bizimkiler Türkçe çeviri
+referanslarla ve dondurulmuş alt kümelerdedir. **Tablo büyüklük sırasını gösterir, sıralama yapmak için kullanılamaz.**
+CIDEr 100 ile çarpılmış yazıldı; [1] ve [4] ölçeği belirtmiyor, değerler bu ölçekte görünüyor.
+
+| Veri | Yöntem | Görüntü okuyan / metin yazan | BLEU-4 | CIDEr |
+|---|---|---|---:|---:|
+| VRSBench | LLaVA-1.5, ince ayarlı [1] | CLIP ViT-L / Vicuna-7B | 14,7 | 33,9 |
+| VRSBench | GeoChat, ince ayarlı [1] | CLIP ViT-L / Vicuna-7B | 13,8 | 28,2 |
+| VRSBench | GPT-4V, eğitimsiz [1] | – | 8,6 | 19,1 |
+| VRSBench | GeoChat, eğitimsiz [1] | CLIP ViT-L / Vicuna-7B | 1,4 | 0,4 |
+| VRSBench | **Bizim, ResNet-18 sabit** | ResNet-18 / sıfırdan Transformer | 7,8 | 19,6 |
+| VRSBench | **Bizim, son bölümü eğitilen** | ResNet-18 / sıfırdan Transformer | 7,9 | 17,6 |
+| CapERA | TimeSformer sabit, 8 kare [4] | TimeSformer / GPT benzeri | 22,9 | 60,4 |
+| CapERA | MaxViT-S, 8 kare, zamansal [4] | MaxViT-S / GPT benzeri | 21,7 | 53,4 |
+| CapERA | **Bizim, sıfırdan** | ResNet-18 / sıfırdan Transformer | 7,8 | 36,3 |
+| RSICD | ResNet + GPT-2, 5 aday [3] | ResNet-152 / GPT-2 | 29,5 | 82,4 |
+| RSICD | ConvNeXt + GPT-2, 5 aday [3] | ConvNeXt / GPT-2 | 31,7 | 85,1 |
+| RSICD | MLAT ([5]'teki tablodan) | ResNet-50 | 43,0 | 265,6 |
+| RSICD | **Bizim, RSICD'de hiç eğitilmeden** | ResNet-18 / sıfırdan Transformer | 0,8 | 0,2 |
+| Türkçe MS COCO | CNN + LSTM [6] | – / LSTM | 3,5 | 52,8 |
+
+RSICD satırlarımız yayınlarla aynı işi ölçmez: onlar RSICD ile eğitilmiş, bizimki yalnızca VRSBench ile. [3] ve [5]
+aynı veri setinde çok farklı CIDEr veriyor; yayınların kendi arasında da ölçüm biçimi aynı değil.
+[6] iki sütun veriyor; yüksek olanı yazıldı, sütunların farkı doğrulanmadı.
+
+**Kodlayıcının etkisi yayınlarda küçük:** [5] kendi sisteminde ResNet-50'den ResNet-152'ye geçince CIDEr'ı 280,3'ten
+283,1'e çıkarıyor. [4] sabit video kodlayıcının (60,4) ince ayarlıdan (54,4) iyi olduğunu buluyor.
+
+**Eksiklerimiz**
+
+| Eksik | Yayınlarda | Bizde | Ne yapıyoruz |
+|---|---|---|---|
+| Eğitim verisi az | VRSBench'te 20.264 görüntü [1] | 4.500 (%22) | Kalan görüntülerin çevirisi gerekir; ayrı karar |
+| Metin yazan bölüm hazır değil | GPT-2 [3], Vicuna [1] | Sıfırdan | QLoRA (Ç6) ve Ç12 |
+| Tek aday cümle | 5 aday [2, 3] | 1 | Aday sayısı doğrulama verisinde denenecek |
+| Ayar araması yok | – | Tek ayar takımı | Yukarıdaki arama |
+| Kodlayıcı küçük | ResNet-50/152, ConvNeXt, CLIP | ResNet-18 | ResNet-50 denemesi |
+| Erken durdurma kısa ve kayba göre | 8–10 tur, ROUGE-L'ye göre [2, 3] | 4 tur, kayba göre | Seçilen ayarda doğrulama metin puanları da verilecek |
+| Videoda zaman bilgisi zayıf | Video verisiyle eğitilmiş kodlayıcı [4] | Kare başına ResNet + konum | Sınırlılık olarak yazılacak |
+| Puana göre son eğitim yok | CIDEr ile pekiştirmeli eğitim [5] | Yok | Sınırlılık olarak yazılacak |
+
+[1] Li vd., VRSBench, 2024, [arXiv 2406.12384](https://arxiv.org/abs/2406.12384) ·
+[2] Das ve Sharma, MsEdF, 2025, [arXiv 2502.09282](https://arxiv.org/abs/2502.09282) ·
+[3] Das vd., CNN'lerin Transformer tabanlı betimlemedeki rolü, 2025, [arXiv 2502.16095](https://arxiv.org/abs/2502.16095) ·
+[4] Bashmal vd., CapERA, 2023, [Remote Sensing 15(8) 2139](https://www.mdpi.com/2072-4292/15/8/2139) ·
+[5] Liu vd., SFDR, 2025, [arXiv 2503.23453](https://arxiv.org/abs/2503.23453) ·
+[6] Yıldız vd., Türkçe MS COCO, 2020, [Gazi Üniv. Müh. Mim. Fak. Dergisi 35(4)](https://dergipark.org.tr/tr/download/article-file/1211769)
 
 Küçük gerçek eğitim adımlarıyla SentencePiece checkpoint yükleme, iki aşama/devam,
 önceki ResNet bloklarının değişmemesi ve layer4 gradyanları test edilir. 2026-12-15

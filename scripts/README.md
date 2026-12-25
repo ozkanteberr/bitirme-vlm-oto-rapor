@@ -12,6 +12,7 @@ Tek komutluk yardımcılar (girdi/çıktı örnekleri ana README'de):
 - `python -m src.captioning.training_data --help` → TRAIN içinden eğitim/doğrulama ayırma
 - `python -m src.captioning.train --help` → ResNet + Transformer eğitimi
 - `python -m src.captioning.encoder_trial --help` → ResNet-18 / ResNet-50 karşılaştırması
+- `python -m src.captioning.hyper_search --help` → ResNet + Transformer ayar araması
 - `python -m src.captioning.infer_baseline --help` → checkpoint ile çıkarım
 - `python -m src.eval.captions --help` → beş betimleme metriği
 - `python -m src.eval.structured --help` → mAP, IDF1, MOTA, MAE

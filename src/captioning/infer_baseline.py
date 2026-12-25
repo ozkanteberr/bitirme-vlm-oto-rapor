@@ -24,12 +24,14 @@ def main(argv=None):
     ap.add_argument("--device", default="auto")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--beams", type=int, default=1, help="Birlikte izlenen aday cümle sayısı; 1 = eski yöntem")
     a = ap.parse_args(argv)
     rows = read_manifest(a.manifest)
     checkpoint = torch.load(a.checkpoint, map_location="cpu", weights_only=True)
     cfg, vocabulary = checkpoint["config"], from_checkpoint(checkpoint)
     checkpoint_sha = digest(a.checkpoint)
-    identity = fingerprint(rows, cfg, {"checkpoint_sha256": checkpoint_sha})
+    decoding = {"beams": a.beams} if a.beams != 1 else {}  # eski deneylerin kimliği değişmesin
+    identity = fingerprint(rows, cfg, {"checkpoint_sha256": checkpoint_sha, **decoding})
     if a.out.exists():
         if not a.resume:
             raise FileExistsError(a.out)
@@ -38,7 +40,7 @@ def main(argv=None):
     else:
         a.out.mkdir(parents=True)
         atomic_json(a.out / "experiment.json", {"fingerprint": identity, "config": cfg,
-                                               "checkpoint_sha256": checkpoint_sha, "manifest": rows})
+                                               "checkpoint_sha256": checkpoint_sha, "manifest": rows, **decoding})
     (a.out / "records").mkdir(exist_ok=True)
     device = select_device(a.device)
     model = CaptionModel(vocabulary.vocab_size, cfg, load_pretrained=False).to(device)
@@ -57,7 +59,8 @@ def main(argv=None):
                 continue
             frames = load_frames(row["path"], row["media_type"], cfg).unsqueeze(0).to(device)
             valid = torch.ones(frames.shape[:2], dtype=torch.bool, device=device)
-            ids = model.generate(frames, valid)[0].tolist()
+            ids = (model.generate(frames, valid) if a.beams == 1 else
+                   model.beam_search(frames, valid, a.beams))[0].tolist()
             if 2 not in ids:
                 raise ValueError("Üretim max_tokens sınırında kesildi")
             text = vocabulary.decode(ids)
@@ -76,7 +79,7 @@ def main(argv=None):
                      "time_s": round(i * (metadata["n_frames"] - 1) / max(1, n - 1)) / metadata["fps"]}
                     for i in range(n)], "time_basis": "frame_index/fps"}
             evidence = make_evidence(Path(row["path"]), row["media_type"], row["dataset"], metadata,
-                                     sampling, text, f"{encoder_name(cfg)}-transformer", {"prompt_id": "baseline_greedy_v1"},
+                                     sampling, text, f"{encoder_name(cfg)}-transformer", {"prompt_id": "baseline_greedy_v1" if a.beams == 1 else f"baseline_beam{a.beams}_v1"},
                                      str(a.checkpoint), run_id)
             evidence["source"]["id"] = row["id"]
             evidence["source"].pop("path", None)  # manifest yolu data_root'a göre olmak zorunda değil
