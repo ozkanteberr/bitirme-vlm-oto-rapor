@@ -62,7 +62,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | **Şimdi** | | |
 | Ç17 | Rapor videoları için ayrıntılı betimleme istemini seç | – |
 | **Sonra** | | |
-| Ç19 | ResNet modeli için en iyi ayarları ara, yeniden eğit ve ölç | ResNet-50 denemesinin sonucu (Özkan); ikinci aşama için Colab ekran kartı |
+| Ç19 | ResNet modeli için en iyi ayarları ara, yeniden eğit ve ölç | **Başlama:** ayar aramasını Özkan yapıyor. Sonuç gelince kalan adımlar buraya yazılacak |
 | Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA): asıl eğitim ve son ölçüm | Colab ekran kartı |
 | Ç8 | Uydurma incelemesini insan işaretlemesiyle tamamla | İşaretleyecek kişi |
 | Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S2 için Ç17, S1 için Ç19 |
@@ -101,7 +101,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 
 **Neden:** Birinci araştırma sorumuz büyük modelin ResNet-18 + Transformer'dan ne kadar iyi olduğu. ResNet'i şimdiye kadar tek bir ayar takımıyla eğittik, ayar araması yapmadık. Bu yüzden "ResNet'in en iyi sonucu bu" diyemiyoruz. VRSBench'te ana nesne F1 farkı da küçük (0,044); daha iyi ayarla değişebilir.
 
-**Önce ResNet-50 sonucunu bekle.** Özkan, ResNet-18 ile ResNet-50'yi aynı ayarlarla karşılaştırıyor (README, "ResNet-50 denemesi"). Ayar aramasını seçilen modelle yap. ResNet-50 seçilirse aşağıda `configs/baseline.yaml` yerine `configs/baseline_resnet50.yaml` kullan. ResNet-18'in eski sonuçları tabloda kalır.
+**Bu göreve şimdi başlama.** ResNet-50 denemesini ve ayar aramasını Özkan yapıyor (README, "ResNet-50 denemesi" ve "Ayar araması"). Aşağıdaki ilk plan bilgi için duruyor; arama daha geniş bir ayar listesiyle yapılıyor.
 
 **Denenecek ayarlar**
 

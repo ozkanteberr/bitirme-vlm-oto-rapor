@@ -232,6 +232,32 @@ class CaptionModel(nn.Module):
                 break
         return ids
 
+    @torch.no_grad()
+    def beam_search(self, frames, valid_frames, beams):
+        """Tek örnek için `beams` aday cümleyi birlikte izler; sözcük başına ortalama olasılığı en yüksek olanı verir.
+
+        beams=1, generate ile aynı sonucu verir. Bitmeyen aday yalnızca hiçbiri bitmediyse döner."""
+        if frames.shape[0] != 1 or beams < 1:
+            raise ValueError("Aday araması tek örnek ve en az bir aday ister")
+        self.eval()
+        memory, mask = self.encode(frames, valid_frames)
+        ids, scores, finished = torch.ones((1, 1), device=frames.device, dtype=torch.long), torch.zeros(1, device=frames.device), []
+        for _ in range(self.max_tokens - 1):
+            n = ids.shape[0]
+            logits = self.decode(ids, memory.expand(n, -1, -1), mask.expand(n, -1))[:, -1].clone()
+            logits[:, :2] = float("-inf")
+            total = scores[:, None] + logits.log_softmax(-1)
+            values, flat = total.flatten().topk(min(beams - len(finished), total.numel()))
+            ids = torch.cat([ids[flat // logits.shape[1]], (flat % logits.shape[1])[:, None]], dim=1)
+            ended = ids[:, -1].eq(2)
+            finished += [(float(v) / (ids.shape[1] - 1), row[None]) for v, row in zip(values[ended], ids[ended])]
+            ids, scores = ids[~ended], values[~ended]
+            if len(finished) >= beams or not len(ids):
+                break
+        if not finished:
+            return ids[scores.argmax()][None]
+        return max(finished, key=lambda item: item[0])[1]
+
 
 def collate(samples):
     frames, texts = zip(*samples)

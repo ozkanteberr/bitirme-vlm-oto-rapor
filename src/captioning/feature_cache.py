@@ -31,14 +31,17 @@ class FeatureCache:
     def __init__(self, root, model, cfg, media_sha):
         if not model.frozen:
             raise ValueError("Özellik önbelleği yalnızca sabit kodlayıcıyla kullanılır")
-        self.cfg, self.media_sha = cfg, media_sha
+        self.cfg, self.media_sha, self.memory = cfg, media_sha, {}
         self.folder = Path(root) / f"{encoder_name(cfg)}_{encoder_fingerprint(model, cfg)[:16]}"
 
     def path(self, row):
         return self.folder / f"{self.media_sha[row['path']]}.npy"
 
     def load(self, row):
-        return torch.from_numpy(np.load(self.path(row)))
+        path = self.path(row)
+        if path not in self.memory:  # ilk turdan sonra diskten okunmaz (5.000 görüntüde en çok 2 GB bellek)
+            self.memory[path] = torch.from_numpy(np.load(path))
+        return self.memory[path]
 
     @torch.no_grad()
     def build(self, rows, model, device, frame_cache=None):
