@@ -801,7 +801,8 @@ göre. Metinler tohum 7 ile seçilen aynı 20 doğrulama görüntüsünde üreti
 - Seçilen hız denenen aralığın üst ucundadır. 0,0004 denemesi asıl eğitimden önce yapılmadı, **sonradan yapılacak:** aynı 1.000
   örnek, `--learning-rate 0.0004 --limit-train 1000 --epochs 1`, ayrı `--out`. **Kural (sonuçtan önce yazıldı):** kaybı
   1,265'ten düşükse asıl eğitim 0,0004 ile yinelenir ve iki asıl eğitimden doğrulama kaybı düşük olan seçilir; değilse
-  aşağıdaki sonuç kalır. Test puanlarına bakılmaz, iki sonuç da yazılır.
+  aşağıdaki sonuç kalır ve aynı ayar ikinci tohumla (7) eğitilir; bu yalnızca tohuma bağlı oynamayı gösterir,
+  ana sonucun yerine geçmez. Seçimde test puanlarına bakılmaz, iki sonuç da yazılır.
 
 ### Asıl eğitim ve son ölçüm
 
