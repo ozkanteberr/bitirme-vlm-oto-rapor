@@ -1,4 +1,4 @@
-"""ResNet18 + Transformer karşılaştırmasını TRAIN içinden ayrılmış doğrulamayla eğitir."""
+"""ResNet + Transformer karşılaştırmasını TRAIN içinden ayrılmış doğrulamayla eğitir."""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +13,7 @@ from torch.utils.data import DataLoader, Dataset
 from src.captioning.baseline import CaptionModel, collate, load_frames
 from src.captioning.batch import atomic_json
 from src.captioning.dataset import ROOT, digest, read_manifest
+from src.captioning.feature_cache import FeatureCache
 from src.common.config import load_config
 from src.captioning.tokenizer import SentencePieceTokenizer, corpus_hash, from_checkpoint, length_report
 
@@ -39,17 +40,18 @@ def check_splits(train, val):
 
 
 class CaptionDataset(Dataset):
-    def __init__(self, rows, vocabulary, cfg, frame_cache=None):
+    def __init__(self, rows, vocabulary, cfg, frame_cache=None, features=None):
         self.rows = [(row, text) for row in rows for text in row["refs_tr"]]
-        self.vocabulary, self.cfg, self.frame_cache = vocabulary, cfg, frame_cache
+        self.vocabulary, self.cfg, self.frame_cache, self.features = vocabulary, cfg, frame_cache, features
 
     def __len__(self):
         return len(self.rows)
 
     def __getitem__(self, index):
         row, text = self.rows[index]
-        return (load_frames(row["path"], row["media_type"], self.cfg, cache_dir=self.frame_cache),
-                self.vocabulary.encode(text, self.cfg["model"]["max_tokens"]))
+        visual = (self.features.load(row) if self.features else
+                  load_frames(row["path"], row["media_type"], self.cfg, cache_dir=self.frame_cache))
+        return visual, self.vocabulary.encode(text, self.cfg["model"]["max_tokens"])
 
 
 def select_device(name):
@@ -59,14 +61,14 @@ def select_device(name):
                         "mps" if torch.backends.mps.is_available() else "cpu")
 
 
-def epoch_loss(model, loader, device, optimizer=None, grad_clip=1.0):
+def epoch_loss(model, loader, device, optimizer=None, grad_clip=1.0, precomputed=False):
     model.train(optimizer is not None)
     total_loss, total_tokens = 0.0, 0
     criterion = torch.nn.CrossEntropyLoss(ignore_index=0, reduction="sum")
     with torch.set_grad_enabled(optimizer is not None):
         for frames, valid, ids in loader:
             frames, valid, ids = frames.to(device), valid.to(device), ids.to(device)
-            logits = model(frames, valid, ids[:, :-1])
+            logits = model(frames, valid, ids[:, :-1], precomputed)
             labels = ids[:, 1:]
             count = int(labels.ne(0).sum())
             loss = criterion(logits.reshape(-1, logits.shape[-1]), labels.reshape(-1))
@@ -179,11 +181,19 @@ def main(argv=None):
                     help="İlk aşama: yalnızca tokenizer bu best.pt dosyasından; ağırlıklar sıfırdan (denetim koşusu)")
     ap.add_argument("--frame-cache", type=Path,
                     help="Küçültülmüş video karelerinin yerel önbelleği; sonucu değiştirmez, yalnızca hızlandırır")
+    ap.add_argument("--feature-cache", type=Path,
+                    help="Yalnızca ilk aşama: sabit ResNet'in özelliklerini bir kez hesaplayıp yerel klasörde saklar; "
+                         "ekran kartı olmadan da eğitilebilir")
+    ap.add_argument("--seed", type=int, help="Ayar dosyasındaki tohum yerine (aynı ayarı tekrarlamak için)")
     a = ap.parse_args(argv)
+    if a.feature_cache and a.stage != "frozen":
+        raise ValueError("--feature-cache yalnızca kodlayıcının sabit kaldığı ilk aşamada kullanılır")
     transfer_path = a.warm_start or a.tokenizer_checkpoint
     if transfer_path and (a.stage != "frozen" or a.tokenizer_dir or (a.warm_start and a.tokenizer_checkpoint)):
         raise ValueError("--warm-start / --tokenizer-checkpoint tek başına ve yalnızca ilk aşamada kullanılır")
     cfg = stage_config(load_config(a.config), a.stage)
+    if a.seed is not None:
+        cfg["seed"] = a.seed
     train, val = read_manifest(a.train_manifest), read_manifest(a.val_manifest)
     check_splits(train, val)
     checkpoint = None
@@ -268,8 +278,13 @@ def main(argv=None):
         model.load_state_dict(checkpoint["model"])
         optimizer.load_state_dict(checkpoint["optimizer"])
         start, best, stale, history = (checkpoint[k] for k in ("epoch", "best", "stale", "history"))
+    features = None
+    if a.feature_cache:
+        features = FeatureCache(a.feature_cache, model, cfg,
+                                {row["path"]: item["sha256"] for row, item in zip(train + val, identity["media_sha256"])})
+        features.build(train + val, model, device, a.frame_cache)
     a.out.mkdir(parents=True, exist_ok=True)
-    atomic_json(a.out / "experiment.json", {**identity, "device": str(device), "vocabulary_size": tokenizer.vocab_size,
+    atomic_json(a.out / "experiment.json", {**identity, "device": str(device), "feature_cache": bool(features), "vocabulary_size": tokenizer.vocab_size,
                                            "tokenizer_sha256": tokenizer.sha256,
                                            "torch_version": str(torch.__version__),
                                            "parameter_groups": [{"name": g["name"], "lr": g["lr"],
@@ -284,11 +299,12 @@ def main(argv=None):
         random.seed(cfg["seed"] + epoch)
         generator = torch.Generator().manual_seed(cfg["seed"] + epoch)
         def loader(rows, shuffle):
-            return DataLoader(CaptionDataset(rows, tokenizer, cfg, a.frame_cache), batch_size=cfg["train"]["batch_size"],
+            return DataLoader(CaptionDataset(rows, tokenizer, cfg, a.frame_cache, features), batch_size=cfg["train"]["batch_size"],
                               shuffle=shuffle, collate_fn=collate, generator=generator,
                               num_workers=cfg["train"]["workers"])
-        training_loss = epoch_loss(model, loader(train, True), device, optimizer, cfg["train"]["grad_clip"])
-        validation_loss = epoch_loss(model, loader(val, False), device)
+        training_loss = epoch_loss(model, loader(train, True), device, optimizer, cfg["train"]["grad_clip"],
+                                   precomputed=bool(features))
+        validation_loss = epoch_loss(model, loader(val, False), device, precomputed=bool(features))
         improved = validation_loss < best
         best, stale = (validation_loss, 0) if improved else (best, stale + 1)
         history.append({"epoch": epoch + 1, "train_loss": training_loss, "validation_loss": validation_loss})

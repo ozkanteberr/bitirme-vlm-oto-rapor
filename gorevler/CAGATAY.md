@@ -62,7 +62,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | **Şimdi** | | |
 | Ç17 | Rapor videoları için ayrıntılı betimleme istemini seç | – |
 | **Sonra** | | |
-| Ç19 | ResNet modeli için en iyi ayarları ara, yeniden eğit ve ölç | Colab ekran kartı |
+| Ç19 | ResNet modeli için en iyi ayarları ara, yeniden eğit ve ölç | ResNet-50 denemesinin sonucu (Özkan); ikinci aşama için Colab ekran kartı |
 | Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA): asıl eğitim ve son ölçüm | Colab ekran kartı |
 | Ç8 | Uydurma incelemesini insan işaretlemesiyle tamamla | İşaretleyecek kişi |
 | Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S2 için Ç17, S1 için Ç19 |
@@ -101,6 +101,8 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 
 **Neden:** Birinci araştırma sorumuz büyük modelin ResNet-18 + Transformer'dan ne kadar iyi olduğu. ResNet'i şimdiye kadar tek bir ayar takımıyla eğittik, ayar araması yapmadık. Bu yüzden "ResNet'in en iyi sonucu bu" diyemiyoruz. VRSBench'te ana nesne F1 farkı da küçük (0,044); daha iyi ayarla değişebilir.
 
+**Önce ResNet-50 sonucunu bekle.** Özkan, ResNet-18 ile ResNet-50'yi aynı ayarlarla karşılaştırıyor (README, "ResNet-50 denemesi"). Ayar aramasını seçilen modelle yap. ResNet-50 seçilirse aşağıda `configs/baseline.yaml` yerine `configs/baseline_resnet50.yaml` kullan. ResNet-18'in eski sonuçları tabloda kalır.
+
 **Denenecek ayarlar**
 
 | Sıra | Ayar | `configs/baseline.yaml` içindeki adı | Şu anki | Denenecek |
@@ -114,7 +116,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 **Nasıl:**
 1. **Seçme kuralını sonuçlara bakmadan README'ye yaz.** 1–4. sıralar için ölçü, 500 VRSBench doğrulama örneğindeki kayıptır; en düşük olan seçilir.
 2. **Sırayla ilerle.** Önce en iyi öğrenme hızını bul ve sabitle, sonra dropout'u, sonra katman sayısını dene. Bütün birleşimleri denemek gerekmez.
-3. **Yalnızca ilk aşamayı çalıştır.** 1–3. sıralar için 6 yeni eğitim yeter. Tur sınırı (20) ve erken durdurma (4) aynı kalsın; böylece eldeki 0,0003 sonucu (doğrulama kaybı 2,893) yeniden eğitilmeden karşılaştırmaya girer. Her deneme ayrı ayar dosyası ve ayrı klasör ister. Eğitim verisi ve parçalayıcı, eski deneyin (`outputs/baseline_vrs_sentencepiece_20261216`) klasöründen alınır:
+3. **Yalnızca ilk aşamayı çalıştır.** 1–3. sıralar için 6 yeni eğitim yeter. Tur sınırı (20) ve erken durdurma (4) aynı kalsın; böylece ResNet-50 denemesindeki 0,0003 sonucu (tohum 42) yeniden eğitilmeden karşılaştırmaya girer. Komuta `--feature-cache /content/ozellik` eklersen bu adım ekran kartı istemez. Her deneme ayrı ayar dosyası ve ayrı klasör ister. Eğitim verisi ve parçalayıcı, eski deneyin (`outputs/baseline_vrs_sentencepiece_20261216`) klasöründen alınır:
 
    ```bash
    python -m src.captioning.train --stage frozen --config <deneme ayarı>.yaml --train-manifest <eski deney>/data/train.jsonl --val-manifest <eski deney>/data/validation.jsonl --tokenizer-dir <eski deney>/tokenizer --out <arama>/<deneme adı>

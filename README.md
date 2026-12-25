@@ -10,7 +10,7 @@ Girdi: uydu/hava görüntüsü veya kısa İHA videosu.
 görüntü / video
    │
    ▼  ALGI KATMANI
-   ├─ src/captioning   betimleme (VLM ana model, ResNet18+Transformer karşılaştırma)
+   ├─ src/captioning   betimleme (VLM ana model, ResNet+Transformer karşılaştırma)
    ├─ src/events       olay sınıflandırma (CapERA, 25 sınıf)
    ├─ src/detection    nesne tespiti (YOLO / RT-DETR / CenterNet)
    └─ src/tracking     çoklu nesne takibi (SORT / ByteTrack)
@@ -418,6 +418,28 @@ metrik imzalarını, kaynak özetlerini, `metrics_comparison.csv/json` ve PNG/SV
 `test_vrs_eval_500_20261216/metrics_comparison.csv` dosyasındadır.
 VRSBench değerlendirme ve RSICD test görüntüleri eğitime alınmaz.
 Medya, çeviriler, tokenizer ve ağırlıklar Git dışındaki çıktı dizininde kalır.
+
+### ResNet-50 denemesi (sonuç bekleniyor)
+
+Soru: Görüntüyü okuyan bölüm ResNet-18 yerine daha derin ResNet-50 olursa betimleme iyileşir mi?
+ResNet-18 sonuçları silinmez, ResNet-50 yanına eklenir.
+
+- **Tek fark:** `configs/baseline_resnet50.yaml`, `configs/baseline.yaml` ile kodlayıcı dışında aynıdır. İkisi de
+  ImageNet V1 ağırlığıyla başlar. Eğitim ve doğrulama örnekleri ile parçalayıcı eski deneydekidir (4.500 / 500 görüntü).
+- **Tekrar:** İki kodlayıcı da aynı koşullarda üçer tohumla (42, 43, 44) eğitilir, yalnızca ilk aşama (ResNet sabit).
+- **Seçme kuralı (sonuçlardan önce yazıldı):** ResNet-50, ortalama doğrulama kaybı daha düşükse ve fark tohumlar
+  arasındaki en büyük oynamadan fazlaysa seçilir. Aksi hâlde ResNet-18 kalır. Test kümelerine bakılmaz.
+- **Sınır:** Öğrenme hızı ve diğer ayarlar ikisinde de aynıdır; ResNet-50'nin en iyi ayarı farklı olabilir. Ayar araması
+  (Ç19) seçilen kodlayıcıyla yapılır.
+
+`notebooks/06_resnet50_deneme.ipynb` ya da:
+
+```bash
+python -m src.captioning.encoder_trial --data <eski deney>/data --tokenizer-dir <eski deney>/tokenizer --feature-cache /content/ozellik --out <yeni klasör>
+```
+
+`--feature-cache` sabit ResNet'in özelliklerini bir kez hesaplayıp yerel diskte saklar. Sonuç görüntüden eğitimle
+aynıdır (testi var), ama ekran kartı gerekmez. İkinci aşamada (`layer4` açık) kullanılamaz.
 
 Küçük gerçek eğitim adımlarıyla SentencePiece checkpoint yükleme, iki aşama/devam,
 önceki ResNet bloklarının değişmemesi ve layer4 gradyanları test edilir. 2026-12-15
