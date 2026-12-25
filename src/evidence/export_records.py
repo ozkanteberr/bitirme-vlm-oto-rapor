@@ -17,7 +17,8 @@ from pathlib import Path
 
 from src.evidence.schema import validate_evidence
 
-SYSTEM_MODEL = {"S1": lambda model: model == "resnet18-transformer", "S2": lambda model: model != "resnet18-transformer"}
+S1_MODELS = ("resnet18-transformer", "resnet50-transformer")
+SYSTEM_MODEL = {"S1": lambda model: model in S1_MODELS, "S2": lambda model: model not in S1_MODELS}
 MANIFEST = "_kanit_listesi.json"
 
 

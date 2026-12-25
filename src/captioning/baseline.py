@@ -1,4 +1,4 @@
-"""ResNet18 + nedensel Transformer çözücü: görüntü ve örneklenmiş video kareleri."""
+"""ResNet (18 veya 50) + nedensel Transformer çözücü: görüntü ve örneklenmiş video kareleri."""
 from __future__ import annotations
 
 import collections
@@ -14,6 +14,15 @@ import torch
 from torch import nn
 
 SPECIAL = ["<pad>", "<bos>", "<eos>", "<unk>"]
+ENCODERS = ("resnet18", "resnet50")
+
+
+def encoder_name(cfg):
+    """Ayarda `model.encoder` yoksa ResNet-18: eski ayarlar ve checkpoint'ler aynı anlama gelir."""
+    name = cfg["model"].get("encoder", "resnet18")
+    if name not in ENCODERS:
+        raise ValueError(f"Bilinmeyen görüntü kodlayıcı: {name}; seçenekler: {', '.join(ENCODERS)}")
+    return name
 
 
 def tokens(text):
@@ -134,12 +143,12 @@ def load_frames(path, media_type, cfg, cache_dir=None):
 class CaptionModel(nn.Module):
     def __init__(self, vocab_size, cfg, *, load_pretrained=True):
         super().__init__()
-        from torchvision.models import ResNet18_Weights, resnet18
+        from torchvision import models
         m = cfg["model"]
         if cfg["data"]["image_size"] % 32 or m["max_tokens"] < 3 or m["max_frames"] < 1:
             raise ValueError("image_size 32'nin katı, max_tokens>=3 ve max_frames>=1 olmalı")
-        resnet = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1
-                          if m["pretrained"] and load_pretrained else None)
+        # İki kodlayıcı da ImageNet V1 ağırlığıyla başlar; V2 başka bir eğitim tarifidir ve karşılaştırmayı bozar.
+        resnet = getattr(models, encoder_name(cfg))(weights="IMAGENET1K_V1" if m["pretrained"] and load_pretrained else None)
         self.encoder = nn.Sequential(*list(resnet.children())[:-2])
         blocks = m.get("encoder_trainable_blocks", [] if m["freeze_encoder"] else ["all"])
         if set(blocks) - {"all", "layer1", "layer2", "layer3", "layer4"}:
@@ -154,7 +163,7 @@ class CaptionModel(nn.Module):
         self.encoder.requires_grad_(False)
         for name in blocks:
             (self.encoder if name == "all" else self.encoder_blocks[name]).requires_grad_(True)
-        self.project = nn.Linear(512, m["d_model"])
+        self.project = nn.Linear(resnet.fc.in_features, m["d_model"])  # ResNet-18: 512, ResNet-50: 2048
         n_positions = (cfg["data"]["image_size"] // 32) ** 2 * m["max_frames"]
         self.visual_position = nn.Embedding(n_positions, m["d_model"])
         self.embedding = nn.Embedding(vocab_size, m["d_model"], padding_idx=0)
@@ -182,9 +191,12 @@ class CaptionModel(nn.Module):
                         module.eval()
         return self
 
-    def encode(self, frames, valid_frames):
+    def encode(self, frames, valid_frames, precomputed=False):
+        """precomputed: `frames` görüntü değil, sabit kodlayıcının önceden hesaplanmış özellikleridir."""
         b, t, c, h, w = frames.shape
-        features = self.encoder(frames.reshape(b * t, c, h, w))
+        features = frames.reshape(b * t, c, h, w)
+        if not precomputed:
+            features = self.encoder(features)
         _, channels, height, width = features.shape
         memory = features.reshape(b, t, channels, height * width).permute(0, 1, 3, 2).reshape(b, -1, channels)
         memory = self.project(memory)
@@ -200,8 +212,8 @@ class CaptionModel(nn.Module):
                               memory_key_padding_mask=memory_mask)
         return self.output(hidden)
 
-    def forward(self, frames, valid_frames, ids):
-        return self.decode(ids, *self.encode(frames, valid_frames))
+    def forward(self, frames, valid_frames, ids, precomputed=False):
+        return self.decode(ids, *self.encode(frames, valid_frames, precomputed))
 
     @torch.no_grad()
     def generate(self, frames, valid_frames):

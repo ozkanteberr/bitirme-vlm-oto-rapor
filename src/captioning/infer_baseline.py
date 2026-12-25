@@ -8,7 +8,7 @@ from pathlib import Path
 
 import torch
 
-from src.captioning.baseline import CaptionModel, load_frames
+from src.captioning.baseline import CaptionModel, encoder_name, load_frames
 from src.captioning.tokenizer import from_checkpoint
 from src.captioning.batch import atomic_json, error_label, fingerprint, record_path
 from src.captioning.dataset import digest, read_manifest
@@ -76,7 +76,7 @@ def main(argv=None):
                      "time_s": round(i * (metadata["n_frames"] - 1) / max(1, n - 1)) / metadata["fps"]}
                     for i in range(n)], "time_basis": "frame_index/fps"}
             evidence = make_evidence(Path(row["path"]), row["media_type"], row["dataset"], metadata,
-                                     sampling, text, "resnet18-transformer", {"prompt_id": "baseline_greedy_v1"},
+                                     sampling, text, f"{encoder_name(cfg)}-transformer", {"prompt_id": "baseline_greedy_v1"},
                                      str(a.checkpoint), run_id)
             evidence["source"]["id"] = row["id"]
             evidence["source"].pop("path", None)  # manifest yolu data_root'a göre olmak zorunda değil

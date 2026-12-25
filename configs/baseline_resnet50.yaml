@@ -1,0 +1,41 @@
+# ResNet-50 denemesi. baseline.yaml ile tek farkı `model.encoder`; başka ayar değiştirilmez (testle denetlenir).
+seed: 42
+validation_fraction: 0.1     # yalnızca kaynak TRAIN içinden, örnek kimliği bazında
+model:
+  encoder: resnet50
+  pretrained: true          # ImageNet V1 ağırlığı; ilk kullanımda indirilir
+  freeze_encoder: true
+  encoder_trainable_blocks: []
+  freeze_batch_norm: true
+  d_model: 256
+  nhead: 8
+  num_layers: 3
+  dim_feedforward: 1024
+  dropout: 0.1
+  max_tokens: 160            # 4.501 TRAIN açıklamasında BOS/EOS dahil en uzun 156 (2026-12-16).
+  max_frames: 8
+tokenizer:
+  model_type: unigram
+  vocab_size: 8000
+  character_coverage: 1.0
+  max_sentence_length: 16384
+  max_truncation_fraction: 0.01  # Uzunluk seçimi yalnızca eğitim açıklamalarında yapılır.
+data:
+  image_size: 224
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+train:
+  epochs: 20
+  batch_size: 16
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  grad_clip: 1.0
+  patience: 4
+  workers: 2
+  device: auto
+fine_tune:
+  trainable_blocks: [layer4]
+  epochs: 10
+  decoder_learning_rate: 0.00003
+  encoder_learning_rate: 0.000003
+  patience: 3
