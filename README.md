@@ -442,7 +442,7 @@ ResNet-18 sonuçları silinmez, ResNet-50 yanına eklenir.
 ResNet-50 ortalamada 0,008 daha iyi, ama fark kendi tohumları arasındaki oynamadan (0,019) küçük. **Kurala göre bu
 ayarlarla ResNet-18 kalır.** Altı eğitimde de en iyi tur 8, sonra ezber başlıyor. ResNet-18'in tohum 42 sonucu eski
 deneyle (2,893) tutarlı. Bu, ResNet-50'nin işe yaramadığını değil, bu ayarlarla üstünlüğünün gösterilemediğini söyler.
-Kesin seçim, iki kodlayıcı da kendi en iyi ayarıyla yarıştıktan sonra yapılır.
+Kesin seçim aşağıdaki aramayla yapıldı: iki kodlayıcı kendi en iyi ayarıyla yarışınca **ResNet-50 seçildi**.
 
 `notebooks/06_resnet50_deneme.ipynb` ya da:
 
@@ -453,7 +453,7 @@ python -m src.captioning.encoder_trial --data <eski deney>/data --tokenizer-dir 
 `--feature-cache` sabit ResNet'in özelliklerini bir kez hesaplayıp yerel diskte saklar. Sonuç görüntüden eğitimle
 aynıdır (testi var), ama ekran kartı gerekmez. İkinci aşamada (`layer4` açık) kullanılamaz.
 
-### Ayar araması (sonuç bekleniyor)
+### Ayar araması
 
 `src/captioning/hyper_search.py`, yalnızca eğitim verisinden ayrılan 500 doğrulama görüntüsündeki kayba bakar.
 
@@ -473,6 +473,65 @@ aynıdır (testi var), ama ekran kartı gerekmez. İkinci aşamada (`layer4` aç
 3. **Seçim:** Yeni tohumların ortalama doğrulama kaybı en düşük olan ayar. Kodlayıcı kararı yukarıdaki kuralladır.
 
 Üst sınır 40 turdur (eskiden 20), erken durdurma aynıdır (4 tur). Test kümelerine bakılmaz.
+
+**Sonuç (27 Aralık 2026, Colab T4, 72 eğitim, 500 doğrulama görüntüsü, düşük olan iyi): ResNet-50, ayar 9.**
+Üç yeni tohumla doğrulanan ayarlar:
+
+| Kodlayıcı | Ayar | Tohum 43 | Tohum 44 | Tohum 45 | Ortalama |
+|---|---|---:|---:|---:|---:|
+| ResNet-18 | **9 (seçilen)** | 2,791 | 2,798 | 2,789 | **2,793** |
+| ResNet-18 | 23 | 2,812 | 2,817 | 2,814 | 2,814 |
+| ResNet-18 | 4 | 2,830 | 2,829 | 2,827 | 2,829 |
+| ResNet-18 | 0 (eski ayar) | 2,889 | 2,899 | 2,907 | 2,898 |
+| ResNet-50 | **9 (seçilen)** | 2,773 | 2,768 | 2,772 | **2,771** |
+| ResNet-50 | 6 | 2,801 | 2,793 | 2,793 | 2,796 |
+| ResNet-50 | 23 | 2,808 | 2,816 | 2,804 | 2,809 |
+| ResNet-50 | 0 (eski ayar) | 2,880 | 2,900 | 2,879 | 2,886 |
+
+| Ayar no | Hız | Dropout | Katman | Genişlik | Yığın | Yumuşatma | Hız planı |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 0 | 0,0003 | 0,1 | 3 | 256 | 16 | 0 | sabit |
+| 4 | 0,0003 | 0,5 | 3 | 256 | 16 | 0,1 | ısınma + azalma |
+| 6 | 0,0001 | 0,3 | 3 | 512 | 16 | 0,1 | sabit |
+| **9** | 0,0003 | 0,3 | 3 | 512 | 16 | 0,1 | ısınma + azalma |
+| 23 | 0,001 | 0,3 | 2 | 256 | 16 | 0,1 | sabit |
+
+- **Kodlayıcı kararı:** İki model de ayar 9'dayken ResNet-50'nin kazancı 0,021, tohumlar arasındaki en büyük oynama 0,010.
+  Kurala göre ResNet-50 seçildi. Taramadaki 24 ayarın 21'inde de ResNet-50 daha iyi.
+- **Neden bu ayar:** Yeni tohumlarda ortalaması en düşük olduğu için. Eski ayara göre kayıp ResNet-18'de 0,106, ResNet-50'de
+  0,115 düştü.
+- **Taramadaki eğilim:** ResNet-50'de ortalama kayıp dropout 0,1 / 0,3 / 0,5 için 2,888 / 2,825 / 2,911; etiket yumuşatma
+  0 / 0,1 için 2,885 / 2,847; yığın 16 / 64 için 2,855 / 2,919. Ezberi azaltan orta düzey dropout ve yumuşatma işe yarıyor
+  görünüyor. Ayarlar birlikte değiştiği için bu, her ayarın tek başına etkisi değildir (öğrenemeyen ayar 2 ve 20 hariç).
+- **Öğrenemeyenler:** Ayar 20 iki kodlayıcıda, ayar 2 yalnızca ResNet-50'de öğrenemedi. İkisinde de hız 0,001, 4 katman ve
+  genişlik 256.
+- **Sınırlar:** Bu değerler doğrulama kaybıdır, test puanı değildir. 432 birleşimin 24'ü denendi. Seçilen genişlik (512) ve
+  yığın (16) denenen aralığın ucundadır. Dropout 0,5 kullanan bazı ayarlar 40 tur sınırında hâlâ iyileşiyordu.
+
+Yukarıdaki test tablolarındaki ResNet-18 puanları eski ayarla alınmıştır; seçilen modelin test puanı henüz yoktur.
+
+### Son ResNet bölümünü eğitme: `layer4` (sonuç bekleniyor)
+
+İlk aşamada ResNet sabitti. `src/captioning/layer4_trial.py`, seçilen modelin (ResNet-50, ayar 9) son bölümünü de küçük
+bir hızla eğitir. Eski üç eğitimde bu aşamanın en iyi turu hep ilk turdu, yani model hemen ezbere kaydı. Bu yüzden bugünkü
+hızın yanında, her seferinde tek hızı değiştiren iki seçenek daha denenir:
+
+| Ad | ResNet hızı | Metin bölümünün hızı | Neden |
+|---|---:|---:|---|
+| `bugunku` | 0,000003 | 0,00003 | Eski deneyin ayarı |
+| `yavas_metin` | 0,000003 | 0,00001 | Metin bölümü daha yavaş ezberlesin |
+| `hizli_resnet` | 0,00001 | 0,00003 | ResNet görüntülerimize daha çok uyum sağlasın |
+
+- **Tekrar:** Her hız, aramanın üç tohumunun (43, 44, 45) ağırlığından başlar; toplam 9 eğitim, en çok 10 tur, 3 tur sabır.
+- **Seçme kuralı (sonuçlardan önce yazıldı):** Ortalama doğrulama kaybı en düşük hız alınır. İlk aşamaya göre kazancı,
+  ikisinin tohumlar arasındaki en büyük oynamasından fazlaysa `layer4` aşaması kullanılır. Değilse ResNet sabit kalır.
+  Test kümelerine bakılmaz.
+
+`notebooks/06_resnet50_deneme.ipynb` 4. bölüm (ekran kartı gerekir) ya da:
+
+```bash
+python -m src.captioning.layer4_trial --data <eski deney>/data --search <arama klasörü> --work /content/layer4 --out <yeni klasör>
+```
 
 ### Literatürle karşılaştırma
 
@@ -511,8 +570,8 @@ aynı veri setinde çok farklı CIDEr veriyor; yayınların kendi arasında da �
 | Eğitim verisi az | VRSBench'te 20.264 görüntü [1] | 4.500 (%22) | Kalan görüntülerin çevirisi gerekir; ayrı karar |
 | Metin yazan bölüm hazır değil | GPT-2 [3], Vicuna [1] | Sıfırdan | QLoRA (Ç6) ve Ç12 |
 | Tek aday cümle | 5 aday [2, 3] | 1 | Aday sayısı doğrulama verisinde denenecek |
-| Ayar araması yok | – | Tek ayar takımı | Yukarıdaki arama |
-| Kodlayıcı küçük | ResNet-50/152, ConvNeXt, CLIP | ResNet-18 | ResNet-50 denemesi |
+| Ayar araması yoktu | – | Test puanları tek ayar takımıyla | Arama bitti (24 ayar); test, seçilen modelle bir kez yapılacak |
+| Kodlayıcı küçük | ResNet-50/152, ConvNeXt, CLIP | Test puanları ResNet-18 ile | ResNet-50 seçildi; test puanı bekleniyor |
 | Erken durdurma kısa ve kayba göre | 8–10 tur, ROUGE-L'ye göre [2, 3] | 4 tur, kayba göre | Seçilen ayarda doğrulama metin puanları da verilecek |
 | Videoda zaman bilgisi zayıf | Video verisiyle eğitilmiş kodlayıcı [4] | Kare başına ResNet + konum | Sınırlılık olarak yazılacak |
 | Puana göre son eğitim yok | CIDEr ile pekiştirmeli eğitim [5] | Yok | Sınırlılık olarak yazılacak |
