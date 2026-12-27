@@ -26,6 +26,7 @@ from src.captioning.batch import atomic_json
 from src.captioning.hyper_search import mean
 from src.captioning.layer4_trial import CONFIRM_SEEDS, keep_weights, load_search, run_trial
 
+FIXED_WEIGHTS = "sabit_agirliklar"
 BLOCKS = {"sabit": [], "layer3_layer4": ["layer3", "layer4"]}
 
 
@@ -97,9 +98,11 @@ def main(argv=None):
     atomic_json(a.out / "bolumler.json", result)
     (a.out / "bolumler.md").write_text(table(result), encoding="utf-8")
     selected = result["decision"]["selected"]
-    if selected in BLOCKS:  # layer4 kalırsa ağırlıkları zaten --layer4 klasöründedir
-        for seed in CONFIRM_SEEDS:
+    for seed in CONFIRM_SEEDS:
+        if selected in BLOCKS:  # layer4 kalırsa ağırlıkları zaten --layer4 klasöründedir
             keep_weights(a, f"{encoder}_{selected}_tohum{seed}", partial(trial, selected, seed))
+        # decode_trial sabit ResNet'i de cümle yazdırarak karşılaştırır.
+        keep_weights(a, f"{encoder}_sabit_tohum{seed}", partial(trial, "sabit", seed), FIXED_WEIGHTS)
     print(table(result))
     return 0
 
