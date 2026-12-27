@@ -47,7 +47,7 @@ birbiriyle karşılaştırılmaz.
   yüzden öndedir. Görüntüde ne olduğuna bakan ana nesne F1'de Qwen3-VL-30B üç veri setinde de ResNet'lerden yüksektir ve
   farkların %95 güven aralıkları sıfırı içermez.
 - **RSICD'de 4B ile 30B karşılaştırılmaz:** farklı uzunlukta metin isteyen istemlerle ölçüldüler.
-- **Henüz yok:** 4B'nin Türkçe veriyle ince ayarlı sonucu (öğrenme hızı seçildi, asıl eğitim bekliyor), insan değerlendirmesi, S1–S5 karşılaştırması.
+- **Henüz yok:** seçilen ResNet-50 modellerinin test puanı ("Son test" bölümü), 4B'nin Türkçe veriyle ince ayarlı sonucu (öğrenme hızı seçildi, asıl eğitim bekliyor), insan değerlendirmesi, S1–S5 karşılaştırması.
 
 ## Klasör yapısı
 
@@ -868,7 +868,7 @@ python -m src.eval.caption_controls --references <capera_eval_200.jsonl> --train
 Çıktılar: Drive `outputs/capera_video_sifirdan/`, `capera_video_vrs_agirlikli/`, `capera_video_karsilastirma/`;
 günlük `outputs/c7_c16_gunluk.txt`.
 
-### Seçilen ResNet-50 ayarıyla video modeli (sonuç bekleniyor)
+### Seçilen ResNet-50 ayarıyla video modeli
 
 Yukarıdaki sonuç ResNet-18, eski ayar ve tek tohumla alındı. `src/captioning/capera_trial.py`, VRSBench'te seçilen modeli
 (sabit ResNet-50, ayar 9) aynı 1.473 eğitim videosuna ve aynı doğrulama ayrımına uygular. İki başlangıç, üç tohum (43, 44,
@@ -894,6 +894,62 @@ ayarı farklı olabilir. Ağırlık aktarımı iki modelin aynı boyutta olması
 
 ```bash
 python -m src.captioning.capera_trial --data <capera_video_sifirdan>/data --search <arama klasörü> --blocks <bölümler klasörü> --decode <cümle klasörü> --feature-cache /content/ozellik --work /content/capera --out <yeni klasör>
+```
+
+**Sonuç (27 Aralık 2026, Colab T4, 12 eğitim, yaklaşık 2 saat, 1.326 eğitim ve 147 doğrulama videosu, düşük olan iyi):
+`sifirdan`, ikinci aşama.**
+
+| Başlangıç | Aşama | Tohum 43 | Tohum 44 | Tohum 45 | Ortalama | En iyi turlar |
+|---|---|---:|---:|---:|---:|---|
+| `sifirdan` | ilk | 1,9632 | 1,9597 | 1,9591 | 1,9607 | 13, 11, 11 |
+| **`sifirdan`** | **ikinci** | 1,9467 | 1,9247 | 1,9324 | **1,9346** | 2, 1, 1 |
+| `goruntu` | ilk | 1,9339 | 1,9212 | 1,8984 | 1,9178 | 11, 6, 9 |
+| `goruntu` | ikinci | 1,8998 | 1,8303 | 1,8592 | 1,8631 | 2, 2, 2 |
+
+| Kuraldaki karşılaştırma | Kazanç | En büyük tohum oynaması | Sonuç |
+|---|---:|---:|---|
+| `sifirdan`: ikinci aşama, ilk aşamaya göre | 0,0261 | 0,0219 | ikinci aşama alındı |
+| `goruntu`: ikinci aşama, ilk aşamaya göre | 0,0547 | 0,0695 | gösterilemedi, ilk aşama kaldı |
+| `goruntu` (ilk), `sifirdan`a (ikinci) göre | 0,0168 | 0,0355 | gösterilemedi, `sifirdan` seçildi |
+
+- **En düşük kaybı seçilen model vermedi.** `goruntu`nun ikinci aşaması üç tohumda da en iyisidir. Kural onu eledi, çünkü
+  üç tohumu birbirinden çok farklı çıktı (1,830–1,900) ve kendi ilk aşamasını bu oynamadan fazla geçemedi.
+- **Kuralın zayıf yanı:** İki ikinci aşamayı doğrudan karşılaştırmıyor. Karşılaştırsaydı `goruntu`nun kazancı 0,0715,
+  oynama 0,0695 olur ve kıl payı `goruntu` seçilirdi. Bu hesap sonuç görüldükten sonra yapıldı; kural değiştirilmedi.
+  `goruntu`nun ikinci aşaması son teste ek karşılaştırma olarak girer, sonucu seçimi değiştirmez.
+- **Eski ResNet-18'e göre kayıp daha düşük:** sıfırdan 1,977 → 1,935, VRSBench ağırlığından 1,963 → 1,863. Eskiler tek
+  tohumla (42) alındı; model ve ayar birlikte değiştiği için farkın hangisinden geldiği ayrılmaz.
+- Değerler doğrulama kaybıdır, test puanı değildir. Çıktılar: Drive `outputs/resnet_capera/`.
+
+## Son test: eski ResNet-18, yeni ResNet-50 ve Qwen (sonuç bekleniyor)
+
+Bütün seçimler doğrulama verisiyle bitti. `src/captioning/final_test.py`, seçilen modelleri üç test kümesinde **bir kez** ölçer
+(500 VRSBench, 300 RSICD, 200 CapERA). Aşağıdakiler test puanları görülmeden önce yazıldı.
+
+| Küme | Yeni model (üç tohum, 5 aday) | Karşılaştırılan |
+|---|---|---|
+| VRSBench, RSICD | Sabit ResNet-50, ikinci aşama | Eski ResNet-18 (sabit ve `layer4`), Qwen3-VL-30B |
+| CapERA | `sifirdan`, ikinci aşama (seçilen) | Eski ResNet-18 sıfırdan (`layer4`), Qwen3-VL-30B |
+| CapERA | `goruntu`, ikinci aşama (ek karşılaştırma) | Eski ResNet-18 VRSBench ağırlıklı (`layer4`), `sifirdan` |
+
+1. **Test puanı hiçbir seçimi değiştirmez.** `goruntu` daha iyi çıksa da seçilen CapERA modeli `sifirdan` kalır; fark açıkça yazılır.
+2. **Aday sayısı** doğrulamada seçilen 5'tir ve bütün yeni modellerde aynıdır.
+3. **Asıl ölçü ana nesne F1'dir.** Üç tohumun sayımları örnek başına toplanır, farkın %95 güven aralığı aynı örnekler
+   birlikte yeniden örneklenerek bulunur. Aralık sıfırı içeriyorsa "ayırt edilemedi" yazılır. Öteki ölçüler bilgi içindir.
+   Sayımlar toplandığı için fark, tablodaki F1 ortalamalarının farkından biraz sapabilir.
+4. **Üç tohumun ortalaması ve her biri verilir;** en iyi tohum seçilip yazılmaz. Sistemde tek ağırlık gerekirse doğrulama
+   kaybı en düşük olan kullanılır (VRSBench ve CapERA `sifirdan` için tohum 44).
+5. **Yarıda kesilen veya boş kalan yanıt** boş metin sayılır.
+6. **Eski modellerin metinleri yeniden üretilmez;** kayıtlı metinler aynı referans, ölçü ve kodla yeniden puanlanır.
+
+**Sınırlar:** Eski ResNet-18 tek ayar takımı, tek tohum ve tek adayla ölçüldü. Fark; kodlayıcı, ayar ve aday sayısının
+toplam etkisidir, "ResNet-50, ResNet-18'den şu kadar iyi" diye okunamaz. Güven aralığı test örneklerinin seçiminden gelen
+belirsizliği gösterir; eğitimden eğitime oynama ayrıca tohum tohum verilir.
+
+`notebooks/08_son_test.ipynb` (ekran kartı gerekir) ya da (`--check` yalnızca girdileri denetler, test metni üretmez):
+
+```bash
+python -m src.captioning.final_test --outputs <Drive outputs> --work /content/son_test --out <yeni klasör>
 ```
 
 ## Ortak tespit / takip / sayım değerlendirmesi
