@@ -58,15 +58,15 @@ def find_weights(a, validation_sha):
     return found
 
 
-def generate(a, name, manifest, validation_sha, weights, beams):
+def generate(a, name, manifest, data_sha, weights, beams, data_name="validation"):
     """Bir modelin bütün cümlelerini üretir: {görüntü kimliği: metin}; kesilen veya boş yanıt boş metindir."""
     path, sha = weights
-    identity = {"checkpoint_sha256": sha, "validation_sha256": validation_sha, "beams": beams}
+    identity = {"checkpoint_sha256": sha, f"{data_name}_sha256": data_sha, "beams": beams}
     record = a.out / "denemeler" / f"{name}.json"
     if record.exists():
         saved = json.loads(record.read_text(encoding="utf-8"))
         if saved["identity"] != identity:
-            raise ValueError(f"{record}: kayıtlı ağırlık, veri veya aday sayısı farklı; yeni --out seçin")
+            raise ValueError(f"{record}: kayıtlı ağırlık, veri veya aday sayısı farklı")
         return saved["texts"]
     folder = a.work / name
     if folder.exists() and not (folder / "experiment.json").exists():
