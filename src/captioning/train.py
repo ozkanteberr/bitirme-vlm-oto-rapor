@@ -204,16 +204,16 @@ def main(argv=None):
     ap.add_argument("--frame-cache", type=Path,
                     help="Küçültülmüş video karelerinin yerel önbelleği; sonucu değiştirmez, yalnızca hızlandırır")
     ap.add_argument("--feature-cache", type=Path,
-                    help="Yalnızca ilk aşama: sabit ResNet'in özelliklerini bir kez hesaplayıp yerel klasörde saklar; "
+                    help="Yalnızca ResNet sabitken: özelliklerini bir kez hesaplayıp yerel klasörde saklar; "
                          "ekran kartı olmadan da eğitilebilir")
     ap.add_argument("--seed", type=int, help="Ayar dosyasındaki tohum yerine (aynı ayarı tekrarlamak için)")
     a = ap.parse_args(argv)
-    if a.feature_cache and a.stage != "frozen":
-        raise ValueError("--feature-cache yalnızca kodlayıcının sabit kaldığı ilk aşamada kullanılır")
     transfer_path = a.warm_start or a.tokenizer_checkpoint
     if transfer_path and (a.stage != "frozen" or a.tokenizer_dir or (a.warm_start and a.tokenizer_checkpoint)):
         raise ValueError("--warm-start / --tokenizer-checkpoint tek başına ve yalnızca ilk aşamada kullanılır")
     cfg = stage_config(load_config(a.config), a.stage)
+    if a.feature_cache and cfg["model"]["encoder_trainable_blocks"]:
+        raise ValueError("--feature-cache yalnızca ResNet sabitken kullanılır (ilk aşama veya trainable_blocks: [])")
     if a.seed is not None:
         cfg["seed"] = a.seed
     train, val = read_manifest(a.train_manifest), read_manifest(a.val_manifest)

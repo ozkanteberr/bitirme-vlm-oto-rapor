@@ -588,7 +588,7 @@ katkısı gösterilemedi.**
   4.500 görüntü bunun için az olabilir; bu ayrıca denenmedi.
 - **Sınır:** Değerler doğrulama kaybıdır, test puanı değildir. Kayıp farkı küçük olduğu için iki model de sonraki adıma taşındı.
 
-### Kaç aday cümle, hangi model? (sonuç bekleniyor)
+### Kaç aday cümle, hangi model?
 
 Model şimdiye kadar her adımda en olası parçayı seçerek tek cümle yazdı. Aday aramasında birkaç cümle birlikte izlenir ve
 sonunda en olası olan alınır. `src/captioning/decode_trial.py`, `sabit` ve `layer4` modellerine 500 doğrulama görüntüsünü 1, 3
@@ -613,6 +613,33 @@ ve konum hatalarını ölçmez.
 ```bash
 python -m src.captioning.decode_trial --data <eski deney>/data --layer4 <layer4 klasörü> --blocks <bölümler klasörü> --work /content/cumle --out <yeni klasör>
 ```
+
+**Sonuç (27 Aralık 2026, Colab T4, 18 deneme, yaklaşık 40 dakika, 500 doğrulama görüntüsü, yüksek olan iyi): sabit
+ResNet-50, 5 aday.** Değerler üç tohumun ortalamasıdır; yarıda kesilen yanıt yok.
+
+| Model | Aday | Ana nesne F1 (tohum 43 / 44 / 45) | F1 ortalama | BLEU-4 | CIDEr | chrF | ROUGE-L | Sözcük | Farklı metin |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| `sabit` | 1 | 0,642 / 0,635 / 0,653 | 0,643 | 7,50 | 0,175 | 37,27 | 0,270 | 27,4 | 490 |
+| `sabit` | 3 | 0,646 / 0,651 / 0,663 | 0,653 | 7,21 | 0,165 | 36,56 | 0,272 | 25,4 | 474 |
+| **`sabit`** | **5** | 0,660 / 0,666 / 0,660 | **0,662** | 7,13 | 0,159 | 36,25 | 0,270 | 25,0 | 459 |
+| `layer4` | 1 | 0,636 / 0,642 / 0,668 | 0,648 | 7,52 | 0,169 | 37,30 | 0,268 | 27,6 | 490 |
+| `layer4` | 3 | 0,654 / 0,656 / 0,667 | 0,659 | 7,27 | 0,169 | 36,63 | 0,270 | 25,7 | 472 |
+| `layer4` | 5 | 0,656 / 0,672 / 0,676 | 0,668 | 7,24 | 0,159 | 36,44 | 0,270 | 25,3 | 463 |
+
+| Karşılaştırma | Ana nesne F1 farkı | %95 güven aralığı |
+|---|---:|---:|
+| `sabit`: 3 aday − 1 aday | 0,010 | −0,004 / 0,025 |
+| `sabit`: 5 aday − 1 aday | 0,019 | 0,002 / 0,036 |
+| `layer4`: 3 aday − 1 aday | 0,010 | −0,004 / 0,025 |
+| `layer4`: 5 aday − 1 aday | 0,019 | 0,004 / 0,035 |
+| `layer4` (5 aday) − `sabit` (5 aday) | 0,006 | −0,005 / 0,016 |
+
+- **5 adayla ana nesneler daha doğru anılıyor:** İki modelde de aralık sıfırın üstünde. Kazanç küçük, `sabit`te aralığın alt
+  ucu sıfıra yakın. 3 adayın kazancı kesin değil.
+- **Bedeli:** `sabit`te BLEU-4 7,50'den 7,13'e, CIDEr 0,175'ten 0,159'a indi; cümleler kısaldı ve birbirine biraz daha benzedi.
+- **Model seçimi eşitlik kuralına bağlı:** `layer4` F1'de 0,006 önde, ama aralık sıfırı içeriyor; iki model ayırt edilemedi.
+  2. kurala göre sade olan `sabit` seçildi. Önceki "değilse `layer4` kalır" kuralı kalsaydı `layer4` seçilirdi.
+- **Sınır:** Değerler doğrulama görüntülerindendir, test puanı değildir; eski ResNet-18 test puanlarıyla karşılaştırılmaz.
 
 ### Literatürle karşılaştırma
 
@@ -650,7 +677,7 @@ aynı veri setinde çok farklı CIDEr veriyor; yayınların kendi arasında da �
 |---|---|---|---|
 | Eğitim verisi az | VRSBench'te 20.264 görüntü [1] | 4.500 (%22) | Kalan görüntülerin çevirisi gerekir; ayrı karar |
 | Metin yazan bölüm hazır değil | GPT-2 [3], Vicuna [1] | Sıfırdan | QLoRA (Ç6) ve Ç12 |
-| Tek aday cümle | 5 aday [2, 3] | 1 | 1, 3 ve 5 aday doğrulama verisinde karşılaştırılacak (yukarıda) |
+| Tek aday cümle | 5 aday [2, 3] | Test puanları 1 adayla | Doğrulama verisinde 5 aday seçildi (yukarıda); test puanı bekleniyor |
 | Ayar araması yoktu | – | Test puanları tek ayar takımıyla | Arama bitti (24 ayar); test, seçilen modelle bir kez yapılacak |
 | Kodlayıcı küçük | ResNet-50/152, ConvNeXt, CLIP | Test puanları ResNet-18 ile | ResNet-50 seçildi; test puanı bekleniyor |
 | Erken durdurma kısa ve kayba göre | 8–10 tur, ROUGE-L'ye göre [2, 3] | 4 tur, kayba göre | Seçilen ayarda doğrulama metin puanları da verilecek |
@@ -840,6 +867,34 @@ python -m src.eval.caption_controls --references <capera_eval_200.jsonl> --train
 
 Çıktılar: Drive `outputs/capera_video_sifirdan/`, `capera_video_vrs_agirlikli/`, `capera_video_karsilastirma/`;
 günlük `outputs/c7_c16_gunluk.txt`.
+
+### Seçilen ResNet-50 ayarıyla video modeli (sonuç bekleniyor)
+
+Yukarıdaki sonuç ResNet-18, eski ayar ve tek tohumla alındı. `src/captioning/capera_trial.py`, VRSBench'te seçilen modeli
+(sabit ResNet-50, ayar 9) aynı 1.473 eğitim videosuna ve aynı doğrulama ayrımına uygular. İki başlangıç, üç tohum (43, 44,
+45) ve iki aşama: 12 eğitim.
+
+| Ad | Metin bölümünün başlangıcı |
+|---|---|
+| `sifirdan` | Rastgele |
+| `goruntu` | Seçilen VRSBench modelinin aynı tohumlu ağırlığı |
+
+İkisinde de ResNet ImageNet ağırlığıyla sabittir ve parçalayıcı VRSBench'inkidir. İkinci aşamada yalnızca metin bölümü
+küçük hızla sürer; `layer4` VRSBench'te katkısı gösterilemediği için burada açılmaz. Kurallar sonuçlardan önce yazıldı, ölçü
+doğrulama kaybıdır, test videolarına bakılmaz. "Daha iyi", ortalama kazancın iki tarafın tohumlar arasındaki en büyük
+oynamasından fazla olmasıdır:
+
+1. **Aşama, her başlangıç için ayrı:** ikinci aşama ilk aşamadan daha iyiyse alınır, değilse ilk aşama kalır.
+2. **Başlangıç, her biri kendi aşamasıyla:** `goruntu` daha iyiyse seçilir, değilse daha sade olan `sifirdan` seçilir.
+
+**Sınırlar:** Öğrenme hızı, dropout gibi ayarlar ve 5 aday cümle VRSBench'te seçildi, videoda yeniden aranmaz; videonun en iyi
+ayarı farklı olabilir. Ağırlık aktarımı iki modelin aynı boyutta olmasını zaten gerektirir.
+
+`notebooks/07_capera_resnet50.ipynb` (ekran kartı gerekir) ya da:
+
+```bash
+python -m src.captioning.capera_trial --data <capera_video_sifirdan>/data --search <arama klasörü> --blocks <bölümler klasörü> --decode <cümle klasörü> --feature-cache /content/ozellik --work /content/capera --out <yeni klasör>
+```
 
 ## Ortak tespit / takip / sayım değerlendirmesi
 
