@@ -26,28 +26,33 @@ report.json + Türkçe metin
 
 ## Betimleme sonuçları: özet
 
-Son güncelleme 2026-12-24. Her satırın ayarı, örnek sayısı ve uyarıları ilgili bölümdedir. Farklı veri setlerinin puanları
+Son güncelleme 2026-12-27. Her satırın ayarı, örnek sayısı ve uyarıları ilgili bölümdedir. Farklı veri setlerinin puanları
 birbiriyle karşılaştırılmaz.
 
 | Veri | Model | BLEU-4 | CIDEr | BERTScore-F1 | Ana nesne F1 |
 |---|---|---:|---:|---:|---:|
 | VRSBench, 500 görüntü | ResNet-18 + Transformer, donmuş | 7,75 | 0,196 | 0,662 | 0,618 |
 | | ResNet-18 + Transformer, layer4 | 7,94 | 0,176 | 0,665 | 0,632 |
+| | ResNet-50 + Transformer (yeni) | 7,62 | 0,192 | 0,670 | 0,632 |
 | | Qwen3-VL-4B (eğitimsiz) | 0,98 | 0,028 | 0,559 | 0,643 |
 | | Qwen3-VL-30B (eğitimsiz) | 1,44 | 0,072 | 0,573 | 0,676 |
 | RSICD, 300 görüntü | ResNet-18 + Transformer, donmuş | 0,79 | 0,002 | 0,481 | 0,265 |
 | | ResNet-18 + Transformer, layer4 | 0,63 | 0,001 | 0,486 | 0,254 |
+| | ResNet-50 + Transformer (yeni) | 0,92 | 0,004 | 0,489 | 0,280 |
 | | Qwen3-VL-4B (eğitimsiz, üç cümle) | 0,53 | 0,000 | 0,502 | 0,593 |
 | | Qwen3-VL-30B (eğitimsiz, tek cümle) | 1,55 | 0,103 | 0,589 | 0,523 |
 | CapERA, 200 video | ResNet-18 video modeli, sıfırdan (layer4) | 7,82 | 0,363 | 0,641 | 0,463 |
 | | ResNet-18 video modeli, VRSBench ağırlıklı (layer4) | 7,89 | 0,357 | 0,639 | 0,433 |
+| | ResNet-50 video modeli, sıfırdan (yeni) | 8,01 | 0,391 | 0,639 | 0,461 |
 | | Qwen3-VL-30B (eğitimsiz) | 0,90 | 0,213 | 0,585 | 0,718 |
 
 - **BLEU-4, CIDEr ve BERTScore üslubu da ödüllendirir.** Referansların kalıbını öğrenen ResNet, eğitildiği veri setinde bu
   yüzden öndedir. Görüntüde ne olduğuna bakan ana nesne F1'de Qwen3-VL-30B üç veri setinde de ResNet'lerden yüksektir ve
   farkların %95 güven aralıkları sıfırı içermez.
+- **ResNet-50 ve ayar araması ana nesne F1'i artırmadı:** Yeni model (24 ayarlı arama, 5 aday, üç tohumun ortalaması)
+  eski ResNet-18'den (`layer4`) üç veri setinde de ayırt edilemiyor. Ayrıntı "Son test" bölümünde.
 - **RSICD'de 4B ile 30B karşılaştırılmaz:** farklı uzunlukta metin isteyen istemlerle ölçüldüler.
-- **Henüz yok:** seçilen ResNet-50 modellerinin test puanı ("Son test" bölümü), 4B'nin Türkçe veriyle ince ayarlı sonucu (öğrenme hızı seçildi, asıl eğitim bekliyor), insan değerlendirmesi, S1–S5 karşılaştırması.
+- **Henüz yok:** 4B'nin Türkçe veriyle ince ayarlı sonucu (öğrenme hızı seçildi, asıl eğitim bekliyor), insan değerlendirmesi, S1–S5 karşılaştırması.
 
 ## Klasör yapısı
 
@@ -508,7 +513,7 @@ aynıdır (testi var), ama ekran kartı gerekmez. İkinci aşamada (`layer4` aç
 - **Sınırlar:** Bu değerler doğrulama kaybıdır, test puanı değildir. 432 birleşimin 24'ü denendi. Seçilen genişlik (512) ve
   yığın (16) denenen aralığın ucundadır. Dropout 0,5 kullanan bazı ayarlar 40 tur sınırında hâlâ iyileşiyordu.
 
-Yukarıdaki test tablolarındaki ResNet-18 puanları eski ayarla alınmıştır; seçilen modelin test puanı henüz yoktur.
+Yukarıdaki test tablolarındaki ResNet-18 puanları eski ayarla alınmıştır; seçilen modelin test puanı "Son test" bölümündedir.
 
 ### Son ResNet bölümünü eğitme: `layer4`
 
@@ -655,13 +660,16 @@ CIDEr 100 ile çarpılmış yazıldı; [1] ve [4] ölçeği belirtmiyor, değerl
 | VRSBench | GeoChat, eğitimsiz [1] | CLIP ViT-L / Vicuna-7B | 1,4 | 0,4 |
 | VRSBench | **Bizim, ResNet-18 sabit** | ResNet-18 / sıfırdan Transformer | 7,8 | 19,6 |
 | VRSBench | **Bizim, son bölümü eğitilen** | ResNet-18 / sıfırdan Transformer | 7,9 | 17,6 |
+| VRSBench | **Bizim, yeni, 5 aday** | ResNet-50 / sıfırdan Transformer | 7,6 | 19,2 |
 | CapERA | TimeSformer sabit, 8 kare [4] | TimeSformer / GPT benzeri | 22,9 | 60,4 |
 | CapERA | MaxViT-S, 8 kare, zamansal [4] | MaxViT-S / GPT benzeri | 21,7 | 53,4 |
 | CapERA | **Bizim, sıfırdan** | ResNet-18 / sıfırdan Transformer | 7,8 | 36,3 |
+| CapERA | **Bizim, yeni, sıfırdan, 5 aday** | ResNet-50 / sıfırdan Transformer | 8,0 | 39,1 |
 | RSICD | ResNet + GPT-2, 5 aday [3] | ResNet-152 / GPT-2 | 29,5 | 82,4 |
 | RSICD | ConvNeXt + GPT-2, 5 aday [3] | ConvNeXt / GPT-2 | 31,7 | 85,1 |
 | RSICD | MLAT ([5]'teki tablodan) | ResNet-50 | 43,0 | 265,6 |
 | RSICD | **Bizim, RSICD'de hiç eğitilmeden** | ResNet-18 / sıfırdan Transformer | 0,8 | 0,2 |
+| RSICD | **Bizim, yeni, RSICD'de hiç eğitilmeden, 5 aday** | ResNet-50 / sıfırdan Transformer | 0,9 | 0,4 |
 | Türkçe MS COCO | CNN + LSTM [6] | – / LSTM | 3,5 | 52,8 |
 
 RSICD satırlarımız yayınlarla aynı işi ölçmez: onlar RSICD ile eğitilmiş, bizimki yalnızca VRSBench ile. [3] ve [5]
@@ -677,12 +685,16 @@ aynı veri setinde çok farklı CIDEr veriyor; yayınların kendi arasında da �
 |---|---|---|---|
 | Eğitim verisi az | VRSBench'te 20.264 görüntü [1] | 4.500 (%22) | Kalan görüntülerin çevirisi gerekir; ayrı karar |
 | Metin yazan bölüm hazır değil | GPT-2 [3], Vicuna [1] | Sıfırdan | QLoRA (Ç6) ve Ç12 |
-| Tek aday cümle | 5 aday [2, 3] | Test puanları 1 adayla | Doğrulama verisinde 5 aday seçildi (yukarıda); test puanı bekleniyor |
-| Ayar araması yoktu | – | Test puanları tek ayar takımıyla | Arama bitti (24 ayar); test, seçilen modelle bir kez yapılacak |
-| Kodlayıcı küçük | ResNet-50/152, ConvNeXt, CLIP | Test puanları ResNet-18 ile | ResNet-50 seçildi; test puanı bekleniyor |
+| Tek aday cümle | 5 aday [2, 3] | Eski test puanları 1 adayla | Giderildi: yeni model 5 adayla ölçüldü |
+| Ayar araması yoktu | – | Eski test puanları tek ayar takımıyla | Giderildi: 24 ayar denendi; testte ana nesne F1 artmadı |
+| Kodlayıcı küçük | ResNet-50/152, ConvNeXt, CLIP | Eski test puanları ResNet-18 ile | ResNet-50 denendi; testte ana nesne F1 artmadı. CLIP türü kodlayıcı denenmedi |
 | Erken durdurma kısa ve kayba göre | 8–10 tur, ROUGE-L'ye göre [2, 3] | 4 tur, kayba göre | Seçilen ayarda doğrulama metin puanları da verilecek |
 | Videoda zaman bilgisi zayıf | Video verisiyle eğitilmiş kodlayıcı [4] | Kare başına ResNet + konum | Sınırlılık olarak yazılacak |
 | Puana göre son eğitim yok | CIDEr ile pekiştirmeli eğitim [5] | Yok | Sınırlılık olarak yazılacak |
+
+Tek aday, ayar araması ve küçük kodlayıcı için yapılanlar testte ana nesne F1'i artırmadı ("Son test" bölümü).
+Geriye kalan en büyük iki fark eğitim verisinin azlığı ve metin yazan bölümün sıfırdan başlamasıdır. Asıl nedenin bunlar
+olduğu denenmedi; olası açıklamadır.
 
 [1] Li vd., VRSBench, 2024, [arXiv 2406.12384](https://arxiv.org/abs/2406.12384) ·
 [2] Das ve Sharma, MsEdF, 2025, [arXiv 2502.09282](https://arxiv.org/abs/2502.09282) ·
@@ -921,9 +933,9 @@ python -m src.captioning.capera_trial --data <capera_video_sifirdan>/data --sear
   tohumla (42) alındı; model ve ayar birlikte değiştiği için farkın hangisinden geldiği ayrılmaz.
 - Değerler doğrulama kaybıdır, test puanı değildir. Çıktılar: Drive `outputs/resnet_capera/`.
 
-## Son test: eski ResNet-18, yeni ResNet-50 ve Qwen (sonuç bekleniyor)
+## Son test: eski ResNet-18, yeni ResNet-50 ve Qwen
 
-Bütün seçimler doğrulama verisiyle bitti. `src/captioning/final_test.py`, seçilen modelleri üç test kümesinde **bir kez** ölçer
+Bütün seçimler doğrulama verisiyle bitti. `src/captioning/final_test.py`, seçilen modelleri üç test kümesinde **bir kez** ölçtü
 (500 VRSBench, 300 RSICD, 200 CapERA). Aşağıdakiler test puanları görülmeden önce yazıldı.
 
 | Küme | Yeni model (üç tohum, 5 aday) | Karşılaştırılan |
@@ -951,6 +963,56 @@ belirsizliği gösterir; eğitimden eğitime oynama ayrıca tohum tohum verilir.
 ```bash
 python -m src.captioning.final_test --outputs <Drive outputs> --work /content/son_test --out <yeni klasör>
 ```
+
+**Sonuç (27 Aralık 2026, Colab T4, 12 deneme, yaklaşık 40 dakika; boş veya kesilen metin yok): ana nesne F1'de eski
+ResNet-18'e göre iyileşme hiçbir kümede gösterilemedi, Qwen üçünde de önde.** Yeni modellerin değerleri üç tohumun
+ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölümlerle aynıdır.
+
+| Küme | Model | Ana nesne F1 | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | F1, tohum 43 / 44 / 45 |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| VRSBench | ResNet-18 sabit (eski) | 0,618 | 7,75 | 0,270 | 0,196 | 38,13 | 0,662 | – |
+| | ResNet-18 layer4 (eski) | 0,632 | 7,94 | 0,269 | 0,176 | 38,51 | 0,665 | – |
+| | **ResNet-50 (yeni)** | 0,632 | 7,62 | 0,272 | 0,192 | 37,45 | 0,670 | 0,624 / 0,620 / 0,652 |
+| | Qwen3-VL-30B (eğitimsiz) | 0,676 | 1,44 | 0,155 | 0,072 | 30,47 | 0,573 | – |
+| RSICD | ResNet-18 sabit (eski) | 0,265 | 0,79 | 0,102 | 0,002 | 24,79 | 0,481 | – |
+| | ResNet-18 layer4 (eski) | 0,254 | 0,63 | 0,105 | 0,001 | 24,96 | 0,486 | – |
+| | **ResNet-50 (yeni)** | 0,280 | 0,92 | 0,109 | 0,004 | 25,65 | 0,489 | 0,295 / 0,281 / 0,265 |
+| | Qwen3-VL-30B (eğitimsiz) | 0,523 | 1,55 | 0,184 | 0,103 | 20,39 | 0,589 | – |
+| CapERA | ResNet-18 sıfırdan (eski) | 0,463 | 7,82 | 0,298 | 0,363 | 34,66 | 0,641 | – |
+| | ResNet-18 VRSBench ağırlıklı (eski) | 0,433 | 7,89 | 0,292 | 0,357 | 35,00 | 0,639 | – |
+| | **ResNet-50 sıfırdan (yeni, seçilen)** | 0,461 | 8,01 | 0,284 | 0,391 | 36,32 | 0,639 | 0,493 / 0,454 / 0,437 |
+| | ResNet-50 VRSBench ağırlıklı (ek karşılaştırma) | 0,468 | 9,07 | 0,297 | 0,388 | 37,13 | 0,643 | 0,467 / 0,466 / 0,471 |
+| | Qwen3-VL-30B (eğitimsiz) | 0,718 | 0,90 | 0,210 | 0,213 | 25,91 | 0,585 | – |
+
+| Küme | Karşılaştırma | Ana nesne F1 farkı | %95 güven aralığı | Sonuç |
+|---|---|---:|---:|---|
+| VRSBench | ResNet-50 − ResNet-18 layer4 | 0,000 | −0,023 / 0,023 | ayırt edilemedi |
+| | ResNet-50 − Qwen | −0,044 | −0,077 / −0,011 | daha düşük |
+| RSICD | ResNet-50 − ResNet-18 layer4 | 0,026 | −0,019 / 0,072 | ayırt edilemedi |
+| | ResNet-50 − Qwen | −0,243 | −0,297 / −0,189 | daha düşük |
+| CapERA | ResNet-50 sıfırdan − ResNet-18 sıfırdan | −0,002 | −0,068 / 0,065 | ayırt edilemedi |
+| | ResNet-50 sıfırdan − Qwen | −0,257 | −0,338 / −0,176 | daha düşük |
+| | ResNet-50 − ResNet-18, ikisi de VRSBench ağırlıklı | 0,035 | −0,036 / 0,109 | ayırt edilemedi |
+| | ResNet-50 VRSBench ağırlıklı (ek) − sıfırdan (seçilen) | 0,006 | −0,036 / 0,050 | ayırt edilemedi |
+
+| Model | F1, yanlış örnekle | CIDEr, yanlış örnekle | Eğitim cümlesiyle aynı | Farklı metin | Sözcük |
+|---|---:|---:|---:|---:|---:|
+| VRSBench, ResNet-50 | 0,134 | 0,052 | %0,0 | 472 / 500 | 25,5 |
+| RSICD, ResNet-50 | 0,071 | 0,002 | %0,0 | 271 / 300 | 24,5 |
+| CapERA, ResNet-18 sıfırdan (eski) | 0,108 | 0,036 | %49,5 | 174 / 200 | 7,3 |
+| CapERA, ResNet-50 sıfırdan (seçilen) | 0,114 | 0,053 | %70,0 | 146 / 200 | 7,8 |
+| CapERA, ResNet-50 VRSBench ağırlıklı (ek) | 0,102 | 0,057 | %71,0 | 140 / 200 | 7,8 |
+
+- **Doğrulama kaybındaki kazanç teste yansımadı.** Ayar araması ve ResNet-50 doğrulama kaybını düşürdü, ama model testte
+  nesneleri daha doğru anmadı. "Ayırt edilemedi", iki model eşittir demek değildir; aralığın içindeki küçük bir fark kalabilir.
+- **Metin benzerliği puanlarında küçük oynamalar var** (CapERA'da BLEU-4 ve CIDEr biraz yüksek, VRSBench'te BLEU-4 ve chrF
+  biraz düşük). Bunlar için güven aralığı hesaplanmadı; iyileşme ya da kötüleşme diye yazılmaz.
+- **CapERA'da ezber arttı:** Eğitim cümlesiyle harfi harfine aynı çıktı oranı %49,5'ten %70,0'e yükseldi, farklı metin
+  sayısı azaldı. Bunun 5 adaydan mı, yeni model ve ayardan mı geldiği ayrılmadı.
+- **CapERA'da seçim değişmedi:** Doğrulama kaybı daha düşük olan ek model testte seçilenden ayırt edilemedi.
+- **RSICD'de zayıflık sürüyor:** Hiç görmediği veri setinde yeni model de Qwen'in çok gerisinde.
+
+Çıktılar: Drive `outputs/resnet_son_test/` (`son_test.json`, `son_test.md`, 12 denemenin metinleri).
 
 ## Ortak tespit / takip / sayım değerlendirmesi
 
