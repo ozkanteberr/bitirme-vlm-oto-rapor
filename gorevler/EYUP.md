@@ -9,7 +9,7 @@
 - YOLO11m iki kez eğitildi, 20 turluk model seçildi.
 - ByteTrack ayarlandı (eski tespit modeliyle).
 - Olay sınıflandırma 1.391 test videosunda %81,7 doğruluk verdi.
-- Öğrenme hızı ve görüntü boyutu aramasının kodu `main`'de. **Sonucu henüz yok.**
+- Öğrenme hızı ve görüntü boyutu aramasının kodu `main`'de. Çalıştırılmayacak; yerine YOLO sürüm karşılaştırması geldi (E1).
 
 **Senden sonra değişenler**
 
@@ -17,7 +17,7 @@
 - **İlk gerçek rapor üretildi, olay adımı eksik.** Özkan `TrafficCollision_034` videosunu CenterNet ve ByteTrack ile rapora dönüştürdü: gözle sayılan 9 araç = bulunan 9 iz. Olay adımı, sınıflandırıcı dosyası ekip klasöründe olmadığı için atlandı.
 - **Tek komutluk rapor hattı, S4 komutu ve CenterNet kodu `main`'de** (27 ve 28 numaralı PR). Sonradan video ilerledikçe güncellenen rapor (30), modele ve sınıfa özel güven sınırı (32) ve kamera hareketinin nesne hareketinden ayrılması (33) da eklendi. Çalışmaya başlamadan `main`'i güncelle.
 
-**Eksikler:** arama sonucu, yeni modelle takip ayarı, SORT, beş sınıflık sonuç, uydu görüntüleri için tespit, tarafsız son ölçüm.
+**Eksikler:** YOLO sürüm karşılaştırması ve ayar araması, yeni modelle takip ayarı, SORT, beş sınıflık sonuç, uydu görüntüleri için tespit, tarafsız son ölçüm.
 
 ## Görev listesi
 
@@ -27,14 +27,13 @@
 | E17 | Model dosyalarını ekip klasörüne koy | – |
 | E2 | Olay adımı da olan ilk raporu üret | – (video ve betimleme Drive'da) |
 | **Şimdi** | | |
-| E1 | Öğrenme hızı ve görüntü boyutu aramasını çalıştır | – |
-| E3 | Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle | E1 |
-| E4 | Beş nesne sınıfının sonucunu ayrıca ver | E1 |
+| E3 | Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle | Kodu şimdi yazılabilir; arama E1'de seçilecek modeli bekler |
+| E4 | Beş nesne sınıfının sonucunu ayrıca ver | E1'de seçilecek model |
 | E5 | Referans kümesi için 5 VisDrone dizisi seç | – |
 | **Sonra** | | |
 | E6 | Uydu görüntüleri için ayrı tespit modeli dene | – |
 | E7 | SORT ile karşılaştır | E3 |
-| E9 | Resmî doğrulama dizilerinde son ölçümü yap | E1, E3, E7, E8 |
+| E9 | Resmî doğrulama dizilerinde son ölçümü yap (Özkan ile birlikte, bir kez) | E1, E3, E7, E8 |
 | E10 | S3, S4 ve S5 sürümlerinin kanıt dosyalarını üret | E3, Çağatay'ın S2 dosyaları |
 | **Daha sonra** | | |
 | E12 | Olay sınıflandırmada daha büyük CLIP modelini dene | – |
@@ -45,9 +44,10 @@
 | **En son (tez)** | | |
 | E11 | Tezde kendi bölümlerini gözden geçir | – |
 | **Özkan'da** | | |
+| E1 | YOLO sürümleri (11, 12, 26), öğrenme hızı ve görüntü boyutu araması | – |
 | E8 | CenterNet eğitimi ve YOLO11m ile karşılaştırma | E17 |
 
-E5, bilgisayar beklerken yapılabilecek kısa bir iş; E1 çalışırken yapabilirsin.
+E5 kısa bir iş, ekran kartı istemez; istediğin zaman yapabilirsin.
 
 ---
 
@@ -70,7 +70,7 @@ Ekip klasörü "Benimle paylaşılanlar" altındaki `Bitirme_Projesi`dir. Kendi 
 
 ### E2. Olay adımı da olan ilk raporu üret
 
-**Neden:** Betimleme, tespit ve takip birlikte denendi, olay adımı hiç denenmedi. Raporu YOLO11m ile de görmemiz gerekiyor; ilk raporda CenterNet kullanıldı. Mevcut modelle yap, E1'i bekleme.
+**Neden:** Betimleme, tespit ve takip birlikte denendi, olay adımı hiç denenmedi. Raporu YOLO11m ile de görmemiz gerekiyor; ilk raporda CenterNet kullanıldı. Mevcut modelle yap, YOLO sürüm karşılaştırmasını (E1) bekleme.
 
 **İlk raporda görülen eksikler:** Trafik ışığı yaya sanılıyor, iki kişi kaçırılıyor, pikaplar otomobil sayılıyor, betimleme kazadan söz etmiyor. YOLO ile bunların hangisi düzeliyor, özellikle bak.
 
@@ -96,23 +96,14 @@ Sonra raporu videoyla birlikte izle. Yanlış sayılan, kaçırılan ve gereksiz
 
 ## Şimdi
 
-### E1. Öğrenme hızı ve görüntü boyutu aramasını çalıştır
+### E1. Öğrenme hızı ve görüntü boyutu araması (Özkan yapıyor)
 
-**Neden:** Kod hazır ama sonuç repoda yok. Sonraki bütün takip ölçümleri burada seçilecek modele bağlı.
+**Bu göreve başlama.** Danışmanımız YOLO'nun öteki sürümlerinin de denenmesini istedi. Arama genişledi: YOLO11m, YOLO12m ve YOLO26m aynı ayarla ve üçer tohumla karşılaştırılacak, ayar araması en iyi iki sürümde yapılacak, 1280 piksel ondan sonra denenecek. Kurallar ve sıra README'de, "YOLO sürümleri" bölümünde. Eğitimleri Özkan çalıştırıyor.
 
-**Nasıl:** `notebooks/13_tespit_ayar_arama.ipynb` dosyasını çalıştır.
-
-**Çalıştırmadan önce mutlaka yap:** Veri indirme hücresinden `visdrone_val` sözcüğünü çıkar, yalnızca `visdrone_train` kalsın.
-
-Nedeni şu: Resmî doğrulama dosyası bu kez inerse kod, eğitimde 50 yerine 56 dizinin tamamını kullanır ve başka dizilerde ölçer. O zaman yeni adaylar, 50 diziyle eğitilmiş mevcut modelle karşılaştırılamaz. Mevcut model de ayrılan 6 diziyi görmemiş olur, yeniler görmüş olur.
-
-Ekip klasörünü Drive'dan bağlayarak çalışıyorsan dikkat: Zip orada durduğu için kod onu kendiliğinden bulur. Arama sırasında `DATA_ROOT` yalnızca indirdiğin klasörü göstermeli.
-
-Dönüştürme bitince `stats.json` çıktısında **50 eğitim ve 6 doğrulama dizisi** yazdığını kontrol et.
-
-**Seçerken:** Yalnızca mAP'ye bakma, takip ve sayım sonucunu da değerlendir. 6 dizide çok küçük farklar rastlantı olabilir. Fark belirgin değilse mevcut modelde kal.
-
-**Bitti sayılması için:** `tespit_ayar_arama.csv` ve takip karşılaştırması `thesis/figures/data/` içinde. Seçilen model ve nedeni `configs/detection.yaml` içinde. 1280 piksel seçildiyse `configs/tracking.yaml` içindeki `imgsz` de değişti.
+**Senden gereken:**
+- `13_tespit_ayar_arama.ipynb` ile bir eğitim başlattıysan durdurmadan önce Özkan'a yaz; biten sonuçlar varsa `outputs/detection/ayar_*` klasörlerini ekip klasörüne koy. O sonuçlar farklı ayarlarla alındığı için yeni tabloya girmez, bilgi olarak yazılır.
+- Eski YOLO11m `best.pt` dosyası (E17) son testte karşılaştırma için gerekli.
+- Resmî doğrulama bölümünün 7 dizisini hiçbir ayar denemesinde kullanma; son test onlarla yapılacak.
 
 ### E3. Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle
 
