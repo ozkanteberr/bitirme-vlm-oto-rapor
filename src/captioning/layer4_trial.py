@@ -19,6 +19,7 @@ import argparse
 import copy
 import json
 import shutil
+from functools import partial
 from pathlib import Path
 
 import yaml
@@ -44,6 +45,25 @@ def decide(frozen, tuned):
     gain = mean(frozen) - mean(tuned[best])
     return {"best_rate": best, "gain": gain, "largest_seed_spread": spread,
             "selected": "layer4" if gain > spread else "frozen"}
+
+
+def load_search(folder):
+    """Aramada seçilen kodlayıcı, ayar, ilk aşamanın kayıpları ve ağırlıkları."""
+    search = json.loads((folder / "arama.json").read_text(encoding="utf-8"))
+    encoder = search["encoder_decision"]["selected"]
+    number = search["selected_settings"][encoder]
+    frozen = search["confirmed"][encoder][str(number)]
+    if len(frozen) != len(CONFIRM_SEEDS):
+        raise ValueError("Aramadaki tohum sayısı beklenenden farklı")
+    sources = {seed: folder / "secilen" / f"{encoder}_ayar{number:02d}_tohum{seed}" / "best.pt" for seed in CONFIRM_SEEDS}
+    return encoder, number, load_config(folder / f"secilen_{encoder}.yaml"), frozen, sources
+
+
+def keep_weights(a, name, trial):
+    """Seçilen denemenin ağırlığını --out altına kopyalar; oturum kapandığı için yoksa yeniden eğitir."""
+    if not (a.out / "secilen" / name).exists():
+        trial(need_weights=True)
+        shutil.copytree(a.work / name, a.out / "secilen" / name, ignore=shutil.ignore_patterns("last.pt"))
 
 
 def run_trial(a, name, config, rates, seed, source, need_weights=False):
@@ -101,14 +121,7 @@ def main(argv=None):
     ap.add_argument("--work", type=Path, required=True, help="Yerel disk (Colab'da /content altında)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
-    search = json.loads((a.search / "arama.json").read_text(encoding="utf-8"))
-    encoder = search["encoder_decision"]["selected"]
-    number = search["selected_settings"][encoder]
-    config = load_config(a.search / f"secilen_{encoder}.yaml")
-    frozen = search["confirmed"][encoder][str(number)]
-    if len(frozen) != len(CONFIRM_SEEDS):
-        raise ValueError("Aramadaki tohum sayısı beklenenden farklı")
-    sources = {seed: a.search / "secilen" / f"{encoder}_ayar{number:02d}_tohum{seed}" / "best.pt" for seed in CONFIRM_SEEDS}
+    encoder, number, config, frozen, sources = load_search(a.search)
 
     def trial(rate, seed, **kwargs):
         return run_trial(a, f"{encoder}_{rate}_tohum{seed}", config, RATES[rate], seed, sources[seed], **kwargs)
@@ -126,10 +139,7 @@ def main(argv=None):
     (a.out / "layer4.md").write_text(table(result), encoding="utf-8")
     best = result["decision"]["best_rate"]
     for seed in CONFIRM_SEEDS:
-        name = f"{encoder}_{best}_tohum{seed}"
-        if not (a.out / "secilen" / name).exists():
-            trial(best, seed, need_weights=True)
-            shutil.copytree(a.work / name, a.out / "secilen" / name, ignore=shutil.ignore_patterns("last.pt"))
+        keep_weights(a, f"{encoder}_{best}_tohum{seed}", partial(trial, best, seed))
     print(table(result))
     return 0
 

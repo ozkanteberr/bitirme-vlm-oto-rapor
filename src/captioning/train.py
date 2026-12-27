@@ -103,17 +103,22 @@ def epoch_loss(model, loader, device, optimizer=None, grad_clip=1.0, precomputed
     return total_loss / total_tokens
 
 
+# İkinci aşamada açılabilecek ResNet bölümleri. Boş liste: ResNet sabit kalır, yalnızca metin bölümü sürer.
+FINE_TUNE_BLOCKS = ([], ["layer4"], ["layer3", "layer4"])
+
+
 def stage_config(cfg, stage):
     cfg = copy.deepcopy(cfg)
     if stage == "frozen":
         cfg["model"].update(freeze_encoder=True, encoder_trainable_blocks=[])
     else:
         fine = cfg["fine_tune"]
-        if fine["trainable_blocks"] != ["layer4"]:
-            raise ValueError("İkinci aşama yalnızca ResNet layer4 bloğunu açmalı")
+        blocks = fine["trainable_blocks"]
+        if blocks not in FINE_TUNE_BLOCKS:
+            raise ValueError(f"İkinci aşamada açılabilecek ResNet bölümleri: {FINE_TUNE_BLOCKS}")
         if not 0 < fine["encoder_learning_rate"] < fine["decoder_learning_rate"] < cfg["train"]["learning_rate"]:
             raise ValueError("İnce ayar LR: 0 < encoder < decoder < ilk aşama LR olmalı")
-        cfg["model"].update(freeze_encoder=False, encoder_trainable_blocks=fine["trainable_blocks"])
+        cfg["model"].update(freeze_encoder=not blocks, encoder_trainable_blocks=blocks)
         cfg["train"].update(epochs=fine["epochs"], learning_rate=fine["decoder_learning_rate"], patience=fine["patience"])
     return cfg
 
@@ -124,7 +129,7 @@ def make_optimizer(model, cfg):
     encoder = [p for p in model.encoder.parameters() if p.requires_grad]
     groups = [{"name": "decoder", "params": decoder, "lr": cfg["train"]["learning_rate"]}]
     if encoder:
-        groups.append({"name": "encoder_layer4", "params": encoder, "lr": cfg["fine_tune"]["encoder_learning_rate"]})
+        groups.append({"name": "_".join(["encoder", *model.trainable_blocks]), "params": encoder, "lr": cfg["fine_tune"]["encoder_learning_rate"]})
     return torch.optim.AdamW(groups, weight_decay=cfg["train"]["weight_decay"])
 
 

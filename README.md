@@ -510,7 +510,7 @@ aynıdır (testi var), ama ekran kartı gerekmez. İkinci aşamada (`layer4` aç
 
 Yukarıdaki test tablolarındaki ResNet-18 puanları eski ayarla alınmıştır; seçilen modelin test puanı henüz yoktur.
 
-### Son ResNet bölümünü eğitme: `layer4` (sonuç bekleniyor)
+### Son ResNet bölümünü eğitme: `layer4`
 
 İlk aşamada ResNet sabitti. `src/captioning/layer4_trial.py`, seçilen modelin (ResNet-50, ayar 9) son bölümünü de küçük
 bir hızla eğitir. Eski üç eğitimde bu aşamanın en iyi turu hep ilk turdu, yani model hemen ezbere kaydı. Bu yüzden bugünkü
@@ -531,6 +531,44 @@ hızın yanında, her seferinde tek hızı değiştiren iki seçenek daha deneni
 
 ```bash
 python -m src.captioning.layer4_trial --data <eski deney>/data --search <arama klasörü> --work /content/layer4 --out <yeni klasör>
+```
+
+**Sonuç (27 Aralık 2026, Colab T4, 9 eğitim, 51 dakika, 500 doğrulama görüntüsü, düşük olan iyi): `layer4` aşaması seçildi.**
+
+| Aşama | Tohum 43 | Tohum 44 | Tohum 45 | Ortalama | En iyi turlar |
+|---|---:|---:|---:|---:|---|
+| İlk aşama (ResNet sabit) | 2,7731 | 2,7682 | 2,7725 | 2,7712 | – |
+| **`bugunku` (seçilen)** | 2,7422 | 2,7387 | 2,7474 | **2,7428** | 2, 1, 1 |
+| `yavas_metin` | 2,7424 | 2,7396 | 2,7469 | 2,7429 | 3, 2, 2 |
+| `hizli_resnet` | 2,7434 | 2,7401 | 2,7475 | 2,7437 | 1, 1, 1 |
+
+- **Karar:** Kazanç 0,0285, tohumlar arasındaki en büyük oynama 0,0087. Üç tohumda da iyileşme var.
+- **Hızlar pratikte eşit:** Aralarındaki en büyük fark 0,0009. `bugunku` kural gereği seçildi, "en iyi hız" olduğu söylenemez.
+- **Ezber yine erken:** En iyi sonuç ilk üç turda geliyor, sonra doğrulama kaybı yükseliyor.
+- **Sınır:** Bu aşamada metin bölümü de eğitilmeye devam eder. Kazancın ne kadarının ResNet'ten geldiği bu tablodan
+  anlaşılmaz; aşağıdaki karşılaştırma bunun için eklendi. Değerler doğrulama kaybıdır, test puanı değildir.
+
+### ResNet'in ne kadarı eğitilsin? (sonuç bekleniyor)
+
+`src/captioning/blocks_trial.py`, seçilen hızı ve aynı üç başlangıç ağırlığını kullanır; yalnızca açılan ResNet bölümü değişir.
+
+| Ad | İkinci aşamada eğitilen | Neden |
+|---|---|---|
+| `sabit` | Yalnızca metin bölümü | `layer4` kazancının kaynağını ayırmak |
+| `layer4` | Metin + `layer4` | Yukarıdaki sonuç, yeniden eğitilmez |
+| `layer3_layer4` | Metin + `layer3` + `layer4` | Daha çok bölüm açmak yarar sağlıyor mu |
+
+Kurallar sonuçlardan önce yazıldı; test kümelerine bakılmaz:
+
+1. `layer3_layer4`, ortalama doğrulama kaybı `layer4`'ten düşükse ve fark ikisinin tohumlar arasındaki en büyük
+   oynamasından fazlaysa seçilir. Değilse `layer4` kalır.
+2. `sabit` yalnızca açıklama içindir, seçimi değiştirmez. `layer4` ona göre aynı ölçüyle daha iyiyse ResNet'i eğitmenin
+   katkısı gösterilmiştir. Değilse katkı gösterilememiştir.
+
+`notebooks/06_resnet50_deneme.ipynb` 5. bölüm (6 eğitim, ekran kartı gerekir) ya da:
+
+```bash
+python -m src.captioning.blocks_trial --data <eski deney>/data --search <arama klasörü> --layer4 <layer4 klasörü> --work /content/bolumler --out <yeni klasör>
 ```
 
 ### Literatürle karşılaştırma
