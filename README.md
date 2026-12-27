@@ -548,7 +548,7 @@ python -m src.captioning.layer4_trial --data <eski deney>/data --search <arama k
 - **Sınır:** Bu aşamada metin bölümü de eğitilmeye devam eder. Kazancın ne kadarının ResNet'ten geldiği bu tablodan
   anlaşılmaz; aşağıdaki karşılaştırma bunun için eklendi. Değerler doğrulama kaybıdır, test puanı değildir.
 
-### ResNet'in ne kadarı eğitilsin? (sonuç bekleniyor)
+### ResNet'in ne kadarı eğitilsin?
 
 `src/captioning/blocks_trial.py`, seçilen hızı ve aynı üç başlangıç ağırlığını kullanır; yalnızca açılan ResNet bölümü değişir.
 
@@ -569,6 +569,49 @@ Kurallar sonuçlardan önce yazıldı; test kümelerine bakılmaz:
 
 ```bash
 python -m src.captioning.blocks_trial --data <eski deney>/data --search <arama klasörü> --layer4 <layer4 klasörü> --work /content/bolumler --out <yeni klasör>
+```
+
+**Sonuç (27 Aralık 2026, Colab T4, 6 eğitim, 35 dakika, 500 doğrulama görüntüsü, düşük olan iyi): ResNet'i eğitmenin
+katkısı gösterilemedi.**
+
+| İkinci aşamada eğitilen | Tohum 43 | Tohum 44 | Tohum 45 | Ortalama | En iyi turlar |
+|---|---:|---:|---:|---:|---|
+| İkinci aşama yok | 2,7731 | 2,7682 | 2,7725 | 2,7712 | – |
+| Yalnızca metin bölümü (`sabit`) | 2,7384 | 2,7350 | 2,7441 | **2,7392** | 2, 1, 2 |
+| Metin + `layer4` | 2,7422 | 2,7387 | 2,7474 | 2,7428 | 2, 1, 1 |
+| Metin + `layer3` + `layer4` | 2,7419 | 2,7386 | 2,7472 | 2,7425 | 2, 1, 1 |
+
+- **`layer3`'ü açmak bir şey katmadı:** Kazancı 0,0002, tohumlar arasındaki en büyük oynama 0,0087. Kurala göre `layer4` kaldı.
+- **İkinci aşamanın kazancı metin bölümünden geliyor:** ResNet sabitken kayıp üç tohumda da `layer4`'ten 0,003–0,004 daha
+  düşük. Ortalama fark (0,0036) oynamadan (0,0092) küçük olduğu için sabit ResNet'in kesin daha iyi olduğu söylenemez.
+- **Olası neden ezber:** ResNet de eğitilince eğitim kaybı daha hızlı düşüyor, doğrulama kaybı ise daha yüksek kalıyor.
+  4.500 görüntü bunun için az olabilir; bu ayrıca denenmedi.
+- **Sınır:** Değerler doğrulama kaybıdır, test puanı değildir. Kayıp farkı küçük olduğu için iki model de sonraki adıma taşındı.
+
+### Kaç aday cümle, hangi model? (sonuç bekleniyor)
+
+Model şimdiye kadar her adımda en olası parçayı seçerek tek cümle yazdı. Aday aramasında birkaç cümle birlikte izlenir ve
+sonunda en olası olan alınır. `src/captioning/decode_trial.py`, `sabit` ve `layer4` modellerine 500 doğrulama görüntüsünü 1, 3
+ve 5 adayla anlattırır (iki model, üç tohum, 18 deneme, eğitim yok).
+
+Ölçü ana nesne F1'dir: metin, referansta geçen nesne ve yer türlerini anıyor mu? Üç tohumun sayımları görüntü başına toplanır.
+Farkın %95 güven aralığı, aynı görüntüler iki seçenek için birlikte yeniden örneklenerek bulunur. Kurallar sonuçlardan
+önce yazıldı; test kümelerine bakılmaz:
+
+1. **Aday sayısı, her model için ayrı:** 3 veya 5 aday, tek adaya göre farkının güven aralığı tümüyle sıfırın üstündeyse
+   geçerlidir. Geçerliler içinde F1'i en yüksek olan alınır; geçerli yoksa tek aday kalır.
+2. **Model, her biri kendi aday sayısıyla:** `layer4` − `sabit` farkının güven aralığı tümüyle sıfırın üstündeyse `layer4`
+   seçilir. Değilse `sabit` seçilir; çünkü daha sadedir ve doğrulama kaybı üç tohumda da daha düşüktür. Bu, bir önceki
+   adımın "değilse `layer4` kalır" kuralının yerini alır; `sabit` sonucu görüldükten sonra, cümleler üretilmeden önce yazıldı.
+3. **Yarıda kesilen veya boş kalan yanıt** boş metin sayılır; o görüntüdeki nesneler atlanmış olur.
+
+BLEU-4, CIDEr, chrF ve ROUGE-L yalnızca bilgi için verilir, seçimi değiştirmez. Ana nesne listesi kural tabanlıdır; renk, sayı
+ve konum hatalarını ölçmez.
+
+`notebooks/06_resnet50_deneme.ipynb` 6. bölüm (ekran kartı gerekir) ya da:
+
+```bash
+python -m src.captioning.decode_trial --data <eski deney>/data --layer4 <layer4 klasörü> --blocks <bölümler klasörü> --work /content/cumle --out <yeni klasör>
 ```
 
 ### Literatürle karşılaştırma
@@ -607,7 +650,7 @@ aynı veri setinde çok farklı CIDEr veriyor; yayınların kendi arasında da �
 |---|---|---|---|
 | Eğitim verisi az | VRSBench'te 20.264 görüntü [1] | 4.500 (%22) | Kalan görüntülerin çevirisi gerekir; ayrı karar |
 | Metin yazan bölüm hazır değil | GPT-2 [3], Vicuna [1] | Sıfırdan | QLoRA (Ç6) ve Ç12 |
-| Tek aday cümle | 5 aday [2, 3] | 1 | Aday sayısı doğrulama verisinde denenecek |
+| Tek aday cümle | 5 aday [2, 3] | 1 | 1, 3 ve 5 aday doğrulama verisinde karşılaştırılacak (yukarıda) |
 | Ayar araması yoktu | – | Test puanları tek ayar takımıyla | Arama bitti (24 ayar); test, seçilen modelle bir kez yapılacak |
 | Kodlayıcı küçük | ResNet-50/152, ConvNeXt, CLIP | Test puanları ResNet-18 ile | ResNet-50 seçildi; test puanı bekleniyor |
 | Erken durdurma kısa ve kayba göre | 8–10 tur, ROUGE-L'ye göre [2, 3] | 4 tur, kayba göre | Seçilen ayarda doğrulama metin puanları da verilecek |

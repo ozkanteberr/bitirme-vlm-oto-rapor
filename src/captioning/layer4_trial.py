@@ -59,11 +59,11 @@ def load_search(folder):
     return encoder, number, load_config(folder / f"secilen_{encoder}.yaml"), frozen, sources
 
 
-def keep_weights(a, name, trial):
-    """Seçilen denemenin ağırlığını --out altına kopyalar; oturum kapandığı için yoksa yeniden eğitir."""
-    if not (a.out / "secilen" / name).exists():
+def keep_weights(a, name, trial, folder="secilen"):
+    """Denemenin ağırlığını --out altına kopyalar; oturum kapandığı için yoksa yeniden eğitir."""
+    if not (a.out / folder / name).exists():
         trial(need_weights=True)
-        shutil.copytree(a.work / name, a.out / "secilen" / name, ignore=shutil.ignore_patterns("last.pt"))
+        shutil.copytree(a.work / name, a.out / folder / name, ignore=shutil.ignore_patterns("last.pt"))
 
 
 def run_trial(a, name, config, rates, seed, source, need_weights=False):

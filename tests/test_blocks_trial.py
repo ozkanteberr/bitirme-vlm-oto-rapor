@@ -82,6 +82,7 @@ def test_trial_uses_layer4_result_and_resumes(experiment, monkeypatch):  # noqa:
     assert changed == {"sabit": set(), "layer3_layer4": {"6", "7"}}
     chosen = sorted(p.name for p in (out / "secilen").iterdir())
     assert chosen == ["resnet50_layer3_layer4_tohum43", "resnet50_layer3_layer4_tohum44"]
+    assert len(list((out / blocks_trial.FIXED_WEIGHTS).glob("resnet50_sabit_tohum4[34]/best.pt"))) == 2
     before = (out / "bolumler.md").read_text(encoding="utf-8")
     shutil.rmtree(work)  # Colab oturumu kapandı; bitenler yeniden eğitilmez
     assert blocks_trial.main(args) == 0
