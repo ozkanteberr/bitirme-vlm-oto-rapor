@@ -1016,7 +1016,8 @@ ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölü
 
 ## YOLO sürümleri: YOLO11, YOLO12 ve YOLO26
 
-**Durum:** Kurallar, kod ve defter hazır; eğitim başlamadı. Bu bölümdeki kurallar sonuçlar görülmeden yazıldı.
+**Durum:** 9 eğitim başladı, sonuç yok. Bu bölümdeki kurallar sonuçlar görülmeden yazıldı. 8'li yığınla YOLO12m T4'ün
+belleğine sığmadı; 1. kural gereği üç sürüm de 4'lü yığınla eğitiliyor (4 ile en yüksek bellek YOLO12m'de 8,8 GB, YOLO26m'de 6,1 GB).
 
 **Neden:** Tespitte yalnızca YOLO11m denendi ve ayar araması yapılmadı. Danışmanımız öteki sürümlerin de denenmesini istedi.
 ResNet için izlenen sıra burada da izlenir: önce sürüm karşılaştırması, sonra ayar araması, tohumla doğrulama ve en sonda
