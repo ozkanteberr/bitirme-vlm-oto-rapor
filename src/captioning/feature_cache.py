@@ -1,8 +1,9 @@
 """Sabit görüntü kodlayıcının özelliklerini diskte saklar.
 
-İlk aşamada ResNet hiç değişmez ve görüntüler rastgele değiştirilmez; aynı görüntü her turda aynı özelliği
-verir. Özellik bir kez hesaplanınca geriye yalnızca küçük Transformer'ın eğitimi kalır, ekran kartı gerekmez.
-Dosyalar yerel diskte durmalı (5.000 görüntü ResNet-50 ile yaklaşık 2 GB); repoya veya Drive'a konmaz.
+İlk aşamada (ve ikinci aşamada ResNet açılmadıysa) ResNet hiç değişmez, görüntüler de rastgele değiştirilmez;
+aynı görüntü her turda aynı özelliği verir. Özellik bir kez hesaplanınca geriye yalnızca küçük Transformer'ın
+eğitimi kalır, ekran kartı gerekmez. Dosyalar yerel diskte durmalı (ResNet-50 ile 5.000 görüntü yaklaşık 2 GB,
+8 kareli 1.473 video yaklaşık 4,7 GB); repoya veya Drive'a konmaz.
 """
 from __future__ import annotations
 
@@ -39,7 +40,7 @@ class FeatureCache:
 
     def load(self, row):
         path = self.path(row)
-        if path not in self.memory:  # ilk turdan sonra diskten okunmaz (5.000 görüntüde en çok 2 GB bellek)
+        if path not in self.memory:  # ilk turdan sonra diskten okunmaz (boyutlar dosya başında)
             self.memory[path] = torch.from_numpy(np.load(path))
         return self.memory[path]
 
