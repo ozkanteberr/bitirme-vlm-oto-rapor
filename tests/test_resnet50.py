@@ -91,7 +91,7 @@ def test_feature_cache_gives_same_training_as_images(experiment):
     assert len(list((root / "cache").glob("resnet50_*/*.npy"))) == 4
     assert train_main(args + ["--out", str(root / "b"), "--feature-cache", str(root / "cache"), "--resume"]) == 0
     assert len(list((root / "cache").iterdir())) == 1  # sürdürmede aynı özellikler kullanılır
-    with pytest.raises(ValueError, match="ilk aşamada"):
+    with pytest.raises(ValueError, match="ResNet sabitken"):
         train_main(args + ["--stage", "finetune", "--out", str(root / "c"), "--feature-cache", str(root / "cache")])
     # İkinci aşama aynı kodlayıcıyla başlar, başka kodlayıcıyla başlamaz.
     fine = ["--stage", "finetune", "--init-checkpoint", str(root / "b/best.pt")]

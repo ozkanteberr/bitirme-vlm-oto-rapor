@@ -26,23 +26,26 @@ report.json + Türkçe metin
 
 ## Betimleme sonuçları: özet
 
-Son güncelleme 2026-12-26. Her satırın ayarı, örnek sayısı ve uyarıları ilgili bölümdedir. Farklı veri setlerinin puanları
+Son güncelleme 2026-12-27. Her satırın ayarı, örnek sayısı ve uyarıları ilgili bölümdedir. Farklı veri setlerinin puanları
 birbiriyle karşılaştırılmaz.
 
 | Veri | Model | BLEU-4 | CIDEr | BERTScore-F1 | Ana nesne F1 |
 |---|---|---:|---:|---:|---:|
 | VRSBench, 500 görüntü | ResNet-18 + Transformer, donmuş | 7,75 | 0,196 | 0,662 | 0,618 |
 | | ResNet-18 + Transformer, layer4 | 7,94 | 0,176 | 0,665 | 0,632 |
+| | ResNet-50 + Transformer (yeni) | 7,62 | 0,192 | 0,670 | 0,632 |
 | | Qwen3-VL-4B (eğitimsiz) | 0,98 | 0,028 | 0,559 | 0,643 |
 | | **Qwen3-VL-4B (Türkçe ince ayarlı)** | **9,58** | **0,244** | **0,686** | **0,770** |
 | | Qwen3-VL-30B (eğitimsiz) | 1,44 | 0,072 | 0,573 | 0,676 |
 | RSICD, 300 görüntü | ResNet-18 + Transformer, donmuş | 0,79 | 0,002 | 0,481 | 0,265 |
 | | ResNet-18 + Transformer, layer4 | 0,63 | 0,001 | 0,486 | 0,254 |
+| | ResNet-50 + Transformer (yeni) | 0,92 | 0,004 | 0,489 | 0,280 |
 | | Qwen3-VL-4B (eğitimsiz, üç cümle) | 0,53 | 0,000 | 0,502 | 0,593 |
 | | Qwen3-VL-4B (Türkçe ince ayarlı) | 0,87 | 0,005 | 0,510 | 0,514 |
 | | Qwen3-VL-30B (eğitimsiz, tek cümle) | 1,55 | 0,103 | 0,589 | 0,523 |
 | CapERA, 200 video | ResNet-18 video modeli, sıfırdan (layer4) | 7,82 | 0,363 | 0,641 | 0,463 |
 | | ResNet-18 video modeli, VRSBench ağırlıklı (layer4) | 7,89 | 0,357 | 0,639 | 0,433 |
+| | ResNet-50 video modeli, sıfırdan (yeni) | 8,01 | 0,391 | 0,639 | 0,461 |
 | | Qwen3-VL-30B (eğitimsiz) | 0,90 | 0,213 | 0,585 | 0,718 |
 
 - **BLEU-4, CIDEr ve BERTScore üslubu da ödüllendirir.** Referansların kalıbını öğrenen ResNet, eğitildiği veri setinde bu
@@ -50,6 +53,8 @@ birbiriyle karşılaştırılmaz.
   farkların %95 güven aralıkları sıfırı içermez.
 - **Türkçe ince ayar eğitildiği veri setinde kazandırır, başka veri setinde kaybettirir:** 4B'nin ana nesne F1'i VRSBench'te
   0,643'ten 0,770'e çıkar, hiç görmediği RSICD'de 0,593'ten 0,514'e iner. İki farkın da %95 güven aralığı sıfırı içermez.
+- **ResNet-50 ve ayar araması ana nesne F1'i artırmadı:** Yeni model (24 ayarlı arama, 5 aday, üç tohumun ortalaması)
+  eski ResNet-18'den (`layer4`) üç veri setinde de ayırt edilemiyor. Ayrıntı "Son test" bölümünde.
 - **RSICD'de 4B ile 30B karşılaştırılmaz:** farklı uzunlukta metin isteyen istemlerle ölçüldüler.
 - **Henüz yok:** insan değerlendirmesi, S1–S5 karşılaştırması.
 
@@ -446,7 +451,7 @@ ResNet-18 sonuçları silinmez, ResNet-50 yanına eklenir.
 ResNet-50 ortalamada 0,008 daha iyi, ama fark kendi tohumları arasındaki oynamadan (0,019) küçük. **Kurala göre bu
 ayarlarla ResNet-18 kalır.** Altı eğitimde de en iyi tur 8, sonra ezber başlıyor. ResNet-18'in tohum 42 sonucu eski
 deneyle (2,893) tutarlı. Bu, ResNet-50'nin işe yaramadığını değil, bu ayarlarla üstünlüğünün gösterilemediğini söyler.
-Kesin seçim, iki kodlayıcı da kendi en iyi ayarıyla yarıştıktan sonra yapılır.
+Kesin seçim aşağıdaki aramayla yapıldı: iki kodlayıcı kendi en iyi ayarıyla yarışınca **ResNet-50 seçildi**.
 
 `notebooks/06_resnet50_deneme.ipynb` ya da:
 
@@ -457,7 +462,7 @@ python -m src.captioning.encoder_trial --data <eski deney>/data --tokenizer-dir 
 `--feature-cache` sabit ResNet'in özelliklerini bir kez hesaplayıp yerel diskte saklar. Sonuç görüntüden eğitimle
 aynıdır (testi var), ama ekran kartı gerekmez. İkinci aşamada (`layer4` açık) kullanılamaz.
 
-### Ayar araması (sonuç bekleniyor)
+### Ayar araması
 
 `src/captioning/hyper_search.py`, yalnızca eğitim verisinden ayrılan 500 doğrulama görüntüsündeki kayba bakar.
 
@@ -478,6 +483,173 @@ aynıdır (testi var), ama ekran kartı gerekmez. İkinci aşamada (`layer4` aç
 
 Üst sınır 40 turdur (eskiden 20), erken durdurma aynıdır (4 tur). Test kümelerine bakılmaz.
 
+**Sonuç (27 Aralık 2026, Colab T4, 72 eğitim, 500 doğrulama görüntüsü, düşük olan iyi): ResNet-50, ayar 9.**
+Üç yeni tohumla doğrulanan ayarlar:
+
+| Kodlayıcı | Ayar | Tohum 43 | Tohum 44 | Tohum 45 | Ortalama |
+|---|---|---:|---:|---:|---:|
+| ResNet-18 | **9 (seçilen)** | 2,791 | 2,798 | 2,789 | **2,793** |
+| ResNet-18 | 23 | 2,812 | 2,817 | 2,814 | 2,814 |
+| ResNet-18 | 4 | 2,830 | 2,829 | 2,827 | 2,829 |
+| ResNet-18 | 0 (eski ayar) | 2,889 | 2,899 | 2,907 | 2,898 |
+| ResNet-50 | **9 (seçilen)** | 2,773 | 2,768 | 2,772 | **2,771** |
+| ResNet-50 | 6 | 2,801 | 2,793 | 2,793 | 2,796 |
+| ResNet-50 | 23 | 2,808 | 2,816 | 2,804 | 2,809 |
+| ResNet-50 | 0 (eski ayar) | 2,880 | 2,900 | 2,879 | 2,886 |
+
+| Ayar no | Hız | Dropout | Katman | Genişlik | Yığın | Yumuşatma | Hız planı |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 0 | 0,0003 | 0,1 | 3 | 256 | 16 | 0 | sabit |
+| 4 | 0,0003 | 0,5 | 3 | 256 | 16 | 0,1 | ısınma + azalma |
+| 6 | 0,0001 | 0,3 | 3 | 512 | 16 | 0,1 | sabit |
+| **9** | 0,0003 | 0,3 | 3 | 512 | 16 | 0,1 | ısınma + azalma |
+| 23 | 0,001 | 0,3 | 2 | 256 | 16 | 0,1 | sabit |
+
+- **Kodlayıcı kararı:** İki model de ayar 9'dayken ResNet-50'nin kazancı 0,021, tohumlar arasındaki en büyük oynama 0,010.
+  Kurala göre ResNet-50 seçildi. Taramadaki 24 ayarın 21'inde de ResNet-50 daha iyi.
+- **Neden bu ayar:** Yeni tohumlarda ortalaması en düşük olduğu için. Eski ayara göre kayıp ResNet-18'de 0,106, ResNet-50'de
+  0,115 düştü.
+- **Taramadaki eğilim:** ResNet-50'de ortalama kayıp dropout 0,1 / 0,3 / 0,5 için 2,888 / 2,825 / 2,911; etiket yumuşatma
+  0 / 0,1 için 2,885 / 2,847; yığın 16 / 64 için 2,855 / 2,919. Ezberi azaltan orta düzey dropout ve yumuşatma işe yarıyor
+  görünüyor. Ayarlar birlikte değiştiği için bu, her ayarın tek başına etkisi değildir (öğrenemeyen ayar 2 ve 20 hariç).
+- **Öğrenemeyenler:** Ayar 20 iki kodlayıcıda, ayar 2 yalnızca ResNet-50'de öğrenemedi. İkisinde de hız 0,001, 4 katman ve
+  genişlik 256.
+- **Sınırlar:** Bu değerler doğrulama kaybıdır, test puanı değildir. 432 birleşimin 24'ü denendi. Seçilen genişlik (512) ve
+  yığın (16) denenen aralığın ucundadır. Dropout 0,5 kullanan bazı ayarlar 40 tur sınırında hâlâ iyileşiyordu.
+
+Yukarıdaki test tablolarındaki ResNet-18 puanları eski ayarla alınmıştır; seçilen modelin test puanı "Son test" bölümündedir.
+
+### Son ResNet bölümünü eğitme: `layer4`
+
+İlk aşamada ResNet sabitti. `src/captioning/layer4_trial.py`, seçilen modelin (ResNet-50, ayar 9) son bölümünü de küçük
+bir hızla eğitir. Eski üç eğitimde bu aşamanın en iyi turu hep ilk turdu, yani model hemen ezbere kaydı. Bu yüzden bugünkü
+hızın yanında, her seferinde tek hızı değiştiren iki seçenek daha denenir:
+
+| Ad | ResNet hızı | Metin bölümünün hızı | Neden |
+|---|---:|---:|---|
+| `bugunku` | 0,000003 | 0,00003 | Eski deneyin ayarı |
+| `yavas_metin` | 0,000003 | 0,00001 | Metin bölümü daha yavaş ezberlesin |
+| `hizli_resnet` | 0,00001 | 0,00003 | ResNet görüntülerimize daha çok uyum sağlasın |
+
+- **Tekrar:** Her hız, aramanın üç tohumunun (43, 44, 45) ağırlığından başlar; toplam 9 eğitim, en çok 10 tur, 3 tur sabır.
+- **Seçme kuralı (sonuçlardan önce yazıldı):** Ortalama doğrulama kaybı en düşük hız alınır. İlk aşamaya göre kazancı,
+  ikisinin tohumlar arasındaki en büyük oynamasından fazlaysa `layer4` aşaması kullanılır. Değilse ResNet sabit kalır.
+  Test kümelerine bakılmaz.
+
+`notebooks/06_resnet50_deneme.ipynb` 4. bölüm (ekran kartı gerekir) ya da:
+
+```bash
+python -m src.captioning.layer4_trial --data <eski deney>/data --search <arama klasörü> --work /content/layer4 --out <yeni klasör>
+```
+
+**Sonuç (27 Aralık 2026, Colab T4, 9 eğitim, 51 dakika, 500 doğrulama görüntüsü, düşük olan iyi): `layer4` aşaması seçildi.**
+
+| Aşama | Tohum 43 | Tohum 44 | Tohum 45 | Ortalama | En iyi turlar |
+|---|---:|---:|---:|---:|---|
+| İlk aşama (ResNet sabit) | 2,7731 | 2,7682 | 2,7725 | 2,7712 | – |
+| **`bugunku` (seçilen)** | 2,7422 | 2,7387 | 2,7474 | **2,7428** | 2, 1, 1 |
+| `yavas_metin` | 2,7424 | 2,7396 | 2,7469 | 2,7429 | 3, 2, 2 |
+| `hizli_resnet` | 2,7434 | 2,7401 | 2,7475 | 2,7437 | 1, 1, 1 |
+
+- **Karar:** Kazanç 0,0285, tohumlar arasındaki en büyük oynama 0,0087. Üç tohumda da iyileşme var.
+- **Hızlar pratikte eşit:** Aralarındaki en büyük fark 0,0009. `bugunku` kural gereği seçildi, "en iyi hız" olduğu söylenemez.
+- **Ezber yine erken:** En iyi sonuç ilk üç turda geliyor, sonra doğrulama kaybı yükseliyor.
+- **Sınır:** Bu aşamada metin bölümü de eğitilmeye devam eder. Kazancın ne kadarının ResNet'ten geldiği bu tablodan
+  anlaşılmaz; aşağıdaki karşılaştırma bunun için eklendi. Değerler doğrulama kaybıdır, test puanı değildir.
+
+### ResNet'in ne kadarı eğitilsin?
+
+`src/captioning/blocks_trial.py`, seçilen hızı ve aynı üç başlangıç ağırlığını kullanır; yalnızca açılan ResNet bölümü değişir.
+
+| Ad | İkinci aşamada eğitilen | Neden |
+|---|---|---|
+| `sabit` | Yalnızca metin bölümü | `layer4` kazancının kaynağını ayırmak |
+| `layer4` | Metin + `layer4` | Yukarıdaki sonuç, yeniden eğitilmez |
+| `layer3_layer4` | Metin + `layer3` + `layer4` | Daha çok bölüm açmak yarar sağlıyor mu |
+
+Kurallar sonuçlardan önce yazıldı; test kümelerine bakılmaz:
+
+1. `layer3_layer4`, ortalama doğrulama kaybı `layer4`'ten düşükse ve fark ikisinin tohumlar arasındaki en büyük
+   oynamasından fazlaysa seçilir. Değilse `layer4` kalır.
+2. `sabit` yalnızca açıklama içindir, seçimi değiştirmez. `layer4` ona göre aynı ölçüyle daha iyiyse ResNet'i eğitmenin
+   katkısı gösterilmiştir. Değilse katkı gösterilememiştir.
+
+`notebooks/06_resnet50_deneme.ipynb` 5. bölüm (6 eğitim, ekran kartı gerekir) ya da:
+
+```bash
+python -m src.captioning.blocks_trial --data <eski deney>/data --search <arama klasörü> --layer4 <layer4 klasörü> --work /content/bolumler --out <yeni klasör>
+```
+
+**Sonuç (27 Aralık 2026, Colab T4, 6 eğitim, 35 dakika, 500 doğrulama görüntüsü, düşük olan iyi): ResNet'i eğitmenin
+katkısı gösterilemedi.**
+
+| İkinci aşamada eğitilen | Tohum 43 | Tohum 44 | Tohum 45 | Ortalama | En iyi turlar |
+|---|---:|---:|---:|---:|---|
+| İkinci aşama yok | 2,7731 | 2,7682 | 2,7725 | 2,7712 | – |
+| Yalnızca metin bölümü (`sabit`) | 2,7384 | 2,7350 | 2,7441 | **2,7392** | 2, 1, 2 |
+| Metin + `layer4` | 2,7422 | 2,7387 | 2,7474 | 2,7428 | 2, 1, 1 |
+| Metin + `layer3` + `layer4` | 2,7419 | 2,7386 | 2,7472 | 2,7425 | 2, 1, 1 |
+
+- **`layer3`'ü açmak bir şey katmadı:** Kazancı 0,0002, tohumlar arasındaki en büyük oynama 0,0087. Kurala göre `layer4` kaldı.
+- **İkinci aşamanın kazancı metin bölümünden geliyor:** ResNet sabitken kayıp üç tohumda da `layer4`'ten 0,003–0,004 daha
+  düşük. Ortalama fark (0,0036) oynamadan (0,0092) küçük olduğu için sabit ResNet'in kesin daha iyi olduğu söylenemez.
+- **Olası neden ezber:** ResNet de eğitilince eğitim kaybı daha hızlı düşüyor, doğrulama kaybı ise daha yüksek kalıyor.
+  4.500 görüntü bunun için az olabilir; bu ayrıca denenmedi.
+- **Sınır:** Değerler doğrulama kaybıdır, test puanı değildir. Kayıp farkı küçük olduğu için iki model de sonraki adıma taşındı.
+
+### Kaç aday cümle, hangi model?
+
+Model şimdiye kadar her adımda en olası parçayı seçerek tek cümle yazdı. Aday aramasında birkaç cümle birlikte izlenir ve
+sonunda en olası olan alınır. `src/captioning/decode_trial.py`, `sabit` ve `layer4` modellerine 500 doğrulama görüntüsünü 1, 3
+ve 5 adayla anlattırır (iki model, üç tohum, 18 deneme, eğitim yok).
+
+Ölçü ana nesne F1'dir: metin, referansta geçen nesne ve yer türlerini anıyor mu? Üç tohumun sayımları görüntü başına toplanır.
+Farkın %95 güven aralığı, aynı görüntüler iki seçenek için birlikte yeniden örneklenerek bulunur. Kurallar sonuçlardan
+önce yazıldı; test kümelerine bakılmaz:
+
+1. **Aday sayısı, her model için ayrı:** 3 veya 5 aday, tek adaya göre farkının güven aralığı tümüyle sıfırın üstündeyse
+   geçerlidir. Geçerliler içinde F1'i en yüksek olan alınır; geçerli yoksa tek aday kalır.
+2. **Model, her biri kendi aday sayısıyla:** `layer4` − `sabit` farkının güven aralığı tümüyle sıfırın üstündeyse `layer4`
+   seçilir. Değilse `sabit` seçilir; çünkü daha sadedir ve doğrulama kaybı üç tohumda da daha düşüktür. Bu, bir önceki
+   adımın "değilse `layer4` kalır" kuralının yerini alır; `sabit` sonucu görüldükten sonra, cümleler üretilmeden önce yazıldı.
+3. **Yarıda kesilen veya boş kalan yanıt** boş metin sayılır; o görüntüdeki nesneler atlanmış olur.
+
+BLEU-4, CIDEr, chrF ve ROUGE-L yalnızca bilgi için verilir, seçimi değiştirmez. Ana nesne listesi kural tabanlıdır; renk, sayı
+ve konum hatalarını ölçmez.
+
+`notebooks/06_resnet50_deneme.ipynb` 6. bölüm (ekran kartı gerekir) ya da:
+
+```bash
+python -m src.captioning.decode_trial --data <eski deney>/data --layer4 <layer4 klasörü> --blocks <bölümler klasörü> --work /content/cumle --out <yeni klasör>
+```
+
+**Sonuç (27 Aralık 2026, Colab T4, 18 deneme, yaklaşık 40 dakika, 500 doğrulama görüntüsü, yüksek olan iyi): sabit
+ResNet-50, 5 aday.** Değerler üç tohumun ortalamasıdır; yarıda kesilen yanıt yok.
+
+| Model | Aday | Ana nesne F1 (tohum 43 / 44 / 45) | F1 ortalama | BLEU-4 | CIDEr | chrF | ROUGE-L | Sözcük | Farklı metin |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| `sabit` | 1 | 0,642 / 0,635 / 0,653 | 0,643 | 7,50 | 0,175 | 37,27 | 0,270 | 27,4 | 490 |
+| `sabit` | 3 | 0,646 / 0,651 / 0,663 | 0,653 | 7,21 | 0,165 | 36,56 | 0,272 | 25,4 | 474 |
+| **`sabit`** | **5** | 0,660 / 0,666 / 0,660 | **0,662** | 7,13 | 0,159 | 36,25 | 0,270 | 25,0 | 459 |
+| `layer4` | 1 | 0,636 / 0,642 / 0,668 | 0,648 | 7,52 | 0,169 | 37,30 | 0,268 | 27,6 | 490 |
+| `layer4` | 3 | 0,654 / 0,656 / 0,667 | 0,659 | 7,27 | 0,169 | 36,63 | 0,270 | 25,7 | 472 |
+| `layer4` | 5 | 0,656 / 0,672 / 0,676 | 0,668 | 7,24 | 0,159 | 36,44 | 0,270 | 25,3 | 463 |
+
+| Karşılaştırma | Ana nesne F1 farkı | %95 güven aralığı |
+|---|---:|---:|
+| `sabit`: 3 aday − 1 aday | 0,010 | −0,004 / 0,025 |
+| `sabit`: 5 aday − 1 aday | 0,019 | 0,002 / 0,036 |
+| `layer4`: 3 aday − 1 aday | 0,010 | −0,004 / 0,025 |
+| `layer4`: 5 aday − 1 aday | 0,019 | 0,004 / 0,035 |
+| `layer4` (5 aday) − `sabit` (5 aday) | 0,006 | −0,005 / 0,016 |
+
+- **5 adayla ana nesneler daha doğru anılıyor:** İki modelde de aralık sıfırın üstünde. Kazanç küçük, `sabit`te aralığın alt
+  ucu sıfıra yakın. 3 adayın kazancı kesin değil.
+- **Bedeli:** `sabit`te BLEU-4 7,50'den 7,13'e, CIDEr 0,175'ten 0,159'a indi; cümleler kısaldı ve birbirine biraz daha benzedi.
+- **Model seçimi eşitlik kuralına bağlı:** `layer4` F1'de 0,006 önde, ama aralık sıfırı içeriyor; iki model ayırt edilemedi.
+  2. kurala göre sade olan `sabit` seçildi. Önceki "değilse `layer4` kalır" kuralı kalsaydı `layer4` seçilirdi.
+- **Sınır:** Değerler doğrulama görüntülerindendir, test puanı değildir; eski ResNet-18 test puanlarıyla karşılaştırılmaz.
+
 ### Literatürle karşılaştırma
 
 Yayınlardaki puanlar İngilizce metinlerle, çoğu zaman bütün test kümesinde ölçülmüştür. Bizimkiler Türkçe çeviri
@@ -492,13 +664,16 @@ CIDEr 100 ile çarpılmış yazıldı; [1] ve [4] ölçeği belirtmiyor, değerl
 | VRSBench | GeoChat, eğitimsiz [1] | CLIP ViT-L / Vicuna-7B | 1,4 | 0,4 |
 | VRSBench | **Bizim, ResNet-18 sabit** | ResNet-18 / sıfırdan Transformer | 7,8 | 19,6 |
 | VRSBench | **Bizim, son bölümü eğitilen** | ResNet-18 / sıfırdan Transformer | 7,9 | 17,6 |
+| VRSBench | **Bizim, yeni, 5 aday** | ResNet-50 / sıfırdan Transformer | 7,6 | 19,2 |
 | CapERA | TimeSformer sabit, 8 kare [4] | TimeSformer / GPT benzeri | 22,9 | 60,4 |
 | CapERA | MaxViT-S, 8 kare, zamansal [4] | MaxViT-S / GPT benzeri | 21,7 | 53,4 |
 | CapERA | **Bizim, sıfırdan** | ResNet-18 / sıfırdan Transformer | 7,8 | 36,3 |
+| CapERA | **Bizim, yeni, sıfırdan, 5 aday** | ResNet-50 / sıfırdan Transformer | 8,0 | 39,1 |
 | RSICD | ResNet + GPT-2, 5 aday [3] | ResNet-152 / GPT-2 | 29,5 | 82,4 |
 | RSICD | ConvNeXt + GPT-2, 5 aday [3] | ConvNeXt / GPT-2 | 31,7 | 85,1 |
 | RSICD | MLAT ([5]'teki tablodan) | ResNet-50 | 43,0 | 265,6 |
 | RSICD | **Bizim, RSICD'de hiç eğitilmeden** | ResNet-18 / sıfırdan Transformer | 0,8 | 0,2 |
+| RSICD | **Bizim, yeni, RSICD'de hiç eğitilmeden, 5 aday** | ResNet-50 / sıfırdan Transformer | 0,9 | 0,4 |
 | Türkçe MS COCO | CNN + LSTM [6] | – / LSTM | 3,5 | 52,8 |
 
 RSICD satırlarımız yayınlarla aynı işi ölçmez: onlar RSICD ile eğitilmiş, bizimki yalnızca VRSBench ile. [3] ve [5]
@@ -514,12 +689,16 @@ aynı veri setinde çok farklı CIDEr veriyor; yayınların kendi arasında da �
 |---|---|---|---|
 | Eğitim verisi az | VRSBench'te 20.264 görüntü [1] | 4.500 (%22) | Kalan görüntülerin çevirisi gerekir; ayrı karar |
 | Metin yazan bölüm hazır değil | GPT-2 [3], Vicuna [1] | Sıfırdan | QLoRA (Ç6) ve Ç12 |
-| Tek aday cümle | 5 aday [2, 3] | 1 | Aday sayısı doğrulama verisinde denenecek |
-| Ayar araması yok | – | Tek ayar takımı | Yukarıdaki arama |
-| Kodlayıcı küçük | ResNet-50/152, ConvNeXt, CLIP | ResNet-18 | ResNet-50 denemesi |
+| Tek aday cümle | 5 aday [2, 3] | Eski test puanları 1 adayla | Giderildi: yeni model 5 adayla ölçüldü |
+| Ayar araması yoktu | – | Eski test puanları tek ayar takımıyla | Giderildi: 24 ayar denendi; testte ana nesne F1 artmadı |
+| Kodlayıcı küçük | ResNet-50/152, ConvNeXt, CLIP | Eski test puanları ResNet-18 ile | ResNet-50 denendi; testte ana nesne F1 artmadı. CLIP türü kodlayıcı denenmedi |
 | Erken durdurma kısa ve kayba göre | 8–10 tur, ROUGE-L'ye göre [2, 3] | 4 tur, kayba göre | Seçilen ayarda doğrulama metin puanları da verilecek |
 | Videoda zaman bilgisi zayıf | Video verisiyle eğitilmiş kodlayıcı [4] | Kare başına ResNet + konum | Sınırlılık olarak yazılacak |
 | Puana göre son eğitim yok | CIDEr ile pekiştirmeli eğitim [5] | Yok | Sınırlılık olarak yazılacak |
+
+Tek aday, ayar araması ve küçük kodlayıcı için yapılanlar testte ana nesne F1'i artırmadı ("Son test" bölümü).
+Geriye kalan en büyük iki fark eğitim verisinin azlığı ve metin yazan bölümün sıfırdan başlamasıdır. Asıl nedenin bunlar
+olduğu denenmedi; olası açıklamadır.
 
 [1] Li vd., VRSBench, 2024, [arXiv 2406.12384](https://arxiv.org/abs/2406.12384) ·
 [2] Das ve Sharma, MsEdF, 2025, [arXiv 2502.09282](https://arxiv.org/abs/2502.09282) ·
@@ -705,6 +884,211 @@ python -m src.eval.caption_controls --references <capera_eval_200.jsonl> --train
 Çıktılar: Drive `outputs/capera_video_sifirdan/`, `capera_video_vrs_agirlikli/`, `capera_video_karsilastirma/`;
 günlük `outputs/c7_c16_gunluk.txt`.
 
+### Seçilen ResNet-50 ayarıyla video modeli
+
+Yukarıdaki sonuç ResNet-18, eski ayar ve tek tohumla alındı. `src/captioning/capera_trial.py`, VRSBench'te seçilen modeli
+(sabit ResNet-50, ayar 9) aynı 1.473 eğitim videosuna ve aynı doğrulama ayrımına uygular. İki başlangıç, üç tohum (43, 44,
+45) ve iki aşama: 12 eğitim.
+
+| Ad | Metin bölümünün başlangıcı |
+|---|---|
+| `sifirdan` | Rastgele |
+| `goruntu` | Seçilen VRSBench modelinin aynı tohumlu ağırlığı |
+
+İkisinde de ResNet ImageNet ağırlığıyla sabittir ve parçalayıcı VRSBench'inkidir. İkinci aşamada yalnızca metin bölümü
+küçük hızla sürer; `layer4` VRSBench'te katkısı gösterilemediği için burada açılmaz. Kurallar sonuçlardan önce yazıldı, ölçü
+doğrulama kaybıdır, test videolarına bakılmaz. "Daha iyi", ortalama kazancın iki tarafın tohumlar arasındaki en büyük
+oynamasından fazla olmasıdır:
+
+1. **Aşama, her başlangıç için ayrı:** ikinci aşama ilk aşamadan daha iyiyse alınır, değilse ilk aşama kalır.
+2. **Başlangıç, her biri kendi aşamasıyla:** `goruntu` daha iyiyse seçilir, değilse daha sade olan `sifirdan` seçilir.
+
+**Sınırlar:** Öğrenme hızı, dropout gibi ayarlar ve 5 aday cümle VRSBench'te seçildi, videoda yeniden aranmaz; videonun en iyi
+ayarı farklı olabilir. Ağırlık aktarımı iki modelin aynı boyutta olmasını zaten gerektirir.
+
+`notebooks/07_capera_resnet50.ipynb` (ekran kartı gerekir) ya da:
+
+```bash
+python -m src.captioning.capera_trial --data <capera_video_sifirdan>/data --search <arama klasörü> --blocks <bölümler klasörü> --decode <cümle klasörü> --feature-cache /content/ozellik --work /content/capera --out <yeni klasör>
+```
+
+**Sonuç (27 Aralık 2026, Colab T4, 12 eğitim, yaklaşık 2 saat, 1.326 eğitim ve 147 doğrulama videosu, düşük olan iyi):
+`sifirdan`, ikinci aşama.**
+
+| Başlangıç | Aşama | Tohum 43 | Tohum 44 | Tohum 45 | Ortalama | En iyi turlar |
+|---|---|---:|---:|---:|---:|---|
+| `sifirdan` | ilk | 1,9632 | 1,9597 | 1,9591 | 1,9607 | 13, 11, 11 |
+| **`sifirdan`** | **ikinci** | 1,9467 | 1,9247 | 1,9324 | **1,9346** | 2, 1, 1 |
+| `goruntu` | ilk | 1,9339 | 1,9212 | 1,8984 | 1,9178 | 11, 6, 9 |
+| `goruntu` | ikinci | 1,8998 | 1,8303 | 1,8592 | 1,8631 | 2, 2, 2 |
+
+| Kuraldaki karşılaştırma | Kazanç | En büyük tohum oynaması | Sonuç |
+|---|---:|---:|---|
+| `sifirdan`: ikinci aşama, ilk aşamaya göre | 0,0261 | 0,0219 | ikinci aşama alındı |
+| `goruntu`: ikinci aşama, ilk aşamaya göre | 0,0547 | 0,0695 | gösterilemedi, ilk aşama kaldı |
+| `goruntu` (ilk), `sifirdan`a (ikinci) göre | 0,0168 | 0,0355 | gösterilemedi, `sifirdan` seçildi |
+
+- **En düşük kaybı seçilen model vermedi.** `goruntu`nun ikinci aşaması üç tohumda da en iyisidir. Kural onu eledi, çünkü
+  üç tohumu birbirinden çok farklı çıktı (1,830–1,900) ve kendi ilk aşamasını bu oynamadan fazla geçemedi.
+- **Kuralın zayıf yanı:** İki ikinci aşamayı doğrudan karşılaştırmıyor. Karşılaştırsaydı `goruntu`nun kazancı 0,0715,
+  oynama 0,0695 olur ve kıl payı `goruntu` seçilirdi. Bu hesap sonuç görüldükten sonra yapıldı; kural değiştirilmedi.
+  `goruntu`nun ikinci aşaması son teste ek karşılaştırma olarak girer, sonucu seçimi değiştirmez.
+- **Eski ResNet-18'e göre kayıp daha düşük:** sıfırdan 1,977 → 1,935, VRSBench ağırlığından 1,963 → 1,863. Eskiler tek
+  tohumla (42) alındı; model ve ayar birlikte değiştiği için farkın hangisinden geldiği ayrılmaz.
+- Değerler doğrulama kaybıdır, test puanı değildir. Çıktılar: Drive `outputs/resnet_capera/`.
+
+## Son test: eski ResNet-18, yeni ResNet-50 ve Qwen
+
+Bütün seçimler doğrulama verisiyle bitti. `src/captioning/final_test.py`, seçilen modelleri üç test kümesinde **bir kez** ölçtü
+(500 VRSBench, 300 RSICD, 200 CapERA). Aşağıdakiler test puanları görülmeden önce yazıldı.
+
+| Küme | Yeni model (üç tohum, 5 aday) | Karşılaştırılan |
+|---|---|---|
+| VRSBench, RSICD | Sabit ResNet-50, ikinci aşama | Eski ResNet-18 (sabit ve `layer4`), Qwen3-VL-30B |
+| CapERA | `sifirdan`, ikinci aşama (seçilen) | Eski ResNet-18 sıfırdan (`layer4`), Qwen3-VL-30B |
+| CapERA | `goruntu`, ikinci aşama (ek karşılaştırma) | Eski ResNet-18 VRSBench ağırlıklı (`layer4`), `sifirdan` |
+
+1. **Test puanı hiçbir seçimi değiştirmez.** `goruntu` daha iyi çıksa da seçilen CapERA modeli `sifirdan` kalır; fark açıkça yazılır.
+2. **Aday sayısı** doğrulamada seçilen 5'tir ve bütün yeni modellerde aynıdır.
+3. **Asıl ölçü ana nesne F1'dir.** Üç tohumun sayımları örnek başına toplanır, farkın %95 güven aralığı aynı örnekler
+   birlikte yeniden örneklenerek bulunur. Aralık sıfırı içeriyorsa "ayırt edilemedi" yazılır. Öteki ölçüler bilgi içindir.
+   Sayımlar toplandığı için fark, tablodaki F1 ortalamalarının farkından biraz sapabilir.
+4. **Üç tohumun ortalaması ve her biri verilir;** en iyi tohum seçilip yazılmaz. Sistemde tek ağırlık gerekirse doğrulama
+   kaybı en düşük olan kullanılır (VRSBench ve CapERA `sifirdan` için tohum 44).
+5. **Yarıda kesilen veya boş kalan yanıt** boş metin sayılır.
+6. **Eski modellerin metinleri yeniden üretilmez;** kayıtlı metinler aynı referans, ölçü ve kodla yeniden puanlanır.
+
+**Sınırlar:** Eski ResNet-18 tek ayar takımı, tek tohum ve tek adayla ölçüldü. Fark; kodlayıcı, ayar ve aday sayısının
+toplam etkisidir, "ResNet-50, ResNet-18'den şu kadar iyi" diye okunamaz. Güven aralığı test örneklerinin seçiminden gelen
+belirsizliği gösterir; eğitimden eğitime oynama ayrıca tohum tohum verilir.
+
+`notebooks/08_son_test.ipynb` (ekran kartı gerekir) ya da (`--check` yalnızca girdileri denetler, test metni üretmez):
+
+```bash
+python -m src.captioning.final_test --outputs <Drive outputs> --work /content/son_test --out <yeni klasör>
+```
+
+**Sonuç (27 Aralık 2026, Colab T4, 12 deneme, yaklaşık 40 dakika; boş veya kesilen metin yok): ana nesne F1'de eski
+ResNet-18'e göre iyileşme hiçbir kümede gösterilemedi, Qwen üçünde de önde.** Yeni modellerin değerleri üç tohumun
+ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölümlerle aynıdır.
+
+| Küme | Model | Ana nesne F1 | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | F1, tohum 43 / 44 / 45 |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| VRSBench | ResNet-18 sabit (eski) | 0,618 | 7,75 | 0,270 | 0,196 | 38,13 | 0,662 | – |
+| | ResNet-18 layer4 (eski) | 0,632 | 7,94 | 0,269 | 0,176 | 38,51 | 0,665 | – |
+| | **ResNet-50 (yeni)** | 0,632 | 7,62 | 0,272 | 0,192 | 37,45 | 0,670 | 0,624 / 0,620 / 0,652 |
+| | Qwen3-VL-30B (eğitimsiz) | 0,676 | 1,44 | 0,155 | 0,072 | 30,47 | 0,573 | – |
+| RSICD | ResNet-18 sabit (eski) | 0,265 | 0,79 | 0,102 | 0,002 | 24,79 | 0,481 | – |
+| | ResNet-18 layer4 (eski) | 0,254 | 0,63 | 0,105 | 0,001 | 24,96 | 0,486 | – |
+| | **ResNet-50 (yeni)** | 0,280 | 0,92 | 0,109 | 0,004 | 25,65 | 0,489 | 0,295 / 0,281 / 0,265 |
+| | Qwen3-VL-30B (eğitimsiz) | 0,523 | 1,55 | 0,184 | 0,103 | 20,39 | 0,589 | – |
+| CapERA | ResNet-18 sıfırdan (eski) | 0,463 | 7,82 | 0,298 | 0,363 | 34,66 | 0,641 | – |
+| | ResNet-18 VRSBench ağırlıklı (eski) | 0,433 | 7,89 | 0,292 | 0,357 | 35,00 | 0,639 | – |
+| | **ResNet-50 sıfırdan (yeni, seçilen)** | 0,461 | 8,01 | 0,284 | 0,391 | 36,32 | 0,639 | 0,493 / 0,454 / 0,437 |
+| | ResNet-50 VRSBench ağırlıklı (ek karşılaştırma) | 0,468 | 9,07 | 0,297 | 0,388 | 37,13 | 0,643 | 0,467 / 0,466 / 0,471 |
+| | Qwen3-VL-30B (eğitimsiz) | 0,718 | 0,90 | 0,210 | 0,213 | 25,91 | 0,585 | – |
+
+| Küme | Karşılaştırma | Ana nesne F1 farkı | %95 güven aralığı | Sonuç |
+|---|---|---:|---:|---|
+| VRSBench | ResNet-50 − ResNet-18 layer4 | 0,000 | −0,023 / 0,023 | ayırt edilemedi |
+| | ResNet-50 − Qwen | −0,044 | −0,077 / −0,011 | daha düşük |
+| RSICD | ResNet-50 − ResNet-18 layer4 | 0,026 | −0,019 / 0,072 | ayırt edilemedi |
+| | ResNet-50 − Qwen | −0,243 | −0,297 / −0,189 | daha düşük |
+| CapERA | ResNet-50 sıfırdan − ResNet-18 sıfırdan | −0,002 | −0,068 / 0,065 | ayırt edilemedi |
+| | ResNet-50 sıfırdan − Qwen | −0,257 | −0,338 / −0,176 | daha düşük |
+| | ResNet-50 − ResNet-18, ikisi de VRSBench ağırlıklı | 0,035 | −0,036 / 0,109 | ayırt edilemedi |
+| | ResNet-50 VRSBench ağırlıklı (ek) − sıfırdan (seçilen) | 0,006 | −0,036 / 0,050 | ayırt edilemedi |
+
+| Model | F1, yanlış örnekle | CIDEr, yanlış örnekle | Eğitim cümlesiyle aynı | Farklı metin | Sözcük |
+|---|---:|---:|---:|---:|---:|
+| VRSBench, ResNet-50 | 0,134 | 0,052 | %0,0 | 472 / 500 | 25,5 |
+| RSICD, ResNet-50 | 0,071 | 0,002 | %0,0 | 271 / 300 | 24,5 |
+| CapERA, ResNet-18 sıfırdan (eski) | 0,108 | 0,036 | %49,5 | 174 / 200 | 7,3 |
+| CapERA, ResNet-50 sıfırdan (seçilen) | 0,114 | 0,053 | %70,0 | 146 / 200 | 7,8 |
+| CapERA, ResNet-50 VRSBench ağırlıklı (ek) | 0,102 | 0,057 | %71,0 | 140 / 200 | 7,8 |
+
+- **Doğrulama kaybındaki kazanç teste yansımadı.** Ayar araması ve ResNet-50 doğrulama kaybını düşürdü, ama model testte
+  nesneleri daha doğru anmadı. "Ayırt edilemedi", iki model eşittir demek değildir; aralığın içindeki küçük bir fark kalabilir.
+- **Metin benzerliği puanlarında küçük oynamalar var** (CapERA'da BLEU-4 ve CIDEr biraz yüksek, VRSBench'te BLEU-4 ve chrF
+  biraz düşük). Bunlar için güven aralığı hesaplanmadı; iyileşme ya da kötüleşme diye yazılmaz.
+- **CapERA'da ezber arttı:** Eğitim cümlesiyle harfi harfine aynı çıktı oranı %49,5'ten %70,0'e yükseldi, farklı metin
+  sayısı azaldı. Bunun 5 adaydan mı, yeni model ve ayardan mı geldiği ayrılmadı.
+- **CapERA'da seçim değişmedi:** Doğrulama kaybı daha düşük olan ek model testte seçilenden ayırt edilemedi.
+- **RSICD'de zayıflık sürüyor:** Hiç görmediği veri setinde yeni model de Qwen'in çok gerisinde.
+
+Çıktılar: Drive `outputs/resnet_son_test/` (`son_test.json`, `son_test.md`, 12 denemenin metinleri).
+
+## YOLO sürümleri: YOLO11, YOLO12 ve YOLO26
+
+**Durum:** Kurallar, kod ve defter hazır; eğitim başlamadı. Bu bölümdeki kurallar sonuçlar görülmeden yazıldı.
+
+**Neden:** Tespitte yalnızca YOLO11m denendi ve ayar araması yapılmadı. Danışmanımız öteki sürümlerin de denenmesini istedi.
+ResNet için izlenen sıra burada da izlenir: önce sürüm karşılaştırması, sonra ayar araması, tohumla doğrulama ve en sonda
+bir kez test.
+
+| Sürüm | COCO mAP50-95 (640 piksel) | Parametre | Karar |
+|---|---:|---:|---|
+| [YOLO11m](https://docs.ultralytics.com/models/yolo11/) | 51,5 | 20,1 M | Bugünkü model, karşılaştırmanın temeli |
+| [YOLO12m](https://docs.ultralytics.com/models/yolo12/) | 52,5 | 20,2 M | Denenecek; Ultralytics sayfası eğitimin kararsız olabileceği ve çok bellek isteyebileceği konusunda uyarıyor |
+| [YOLO26m](https://docs.ultralytics.com/models/yolo26/) | 53,1 | 20,4 M | Denenecek; ağırlığı yayımlanmış en yeni sürüm |
+| [YOLO13](https://arxiv.org/abs/2506.17733) | – | – | Şimdilik yok: orta boyu yayımlanmadı, ayrı bir kod deposu ister |
+| [YOLO27](https://docs.ultralytics.com/models/yolo27/) | 56,4 (ön sonuç) | 24,6 M | Denenemez: duyuruldu, ağırlıkları yayımlanmadı (Aralık 2026) |
+
+### Yayımlanmış sonuçlar ve eksiklerimiz
+
+Aşağıdaki sayılar VisDrone'un **görüntü** bölümündendir (DET). Biz video bölümünü (MOT) kullanıyoruz; veri, ölçüm kareleri,
+görüntü boyutu ve eğitim süresi farklı olduğu için bizim sayılarla doğrudan karşılaştırılmaz.
+
+| Kaynak | Ayar | Model | mAP50 | mAP50-95 |
+|---|---|---|---:|---:|
+| [Model kartı](https://huggingface.co/dronefreak/visdrone-yolov11m) | 1280 piksel, test bölümü | YOLO26m | 49,1 | 29,2 |
+| | | YOLO11m | 48,0 | 28,6 |
+| [PT-DETR makalesi](https://arxiv.org/pdf/2510.26630) | 640 piksel, 300 tur | YOLO11m | 36,4 | 25,9 |
+| | | YOLO12m | 35,3 | 25,5 |
+| Bizim (MOT, ayrılan 6 dizi) | 960 piksel, 8 tur | YOLO11m | 41,6 | 25,4 |
+| | 960 piksel, 20 tur (kullanılan) | YOLO11m | 42,1 | 24,6 |
+
+- **Sürüm farkları küçük:** Yayımlanmış iki karşılaştırmada fark 0,4 ve 0,7 puan. Bizim iki YOLO11m eğitimimiz de
+  birbirinden 0,8 puan ayrı. Tek eğitimle sürüm seçilemez; her sürüm üç tohumla eğitilir.
+- **Ayar araması yok:** Öğrenme hızı ve veri çoğaltma ayarları kütüphanenin varsayılanında kaldı.
+- **Küçük nesneler zayıf:** Seçilen modelde yaya 0,179, bisiklet 0,037; otomobil 0,591. 1280 piksel denenmedi.
+- **Doğrulama verisi az:** 6 dizi, 152 kare. Tenteli üç tekerlekli araç bu karelerde hiç yok, puanı hesaplanamaz.
+
+### Seçim kuralları
+
+**Ortak kurallar:** Ölçü, ayrılan 6 dizide bütün sınıfların mAP50-95 ortalamasıdır; CenterNet ile aynı kodla hesaplanır.
+Eğitimin kendi içinde en iyi tur da bu karelerle seçildiği için puanlar biraz iyimserdir; bu bütün adaylarda aynıdır.
+"Daha iyi" denmesi için ortalama kazancın, iki tarafın tohumlar arasındaki en büyük oynamasından fazla olması gerekir.
+
+1. **Sürüm karşılaştırması (9 eğitim):** YOLO11m, 12m ve 26m; tohum 42, 43, 44; 10 tur, 960 piksel, aynı ayarlar
+   (`configs/yolo_surum.yaml`). Ortalaması en yüksek iki sürüm sonraki adıma geçer. Biri belleğe sığmazsa üçü de daha küçük
+   aynı yığınla eğitilir. Eğitimi sayısal hata yüzünden tamamlanamayan sürüm elenir ve bu yazılır.
+2. **Ayar araması (iki sürümde ayrı ayrı):** Bugünkü ayardan başlanır, her denemede tek şey değişir (tohum 42):
+   AdamW hızı 0,00024 ve 0,0021; MuSGD, hız 0,01; ölçek oynatma 0,5 yerine 0,9; görüntü karıştırma (mixup) 0,1.
+   En iyi deneme, tohum 43 ve 44 ile bugünkü ayara karşı doğrulanır. Kazanç gösterilemezse bugünkü ayar kalır.
+   İki sürüm arasında, seçilen ayarlarıyla tohum 43 ve 44 ortalaması yüksek olan seçilir; YOLO11m bu iki sürümden biriyse
+   yerine öteki ancak "daha iyi" kuralını geçerse konur.
+3. **Küçük nesneler:** Seçilen sürüm ve ayarla 1280 piksel, üç tohum. YOLO26 seçilirse küçük nesneler için ek çıktı katmanı
+   (P2) da denenir; kütüphanede hazır tanımı var ama eğitilmiş ağırlığı yok. 1280 kazansa bile kare başına süresi yazılır.
+4. **Tam eğitim:** Seçilen model ve bugünkü ayarlı YOLO11m, 20 turla ve üçer tohumla eğitilir. Kazanç gösterilemezse YOLO11m
+   kalır. Sistemde doğrulama puanı en yüksek tohum kullanılır.
+5. **Takip ve sayım:** Takip ayarı ve raporun güven sınırı seçilen modelle yeniden bulunur.
+6. **Son test:** Resmî doğrulama bölümünün hiç kullanılmamış 7 dizisinde bir kez; eski YOLO11m, yeni model ve CenterNet
+   yan yana. Üç tohumun ortalaması ve her biri verilir. Test puanı hiçbir seçimi değiştirmez.
+
+### Çalıştırma
+
+`notebooks/15_yolo_surumleri.ipynb` (ekran kartı gerekir) ya da:
+
+```bash
+python -m src.detection.visdrone_to_yolo --config configs/detection.yaml   # yalnızca visdrone_train inmiş olmalı
+python -m src.detection.version_trial --probe --work /content/yolo_deneme --out <Drive>/yolo_surum   # bellek ve süre
+python -m src.detection.version_trial --work /content/yolo_surum --out <Drive>/yolo_surum
+```
+
+Dizi ayrımı 50 / 6 değilse, kütüphane sürümü farklıysa veya kütüphane bellek yetmediği için yığını kendiliğinden küçültürse
+komut durur. Oturum kapanırsa aynı komut son turdan sürer. Çıktılar: `surumler.json`, `surumler.md`, dokuz ağırlık.
+
 ## Ortak tespit / takip / sayım değerlendirmesi
 
 `src.eval.structured` Eyüp'ün modüllerinden gelen değerlendirmeye hazır çıktıları okur:
@@ -845,4 +1229,17 @@ Seçilen modelin ana nesne F1 farkları (eşleştirilmiş bootstrap, %95 güven 
   cümlesiyle birebir aynı çıktı yoktur (0/500).
 - **Kaynak bilgisi uydurulur:** çıktıların 431/500'ü ve 291/300'ü "GoogleEarth" içerir. RSICD referanslarında böyle bir bilgi
   yoktur. Raporda kullanılacaksa bu ifade ayıklanmalıdır.
+- **Tek tohum:** ResNet-50 sonucu üç tohumun ortalamasıdır, bu sonuç tek tohumdur (42).
 - 30B'ye ince ayar yapılmadığı için "4B 30B'den iyidir" değil, "ince ayarlı 4B, eğitimsiz 30B'yi VRSBench'te geçti" denebilir.
+
+### İki tohum daha (sonuç bekleniyor)
+
+Seçilen ayar (0,0004, 4.500 örnek, 2 tur) 43 ve 44 numaralı tohumlarla yeniden eğitilir; sonuç eğitimden eğitime ne kadar
+oynuyor, görülsün. Kurallar sonuçlardan önce yazıldı:
+
+1. Hiçbir ayar değişmez, yalnızca tohum değişir. Yeni sonuçlar öğrenme hızı seçimini değiştirmez.
+2. Üç tohumun (42, 43, 44) test puanları tek tek ve ortalama olarak verilir; en iyi tohum seçilip yazılmaz.
+3. Tek ağırlık gerekirse doğrulama kaybı en düşük tohum kullanılır, test puanına bakılmaz.
+4. Biri yarıda kalırsa kaç tohumla ölçüldüğü yazılır.
+
+Çıktılar: Drive `outputs/qlora_qwen3vl4b/egitim_0004_tohum43/`, `ince_ayarli_0004_tohum43/` ve aynı adla 44.

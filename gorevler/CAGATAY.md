@@ -34,6 +34,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç15 | Güven aralığı kodu | Tamam, testi var, RSICD için de veriyor. `main`'de |
 | Ç16 | VRSBench puanlarını son referansla yenileme | Tamam, referans özeti doğru (`f05b5632fe8e…`). `main`'de |
 | Ç18 | Ezber oranının karşılaştırma değeri | Tamam. Test referanslarında 146/1.000 (%14,6); insanların yazdığı ilk cümlelerde 19/200 (%9,5) |
+| Ç19 | ResNet için en iyi ayarları arama, yeniden eğitme ve ölçme | Bitti, Özkan yaptı. Ana nesne F1 artmadı (aşağıda). `main`'de |
 | Ç6 (asıl eğitim) | Küçük modelin eğitimsiz ölçümü, öğrenme hızı araması, asıl eğitimi ve son ölçümü | Bitti: 0,0004 seçildi. Ana nesne F1 VRSBench'te 0,643 → 0,770, RSICD'de 0,593 → 0,514 |
 | Ç8 (ön inceleme) | Uydurma bilgilerin sayılması | 50 görüntünün 27'sinde, 25 videonun 5'inde en az bir hata. İşaretlemeyi yapay zekâ yaptı; insan işaretlemesi bekleniyor |
 
@@ -43,19 +44,24 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 |---|---|---:|---:|---:|---:|
 | ResNet-18 (sabit) | VRSBench 500 | 7,75 | 0,196 | 0,662 | 0,618 |
 | ResNet-18 (son katmanı eğitilen) | VRSBench 500 | 7,94 | 0,176 | 0,665 | 0,632 |
+| ResNet-50 (yeni, seçilen) | VRSBench 500 | 7,62 | 0,192 | 0,670 | 0,632 |
 | Qwen3-VL-4B (eğitimsiz) | VRSBench 500 | 0,98 | 0,028 | 0,559 | 0,643 |
 | Qwen3-VL-4B (Türkçe ince ayarlı) | VRSBench 500 | 9,58 | 0,244 | 0,686 | 0,770 |
 | Qwen3-VL-30B (eğitimsiz) | VRSBench 500 | 1,44 | 0,072 | 0,573 | 0,676 |
 | ResNet-18 (sabit) | RSICD 300 | 0,79 | 0,002 | 0,481 | 0,265 |
 | ResNet-18 (son katmanı eğitilen) | RSICD 300 | 0,63 | 0,001 | 0,486 | 0,254 |
+| ResNet-50 (yeni, seçilen) | RSICD 300 | 0,92 | 0,004 | 0,489 | 0,280 |
 | Qwen3-VL-4B (eğitimsiz) | RSICD 300 | 0,53 | 0,000 | 0,502 | 0,593 |
 | Qwen3-VL-4B (Türkçe ince ayarlı) | RSICD 300 | 0,87 | 0,005 | 0,510 | 0,514 |
 | Qwen3-VL-30B (eğitimsiz) | RSICD 300 | 1,55 | 0,103 | 0,589 | 0,523 |
 | ResNet-18 video modeli, sıfırdan (layer4) | CapERA 200 video | 7,82 | 0,363 | 0,641 | 0,463 |
 | ResNet-18 video modeli, VRSBench ağırlıklı (layer4) | CapERA 200 video | 7,89 | 0,357 | 0,639 | 0,433 |
+| ResNet-50 video modeli, sıfırdan (yeni, seçilen) | CapERA 200 video | 8,01 | 0,391 | 0,639 | 0,461 |
 | Qwen3-VL-30B (eğitimsiz) | CapERA 200 video | 0,90 | 0,213 | 0,585 | 0,718 |
 
-**Ne anlama geliyor?** ResNet metin benzerliğinde yalnızca eğitildiği veri setinde önde; hiç görmediği RSICD'de büyük model chrF dışında bütün ölçülerde önde. Ana nesneleri bulmada büyük model üç sette de önde. VRSBench ağırlıklarından başlamanın belirgin bir faydası görülmedi (tek tohum). CapERA'da metinler yanlış videolarla eşleştirilince CIDEr 0,213'ten 0,024'e düşüyor, yani puan gerçekten içerikten geliyor. Farklı veri setlerinin puanları birbiriyle doğrudan karşılaştırılmaz.
+ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ResNet-18 satırları tek tohum ve tek adayladır.
+
+**Ne anlama geliyor?** ResNet metin benzerliğinde yalnızca eğitildiği veri setinde önde; hiç görmediği RSICD'de büyük model chrF dışında bütün ölçülerde önde. Ana nesneleri bulmada büyük model üç sette de önde. ResNet-50 ve ayar araması ana nesne F1'i artırmadı: eski ResNet-18'den üç sette de ayırt edilemiyor. VRSBench ağırlıklarından başlamanın belirgin bir faydası testte görülmedi. CapERA'da metinler yanlış videolarla eşleştirilince CIDEr 0,213'ten 0,024'e düşüyor, yani puan gerçekten içerikten geliyor. Farklı veri setlerinin puanları birbiriyle doğrudan karşılaştırılmaz.
 
 ## Görev listesi
 
@@ -64,10 +70,9 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | **Şimdi** | | |
 | Ç17 | Rapor videoları için ayrıntılı betimleme istemini seç | – |
 | **Sonra** | | |
-| Ç19 | ResNet modeli için en iyi ayarları ara, yeniden eğit ve ölç | **Başlama:** ayar aramasını Özkan yapıyor. Sonuç gelince kalan adımlar buraya yazılacak |
 | Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA) | **Bitti** |
 | Ç8 | Uydurma incelemesini insan işaretlemesiyle tamamla | İşaretleyecek kişi |
-| Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S2 için Ç17, S1 için Ç19 |
+| Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S1: beklemiyor, başlayabilirsin. S2'nin görüntüleri beklemiyor, videoları Ç17'yi bekliyor |
 | **Daha sonra** | | |
 | Ç11 | Videoyu bütün göndermekle 8 kare göndermeyi karşılaştır | – |
 | Ç12 | Metin üreten bölüm için hazır eğitilmiş model kararı | Ç6 |
@@ -76,7 +81,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç10 | Tezde kendi bölümlerini gözden geçir | – |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | Ç6 |
 
-Ç19 veya Ç6 Colab ekran kartında çalışırken Ç17'yi yapabilirsin; ekran kartı istemez. Ç6'da başlamış bir eğitimin varsa önce onu bitir, sonra Ç19'a geç.
+Ç6 Colab ekran kartında çalışırken Ç17'yi yapabilirsin; ekran kartı istemez.
 
 ---
 
@@ -99,41 +104,13 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 
 ## Sonra
 
-### Ç19. ResNet modeli için en iyi ayarları ara, yeniden eğit ve ölç
+### Ç19. ResNet modeli için en iyi ayarları ara, yeniden eğit ve ölç (bitti)
 
-**Neden:** Birinci araştırma sorumuz büyük modelin ResNet-18 + Transformer'dan ne kadar iyi olduğu. ResNet'i şimdiye kadar tek bir ayar takımıyla eğittik, ayar araması yapmadık. Bu yüzden "ResNet'in en iyi sonucu bu" diyemiyoruz. VRSBench'te ana nesne F1 farkı da küçük (0,044); daha iyi ayarla değişebilir.
+Bu işi Özkan tamamladı, senin yapacağın bir şey kalmadı. Ayrıntılar README'de: "Ayar araması", "Kaç aday cümle, hangi model?", "Seçilen ResNet-50 ayarıyla video modeli" ve "Son test".
 
-**Bu göreve şimdi başlama.** ResNet-50 denemesini ve ayar aramasını Özkan yapıyor (README, "ResNet-50 denemesi" ve "Ayar araması"). Aşağıdaki ilk plan bilgi için duruyor; arama daha geniş bir ayar listesiyle yapılıyor.
-
-**Denenecek ayarlar**
-
-| Sıra | Ayar | `configs/baseline.yaml` içindeki adı | Şu anki | Denenecek |
-|---|---|---|---|---|
-| 1 | Öğrenme hızı | `train.learning_rate` | 0,0003 | 0,0001 ve 0,001 |
-| 2 | Dropout (bağlantıların bir kısmını eğitimde rastgele kapatır, ezberi azaltır) | `model.dropout` | 0,1 | 0,2 ve 0,3 |
-| 3 | Yazan kısmın katman sayısı | `model.num_layers` | 3 | 2 ve 4 |
-| 4 | ResNet'in ikinci aşamada açılan bölümü | `fine_tune.trainable_blocks` | `[layer4]` | `[layer3, layer4]` |
-| 5 | Cümle seçme yöntemi (beam search: birkaç aday cümleyi birlikte izler) | yok, eklenecek | tek aday | 3 ve 5 aday |
-
-**Nasıl:**
-1. **Seçme kuralını sonuçlara bakmadan README'ye yaz.** 1–4. sıralar için ölçü, 500 VRSBench doğrulama örneğindeki kayıptır; en düşük olan seçilir.
-2. **Sırayla ilerle.** Önce en iyi öğrenme hızını bul ve sabitle, sonra dropout'u, sonra katman sayısını dene. Bütün birleşimleri denemek gerekmez.
-3. **Yalnızca ilk aşamayı çalıştır.** 1–3. sıralar için 6 yeni eğitim yeter. Tur sınırı (20) ve erken durdurma (4) aynı kalsın; böylece ResNet-50 denemesindeki 0,0003 sonucu (tohum 42) yeniden eğitilmeden karşılaştırmaya girer. Komuta `--feature-cache /content/ozellik` eklersen bu adım ekran kartı istemez. Her deneme ayrı ayar dosyası ve ayrı klasör ister. Eğitim verisi ve parçalayıcı, eski deneyin (`outputs/baseline_vrs_sentencepiece_20261216`) klasöründen alınır:
-
-   ```bash
-   python -m src.captioning.train --stage frozen --config <deneme ayarı>.yaml --train-manifest <eski deney>/data/train.jsonl --val-manifest <eski deney>/data/validation.jsonl --tokenizer-dir <eski deney>/tokenizer --out <arama>/<deneme adı>
-   ```
-4. **İkinci aşamayı seçilen ayarla çalıştır,** bir kez `[layer4]`, bir kez `[layer3, layer4]` ile. `src/captioning/train.py` şu an `layer4` dışını reddediyor; bu denetimi genişlet ve test ekle. Eski üç eğitimde de ikinci aşamanın en iyi turu ilk turdu, yani model hemen ezbere kayıyor olabilir. Yine öyle çıkarsa README'ye yaz.
-5. **Cümle seçme yöntemini ekle.** `src/captioning/baseline.py` içindeki `generate` her adımda tek kelime seçiyor. Yeni eğitim gerekmez ama kod ve test gerekir; aday sayısı deney kaydına da yazılsın. Kayıp bu ayardan etkilenmediği için seçimi doğrulama örneklerindeki ana nesne F1 ile yap. Farkın güven aralığı sıfırı içeriyorsa tek adayda kal.
-6. **CapERA video modelini seçilen ayarla yeniden eğit,** yine iki başlangıçla (sıfırdan ve VRSBench ağırlıklı). Video için ayrı arama yapma, README'de ayarların görüntü verisinde seçildiğini belirt.
-7. **Son ölçümü bir kez yap:** 500 VRSBench, 300 RSICD, 200 CapERA. Puanlama ayarları aynı kalsın. CapERA'da eğitim cümlesiyle birebir aynı çıktı sayısını da ver (eski sonuç 99 ve 97 / 200).
-
-**Dikkat:**
-- Test örneklerine (500 / 300 / 200) ayar seçerken bakma, `gold_40` üzerinde hiçbir ayar yapma.
-- Görüntüyü aynalayarak veri çoğaltma: metindeki "sol üst" gibi konumlar yanlış olur.
-- Eski sonuçları silme. README'de eski ve yeni ayarın puanları yan yana dursun, yeni sonuç daha kötü çıksa bile yaz.
-
-**Bitti sayılması için:** README'de bütün denemelerin ayarı, en iyi turu ve doğrulama kaybı, neyin neden seçildiği, üç veri setinde eski ayar / yeni ayar / Qwen puanları ve Qwen ile yeni ResNet arasındaki ana nesne F1 farkının güven aralığı var. Seçilen ayar dosyası `main`'de, model ve çıktılar Drive'da.
+- **Seçilen:** ResNet-50, ImageNet ağırlığıyla sabit; metin bölümü iki aşamada eğitildi; 5 aday cümle. Seçimler yalnızca doğrulama verisiyle yapıldı.
+- **Sonuç:** Ana nesne F1'de eski ResNet-18 (`layer4`) ile fark üç veri setinde de ayırt edilemiyor. Qwen3-VL-30B üçünde de önde; farkı VRSBench'te 0,044 (%95 güven aralığı 0,011–0,077), RSICD'de 0,243 (0,189–0,297), CapERA'da 0,257 (0,176–0,338).
+- **Ezber:** CapERA'da eğitim cümlesiyle birebir aynı çıktı oranı %49,5'ten %70,0'e yükseldi.
 
 ### Ç6. Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA)
 
@@ -151,7 +128,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 
 Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı bir dosyada olsun. Not defteri yalnızca kodu çağırsın.
 
-**Bitti sayılması için:** Şu tablo dolu: ResNet-18 + Transformer, küçük model (eğitimsiz), küçük model (ince ayarlı), büyük model (eğitimsiz).
+**Bitti sayılması için:** Şu tablo dolu: ResNet-18 + Transformer, ResNet-50 + Transformer, küçük model (eğitimsiz), küçük model (ince ayarlı), büyük model (eğitimsiz).
 
 ### Ç8. Uydurma incelemesini insan işaretlemesiyle tamamla
 
@@ -165,9 +142,28 @@ Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı bir dosyada olsu
 
 **Neden:** Tezin ana deneyi beş sistem sürümünü karşılaştırıyor. S1 yalnızca ResNet modeli, S2 yalnızca büyük model. S3, S4 ve S5, S2'nin betimlemesinin üstüne kuruluyor.
 
-**Nasıl:** `batch` ve `infer_baseline` her örnek için kanıtı zaten `records/` altına yazıyor. İçlerindeki `evidence` bölümünü örnek başına ayrı dosya olarak çıkar. Kimlikler Eyüp'ün dosyalarıyla aynı olmalı.
+**S1 için ağırlıklar** (Drive `outputs/` altında, her ikisi de `--beams 5` ile):
 
-**Dikkat:** S1'i Ç19'da seçilen ResNet modeliyle üret; S2'yi bunu beklemeden hazırlayabilirsin. S2 için görüntülerde `kisa_e`, videolarda Ç17'de seçilen istemi kullan. Betimleme S2'den S5'e kadar **birebir aynı** kalmalı. Yeniden üretilirse, farkın olay ve tespit bilgisinden geldiğini söyleyemeyiz.
+| Örnek | Ağırlık |
+|---|---|
+| Görüntüler | `resnet_bolumler/sabit_agirliklar/resnet50_sabit_tohum44/best.pt` |
+| Videolar | `resnet_capera/egitimler/resnet50_sifirdan_ikinci_tohum44/best.pt` |
+
+Üç tohumdan 44 seçildi, çünkü doğrulama kaybı en düşük olan o. Bu kural test puanları görülmeden yazıldı; başka tohuma veya `goruntu` modeline geçme.
+
+**Nasıl:**
+1. Medya listelerini hazırla: `python -m src.captioning.dataset --subset vrs_eval_500 --out <görüntü listesi>.jsonl`, videolar için `capera_eval_200`. Komut yalnızca bu hazır kümeleri tanır; çıkan listelerde yalnızca üzerinde anlaşılan örneklerin satırlarını bırak. `gold_40` kimliklerinin başında veri seti adı var (`vrsbench/…`, `capera/…`), medya listelerinde yok; eşleştirirken bu eki çıkar.
+2. S1'i üret. Örnek sayısı az olduğu için ekran kartı şart değil:
+
+   ```bash
+   python -m src.captioning.infer_baseline --manifest <görüntü veya video listesi>.jsonl --checkpoint <yukarıdaki ağırlık> --beams 5 --out <koşu>
+   ```
+3. Metinleri son testte üretilenlerle karşılaştır; ağırlık ve aday sayısı aynı olduğu için aynı çıkması beklenir. Dosyalar (`texts` bölümü): `outputs/resnet_son_test/denemeler/vrs_eval_500_goruntu_modeli_tohum44.json` ve `capera_eval_200_sifirdan_tohum44.json`. Farklı çıkan örnek varsa Özkan'a yaz.
+4. Kanıt dosyalarını `src.evidence.export_records export` ile çıkar. **Eksik:** Komut tek koşu alıyor ve var olan klasöre yazmıyor; `src.eval.systems` ise bir sürümün bütün dosyalarını tek klasörde bekliyor. Görüntüler ve videolar ayrı koşulardan geldiği için `--run` seçeneğini birden çok koşu alacak hâle getir ve test ekle. Aynısı S2 için de gerekli.
+
+Kimlikler Eyüp'ün dosyalarıyla aynı olmalı.
+
+**Dikkat:** S1'i S2'yi beklemeden hazırlayabilirsin. S2 için görüntülerde `kisa_e`, videolarda Ç17'de seçilen istemi kullan. Betimleme S2'den S5'e kadar **birebir aynı** kalmalı. Yeniden üretilirse, farkın olay ve tespit bilgisinden geldiğini söyleyemeyiz. `gold_40` çıktılarına bakarak hiçbir ayarı değiştirme.
 
 **Bitti sayılması için:** Üzerinde anlaşılan örneklerin S1 ve S2 dosyaları denetimden geçiyor ve Drive'da.
 
@@ -180,7 +176,7 @@ Aynı 200 CapERA videosunu `--video-mode frames` ile, **ayrı bir klasöre** ça
 **Bitti sayılması için:** İki yöntemin puanı ve harcadığı token yan yana.
 
 ### Ç12. Metin üreten bölüm için hazır eğitilmiş model kararı
-Öneride "önceden eğitilmiş bir metin üretme bileşeni" yazıyor. Bizim Transformer sıfırdan eğitildi. Ç6 bunu karşılıyor olabilir, çünkü orada hazır bir dil modeli ince ayarlanıyor. Özkan ve danışmanla konuşup karar verelim: Bu yeterli mi, yoksa ResNet-18'e hazır bir Türkçe dil modeli mi bağlanmalı?
+Öneride "önceden eğitilmiş bir metin üretme bileşeni" yazıyor. Bizim Transformer sıfırdan eğitildi. Ç6 bunu karşılıyor olabilir, çünkü orada hazır bir dil modeli ince ayarlanıyor. Özkan ve danışmanla konuşup karar verelim: Bu yeterli mi, yoksa ResNet'e hazır bir Türkçe dil modeli mi bağlanmalı? Yeni bilgi: ayar araması ve ResNet-50 ana nesne F1'i artırmadı. Metin bölümünün sıfırdan başlaması olası nedenlerden biri, ama denenmedi.
 **Bitti sayılması için:** Karar ve gerekçesi yazıldı.
 
 ### Ç13. İnsan değerlendirmesine katıl

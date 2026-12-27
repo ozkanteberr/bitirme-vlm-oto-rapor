@@ -1,0 +1,49 @@
+# Son test (src/captioning/final_test.py). Yollar outputs_root'a göredir. Dosya, test puanları görülmeden önce yazıldı.
+folders: {search: resnet_ayar_arama, blocks: resnet_bolumler, decode: resnet_cumle, capera: resnet_capera}
+
+# Puanı daha önce ölçülmüş modeller yeniden çalıştırılmaz: kayıtlı metinleri yeni modellerle aynı anda puanlanır.
+# comparisons: [birinci, ikinci] → ana nesne F1 farkı = birinci − ikinci. İlk satır asıl sorudur.
+sets:
+  vrs_eval_500:
+    title: VRSBench, 500 görüntü
+    references: translations/refs_tr/vrs_eval_500.jsonl
+    references_sha256: "f05b5632fe8e"          # README'deki son referans
+    train_translations: train_translations/vrsbench.jsonl
+    saved:
+      ResNet-18 sabit (eski): baseline_vrs_sentencepiece_20261216/test_vrs_eval_500_20261216/frozen/predictions.jsonl
+      ResNet-18 layer4 (eski): baseline_vrs_sentencepiece_20261216/test_vrs_eval_500_20261216/layer4_finetune/predictions.jsonl
+      Qwen3-VL-30B (eğitimsiz): vrs_vlm_500_20261223/vlm/predictions.jsonl
+    new: {ResNet-50 (yeni): goruntu_modeli}
+    comparisons:
+      - [ResNet-50 (yeni), ResNet-18 layer4 (eski)]
+      - [ResNet-50 (yeni), Qwen3-VL-30B (eğitimsiz)]
+  rsicd_eval_300:
+    title: RSICD, 300 görüntü (hiçbir ResNet bu veriyle eğitilmedi)
+    references: translations/refs_tr/rsicd_eval_300.jsonl
+    references_sha256: "da8e9092693f"
+    train_translations: train_translations/vrsbench.jsonl
+    saved:
+      ResNet-18 sabit (eski): rsicd_eval_300/resnet_frozen/predictions.jsonl
+      ResNet-18 layer4 (eski): rsicd_eval_300/resnet_layer4_finetune/predictions.jsonl
+      Qwen3-VL-30B (eğitimsiz): rsicd_vlm_300_20261223/vlm/predictions.jsonl
+    new: {ResNet-50 (yeni): goruntu_modeli}
+    comparisons:
+      - [ResNet-50 (yeni), ResNet-18 layer4 (eski)]
+      - [ResNet-50 (yeni), Qwen3-VL-30B (eğitimsiz)]
+  capera_eval_200:
+    title: CapERA, 200 video
+    references: translations/refs_tr/capera_eval_200.jsonl
+    references_sha256: "eb766f95e902"
+    train_translations: train_translations/capera.jsonl
+    saved:
+      ResNet-18 sıfırdan (eski): capera_video_sifirdan/layer4_finetune/capera_eval_200/predictions.jsonl
+      ResNet-18 VRSBench ağırlıklı (eski): capera_video_vrs_agirlikli/layer4_finetune/capera_eval_200/predictions.jsonl
+      Qwen3-VL-30B (eğitimsiz): capera_vlm_200_20261223/vlm/predictions.jsonl
+    new:
+      ResNet-50 sıfırdan (yeni): sifirdan
+      ResNet-50 VRSBench ağırlıklı (ek): goruntu
+    comparisons:
+      - [ResNet-50 sıfırdan (yeni), ResNet-18 sıfırdan (eski)]
+      - [ResNet-50 sıfırdan (yeni), Qwen3-VL-30B (eğitimsiz)]
+      - [ResNet-50 VRSBench ağırlıklı (ek), ResNet-18 VRSBench ağırlıklı (eski)]
+      - [ResNet-50 VRSBench ağırlıklı (ek), ResNet-50 sıfırdan (yeni)]

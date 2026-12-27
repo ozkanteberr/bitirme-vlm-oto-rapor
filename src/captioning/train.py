@@ -103,17 +103,22 @@ def epoch_loss(model, loader, device, optimizer=None, grad_clip=1.0, precomputed
     return total_loss / total_tokens
 
 
+# İkinci aşamada açılabilecek ResNet bölümleri. Boş liste: ResNet sabit kalır, yalnızca metin bölümü sürer.
+FINE_TUNE_BLOCKS = ([], ["layer4"], ["layer3", "layer4"])
+
+
 def stage_config(cfg, stage):
     cfg = copy.deepcopy(cfg)
     if stage == "frozen":
         cfg["model"].update(freeze_encoder=True, encoder_trainable_blocks=[])
     else:
         fine = cfg["fine_tune"]
-        if fine["trainable_blocks"] != ["layer4"]:
-            raise ValueError("İkinci aşama yalnızca ResNet layer4 bloğunu açmalı")
+        blocks = fine["trainable_blocks"]
+        if blocks not in FINE_TUNE_BLOCKS:
+            raise ValueError(f"İkinci aşamada açılabilecek ResNet bölümleri: {FINE_TUNE_BLOCKS}")
         if not 0 < fine["encoder_learning_rate"] < fine["decoder_learning_rate"] < cfg["train"]["learning_rate"]:
             raise ValueError("İnce ayar LR: 0 < encoder < decoder < ilk aşama LR olmalı")
-        cfg["model"].update(freeze_encoder=False, encoder_trainable_blocks=fine["trainable_blocks"])
+        cfg["model"].update(freeze_encoder=not blocks, encoder_trainable_blocks=blocks)
         cfg["train"].update(epochs=fine["epochs"], learning_rate=fine["decoder_learning_rate"], patience=fine["patience"])
     return cfg
 
@@ -124,7 +129,7 @@ def make_optimizer(model, cfg):
     encoder = [p for p in model.encoder.parameters() if p.requires_grad]
     groups = [{"name": "decoder", "params": decoder, "lr": cfg["train"]["learning_rate"]}]
     if encoder:
-        groups.append({"name": "encoder_layer4", "params": encoder, "lr": cfg["fine_tune"]["encoder_learning_rate"]})
+        groups.append({"name": "_".join(["encoder", *model.trainable_blocks]), "params": encoder, "lr": cfg["fine_tune"]["encoder_learning_rate"]})
     return torch.optim.AdamW(groups, weight_decay=cfg["train"]["weight_decay"])
 
 
@@ -199,16 +204,16 @@ def main(argv=None):
     ap.add_argument("--frame-cache", type=Path,
                     help="Küçültülmüş video karelerinin yerel önbelleği; sonucu değiştirmez, yalnızca hızlandırır")
     ap.add_argument("--feature-cache", type=Path,
-                    help="Yalnızca ilk aşama: sabit ResNet'in özelliklerini bir kez hesaplayıp yerel klasörde saklar; "
+                    help="Yalnızca ResNet sabitken: özelliklerini bir kez hesaplayıp yerel klasörde saklar; "
                          "ekran kartı olmadan da eğitilebilir")
     ap.add_argument("--seed", type=int, help="Ayar dosyasındaki tohum yerine (aynı ayarı tekrarlamak için)")
     a = ap.parse_args(argv)
-    if a.feature_cache and a.stage != "frozen":
-        raise ValueError("--feature-cache yalnızca kodlayıcının sabit kaldığı ilk aşamada kullanılır")
     transfer_path = a.warm_start or a.tokenizer_checkpoint
     if transfer_path and (a.stage != "frozen" or a.tokenizer_dir or (a.warm_start and a.tokenizer_checkpoint)):
         raise ValueError("--warm-start / --tokenizer-checkpoint tek başına ve yalnızca ilk aşamada kullanılır")
     cfg = stage_config(load_config(a.config), a.stage)
+    if a.feature_cache and cfg["model"]["encoder_trainable_blocks"]:
+        raise ValueError("--feature-cache yalnızca ResNet sabitken kullanılır (ilk aşama veya trainable_blocks: [])")
     if a.seed is not None:
         cfg["seed"] = a.seed
     train, val = read_manifest(a.train_manifest), read_manifest(a.val_manifest)
