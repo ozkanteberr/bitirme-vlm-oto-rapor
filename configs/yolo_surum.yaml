@@ -1,0 +1,30 @@
+# YOLO sürüm karşılaştırması (src/detection/version_trial.py). Veri, sınıflar ve 50/6 dizi ayrımı: configs/detection.yaml.
+# Dosya, sonuçlar görülmeden önce yazıldı. Bütün sürümler birebir aynı ayarla eğitilir.
+detection: configs/detection.yaml
+ultralytics: 8.4.241     # sürüm değişirse varsayılanlar da değişebilir; oturumlar arasında aynı kalmalı
+
+versions:                # COCO ağırlıkları; ilk eğitimde indirilir
+  yolo11m: yolo11m.pt    # bugünkü modelimiz, karşılaştırmanın temeli
+  yolo12m: yolo12m.pt
+  yolo26m: yolo26m.pt
+baseline: yolo11m
+seeds: [42, 43, 44]
+
+train:
+  epochs: 10             # önceki 20 turluk eğitimde en iyi tur 9'du
+  patience: 10           # erken durdurma yok
+  imgsz: 960
+  batch: 8               # T4; biri sığmazsa hepsi 4 ile eğitilir (--batch 4)
+  close_mosaic: 5        # tune.py ile aynı: mozaik son yarıda kapalı
+  # ultralytics'in bu veri boyunda üç sürüm için de kendiliğinden seçtiği değerler; açıkça yazılır ki hepsinde aynı kalsın
+  optimizer: AdamW
+  lr0: 0.000714
+  momentum: 0.9
+  warmup_bias_lr: 0.0
+  workers: 2
+  plots: false
+
+predict:                 # mAP için; configs/centernet.yaml ile aynı
+  conf: 0.001
+  iou: 0.7
+  max_det: 300

@@ -1014,6 +1014,77 @@ ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölü
 
 Çıktılar: Drive `outputs/resnet_son_test/` (`son_test.json`, `son_test.md`, 12 denemenin metinleri).
 
+## YOLO sürümleri: YOLO11, YOLO12 ve YOLO26
+
+**Durum:** Kurallar, kod ve defter hazır; eğitim başlamadı. Bu bölümdeki kurallar sonuçlar görülmeden yazıldı.
+
+**Neden:** Tespitte yalnızca YOLO11m denendi ve ayar araması yapılmadı. Danışmanımız öteki sürümlerin de denenmesini istedi.
+ResNet için izlenen sıra burada da izlenir: önce sürüm karşılaştırması, sonra ayar araması, tohumla doğrulama ve en sonda
+bir kez test.
+
+| Sürüm | COCO mAP50-95 (640 piksel) | Parametre | Karar |
+|---|---:|---:|---|
+| [YOLO11m](https://docs.ultralytics.com/models/yolo11/) | 51,5 | 20,1 M | Bugünkü model, karşılaştırmanın temeli |
+| [YOLO12m](https://docs.ultralytics.com/models/yolo12/) | 52,5 | 20,2 M | Denenecek; Ultralytics sayfası eğitimin kararsız olabileceği ve çok bellek isteyebileceği konusunda uyarıyor |
+| [YOLO26m](https://docs.ultralytics.com/models/yolo26/) | 53,1 | 20,4 M | Denenecek; ağırlığı yayımlanmış en yeni sürüm |
+| [YOLO13](https://arxiv.org/abs/2506.17733) | – | – | Şimdilik yok: orta boyu yayımlanmadı, ayrı bir kod deposu ister |
+| [YOLO27](https://docs.ultralytics.com/models/yolo27/) | 56,4 (ön sonuç) | 24,6 M | Denenemez: duyuruldu, ağırlıkları yayımlanmadı (Aralık 2026) |
+
+### Yayımlanmış sonuçlar ve eksiklerimiz
+
+Aşağıdaki sayılar VisDrone'un **görüntü** bölümündendir (DET). Biz video bölümünü (MOT) kullanıyoruz; veri, ölçüm kareleri,
+görüntü boyutu ve eğitim süresi farklı olduğu için bizim sayılarla doğrudan karşılaştırılmaz.
+
+| Kaynak | Ayar | Model | mAP50 | mAP50-95 |
+|---|---|---|---:|---:|
+| [Model kartı](https://huggingface.co/dronefreak/visdrone-yolov11m) | 1280 piksel, test bölümü | YOLO26m | 49,1 | 29,2 |
+| | | YOLO11m | 48,0 | 28,6 |
+| [PT-DETR makalesi](https://arxiv.org/pdf/2510.26630) | 640 piksel, 300 tur | YOLO11m | 36,4 | 25,9 |
+| | | YOLO12m | 35,3 | 25,5 |
+| Bizim (MOT, ayrılan 6 dizi) | 960 piksel, 8 tur | YOLO11m | 41,6 | 25,4 |
+| | 960 piksel, 20 tur (kullanılan) | YOLO11m | 42,1 | 24,6 |
+
+- **Sürüm farkları küçük:** Yayımlanmış iki karşılaştırmada fark 0,4 ve 0,7 puan. Bizim iki YOLO11m eğitimimiz de
+  birbirinden 0,8 puan ayrı. Tek eğitimle sürüm seçilemez; her sürüm üç tohumla eğitilir.
+- **Ayar araması yok:** Öğrenme hızı ve veri çoğaltma ayarları kütüphanenin varsayılanında kaldı.
+- **Küçük nesneler zayıf:** Seçilen modelde yaya 0,179, bisiklet 0,037; otomobil 0,591. 1280 piksel denenmedi.
+- **Doğrulama verisi az:** 6 dizi, 152 kare. Tenteli üç tekerlekli araç bu karelerde hiç yok, puanı hesaplanamaz.
+
+### Seçim kuralları
+
+**Ortak kurallar:** Ölçü, ayrılan 6 dizide bütün sınıfların mAP50-95 ortalamasıdır; CenterNet ile aynı kodla hesaplanır.
+Eğitimin kendi içinde en iyi tur da bu karelerle seçildiği için puanlar biraz iyimserdir; bu bütün adaylarda aynıdır.
+"Daha iyi" denmesi için ortalama kazancın, iki tarafın tohumlar arasındaki en büyük oynamasından fazla olması gerekir.
+
+1. **Sürüm karşılaştırması (9 eğitim):** YOLO11m, 12m ve 26m; tohum 42, 43, 44; 10 tur, 960 piksel, aynı ayarlar
+   (`configs/yolo_surum.yaml`). Ortalaması en yüksek iki sürüm sonraki adıma geçer. Biri belleğe sığmazsa üçü de daha küçük
+   aynı yığınla eğitilir. Eğitimi sayısal hata yüzünden tamamlanamayan sürüm elenir ve bu yazılır.
+2. **Ayar araması (iki sürümde ayrı ayrı):** Bugünkü ayardan başlanır, her denemede tek şey değişir (tohum 42):
+   AdamW hızı 0,00024 ve 0,0021; MuSGD, hız 0,01; ölçek oynatma 0,5 yerine 0,9; görüntü karıştırma (mixup) 0,1.
+   En iyi deneme, tohum 43 ve 44 ile bugünkü ayara karşı doğrulanır. Kazanç gösterilemezse bugünkü ayar kalır.
+   İki sürüm arasında, seçilen ayarlarıyla tohum 43 ve 44 ortalaması yüksek olan seçilir; YOLO11m bu iki sürümden biriyse
+   yerine öteki ancak "daha iyi" kuralını geçerse konur.
+3. **Küçük nesneler:** Seçilen sürüm ve ayarla 1280 piksel, üç tohum. YOLO26 seçilirse küçük nesneler için ek çıktı katmanı
+   (P2) da denenir; kütüphanede hazır tanımı var ama eğitilmiş ağırlığı yok. 1280 kazansa bile kare başına süresi yazılır.
+4. **Tam eğitim:** Seçilen model ve bugünkü ayarlı YOLO11m, 20 turla ve üçer tohumla eğitilir. Kazanç gösterilemezse YOLO11m
+   kalır. Sistemde doğrulama puanı en yüksek tohum kullanılır.
+5. **Takip ve sayım:** Takip ayarı ve raporun güven sınırı seçilen modelle yeniden bulunur.
+6. **Son test:** Resmî doğrulama bölümünün hiç kullanılmamış 7 dizisinde bir kez; eski YOLO11m, yeni model ve CenterNet
+   yan yana. Üç tohumun ortalaması ve her biri verilir. Test puanı hiçbir seçimi değiştirmez.
+
+### Çalıştırma
+
+`notebooks/15_yolo_surumleri.ipynb` (ekran kartı gerekir) ya da:
+
+```bash
+python -m src.detection.visdrone_to_yolo --config configs/detection.yaml   # yalnızca visdrone_train inmiş olmalı
+python -m src.detection.version_trial --probe --work /content/yolo_deneme --out <Drive>/yolo_surum   # bellek ve süre
+python -m src.detection.version_trial --work /content/yolo_surum --out <Drive>/yolo_surum
+```
+
+Dizi ayrımı 50 / 6 değilse, kütüphane sürümü farklıysa veya kütüphane bellek yetmediği için yığını kendiliğinden küçültürse
+komut durur. Oturum kapanırsa aynı komut son turdan sürer. Çıktılar: `surumler.json`, `surumler.md`, dokuz ağırlık.
+
 ## Ortak tespit / takip / sayım değerlendirmesi
 
 `src.eval.structured` Eyüp'ün modüllerinden gelen değerlendirmeye hazır çıktıları okur:
