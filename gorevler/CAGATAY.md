@@ -69,7 +69,7 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 | No | İş | Neyi bekliyor |
 |---|---|---|
 | **Şimdi** | | |
-| Ç17 | Rapor videoları için ayrıntılı betimleme istemini seç | – |
+| Ç17 | Rapor videoları için ayrıntılı betimleme istemini seç (adaylar, kural ve kod hazır; README'de) | Ekibin kredi onayı (yaklaşık 159 bin token) |
 | **Sonra** | | |
 | Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA) | **Bitti** |
 | Ç8 | Uydurma incelemesini insan işaretlemesiyle tamamla | İşaretleyecek kişi |

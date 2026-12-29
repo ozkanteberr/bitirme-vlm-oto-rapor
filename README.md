@@ -779,6 +779,38 @@ en çok 8 kelimelik metin S2'yi baştan geri düşürür. `cumle_a` yalnızca pu
 ayrıntılı bir istem CapERA eğitim videolarıyla seçilecek (Ç17). Bu incelemede `gold_40` örneklerinden üçü görüldü
 (Basketball_026, Concert_035, Conflict_005); istem seçiminde bunlardan yararlanılmaz.
 
+### Rapor videoları için ayrıntılı istem (sonuç bekleniyor)
+
+S2–S5'te videoların betimlemesi bu istemle üretilecek (Ç17). Aday ayarlar `configs/captioning_rapor_{a,b,c}.yaml`; aralarında yalnızca
+istem metni farklıdır.
+
+| Aday | Ne ister |
+|---|---|
+| `rapor_a` | Beş–altı cümle: olay, nesneler, hareket, çevre (ilk rapordaki betimlemenin ayrıntı düzeyi) |
+| `rapor_b` | Üç cümle, 30–40 kelime: görüntülerdeki `kisa_e`nin videoya uyarlanmış hâli |
+| `rapor_c` | Dört–altı kısa cümle; her biri tek başına anlaşılır, öncekine "bunlardan biri" diye bağlanmaz |
+
+**Kural (29 Aralık 2026, çıktılar görülmeden yazıldı):**
+
+1. Üç denemede tamamlanamayan veya Markdown üreten istem elenir.
+2. Ortancası 3 cümleden veya 20 kelimeden kısa istem ayrıntılı sayılmaz, elenir.
+3. Kalanlardan 20 videodaki **toplam uydurma sayısı en az** olan seçilir. Hata türleri uydurma incelemesindekilerle aynıdır.
+4. En aza en çok 2 hata uzaklıktaki istemler eşit sayılır: önceki cümleye bağlı cümlesi en az olan, yine eşitse hatası az olan alınır.
+
+- **Veri:** 20 CapERA **eğitim** videosu (tohum 42), TRAIN klasöründen. `gold_40` ile aynı adı taşıyanlar baştan dışarıda bırakıldı.
+  Test videolarına ve `gold_40` çıktılarına bakılmaz.
+- **Metin puanı kullanılmaz:** CapERA referansları tek kısa cümledir, kısa metni ödüllendirir.
+- **İşaretleme:** Metinler istem adı gizlenerek karışık sırada tabloya yazılır. Tabloyu kimin doldurduğu sonuca eklenir. Uzunluk ve
+  biçim istemi ele verebileceği için körleme tam değildir.
+- **Sınır:** Uzun metinde hata için daha çok yer vardır; kural bunu düzeltmez, cümle başına hata yalnızca bilgi olarak verilir.
+- **Maliyet:** 60 istek, yaklaşık 159 bin token (200 videoda ölçülen, video başına 2.551 giriş tokenına göre).
+
+```bash
+python -m src.captioning.report_trial run --configs configs/captioning_rapor_{a,b,c}.yaml --out <klasör> --dry-run   # kredi harcamaz
+python -m src.captioning.report_trial run --configs configs/captioning_rapor_{a,b,c}.yaml --out <klasör>
+python -m src.captioning.report_trial choose --out <klasör> --annotator "<kim>"
+```
+
 ### Büyük model: 200 CapERA videosu
 
 2026-12-23, `qwen3-vl-30b`, eğitimsiz, ham video (`native`), istem `caption_tr_cumle_a_v1`, 200/200 tamam; sınırı aşan
