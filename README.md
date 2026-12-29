@@ -301,7 +301,7 @@ formlardan hesaplanır.
 
 **Hazır olanlar (29 Aralık 2026):** S1, 35 örnek (20 VRSBench görüntüsü, 15 CapERA videosu), Drive `outputs/kanit/S1/`. Model seçilen
 ResNet-50 (tohum 44, 5 aday); 35 metnin hepsi "Son test"teki metinlerle birebir aynıdır. Beş VisDrone dizisi henüz seçilmedi. S2'nin
-videoları istem seçimini (Ç17) bekliyor.
+videoları için istem seçildi (Ç17: `rapor_b`), üretim bekliyor.
 
 `tablo.md` sonuçları ve sürümler arası farkları, `nesneler.csv` hangi örnekte ne olduğunu verir.
 `raporlar/<sürüm>/` klasörleri `src.eval.human_eval hazirla` komutuna doğrudan verilebilir.
@@ -776,10 +776,10 @@ göstermez: video metinleri tek kısa cümledir. Cümle başına hata görüntü
 
 **Raporlarda (S2–S5) `cumle_a` kullanılmaz.** `src.eval.systems` önemli nesnelerin raporda bulunma oranını da ölçer;
 en çok 8 kelimelik metin S2'yi baştan geri düşürür. `cumle_a` yalnızca puanlama içindir; raporlar için ayrı,
-ayrıntılı bir istem CapERA eğitim videolarıyla seçilecek (Ç17). Bu incelemede `gold_40` örneklerinden üçü görüldü
+ayrıntılı istem CapERA eğitim videolarıyla seçildi (Ç17: `rapor_b`). Bu incelemede `gold_40` örneklerinden üçü görüldü
 (Basketball_026, Concert_035, Conflict_005); istem seçiminde bunlardan yararlanılmaz.
 
-### Rapor videoları için ayrıntılı istem (sonuç bekleniyor)
+### Rapor videoları için ayrıntılı istem
 
 S2–S5'te videoların betimlemesi bu istemle üretilecek (Ç17). Aday ayarlar `configs/captioning_rapor_{a,b,c}.yaml`; aralarında yalnızca
 istem metni farklıdır.
@@ -803,7 +803,25 @@ istem metni farklıdır.
 - **İşaretleme:** Metinler istem adı gizlenerek karışık sırada tabloya yazılır. Tabloyu kimin doldurduğu sonuca eklenir. Uzunluk ve
   biçim istemi ele verebileceği için körleme tam değildir.
 - **Sınır:** Uzun metinde hata için daha çok yer vardır; kural bunu düzeltmez, cümle başına hata yalnızca bilgi olarak verilir.
-- **Maliyet:** 60 istek, yaklaşık 159 bin token (200 videoda ölçülen, video başına 2.551 giriş tokenına göre).
+- **Maliyet tahmini:** 60 istek, yaklaşık 159 bin token (200 videoda ölçülen, video başına 2.551 giriş tokenına göre).
+
+**Sonuç (29 Aralık 2026): `caption_tr_rapor_b_v1` seçildi.** S2–S5'te videolar `configs/captioning_rapor_b.yaml` ile üretilir.
+
+| Aday | Biten video | Ortanca kelime | Ortanca cümle | Uydurma sayısı | Hatalı metin | Cümle başına hata | Karar |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `rapor_a` | 20/20 | 59 | 5 | 22 | 13/20 | 0,21 | |
+| **`rapor_b`** | 20/20 | 37,5 | 3,5 | **15** | 11/20 | 0,19 | **Seçildi** |
+| `rapor_c` | 16/20 | 61,5 | 10 | – | – | – | Elendi: dört yanıt üç denemede de tamamlanamadı |
+
+- **Fark kesin değildir:** `rapor_a` 7 fazla hata yapar, ama video başına eşleştirilmiş bootstrap aralığı −1 ile 15'tir. Cümle başına
+  hata neredeyse eşittir: `rapor_b` daha çok, daha az şey söylediği için az hata yapar.
+- **Seçilen istem de yanılır:** 20 metnin 11'inde en az bir hata vardır. Raporda her cümlenin denetlenmesi bu yüzden gereklidir.
+- **`rapor_c` ters etki yaptı:** 4–6 cümle istenirken ortanca 10 cümle yazdı ve 20 videonun 7'sinde ilk denemede yanıt sınırına takıldı.
+- **İşaretlemeyi yapay zekâ (Claude) yaptı,** videodan sekiz kareye bakarak; insan kontrolü henüz yok. Aynı metinde yinelenen hata bir
+  kez sayıldı. Hareket hataları karelerden kesin görülemeyebilir.
+- **Harcanan:** 74 istek, 198.202 giriş + 14.726 çıkış token (toplam 212.928). Onaylanan 159 binin üstüne, `rapor_c`nin tamamlanamayan
+  yanıtlarının yeniden istenmesiyle çıkıldı.
+- Çıktılar: Drive `outputs/rapor_istem_20261229/`.
 
 ```bash
 python -m src.captioning.report_trial run --configs configs/captioning_rapor_{a,b,c}.yaml --out <klasör> --dry-run   # kredi harcamaz

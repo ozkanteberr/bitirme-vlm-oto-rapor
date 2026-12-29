@@ -9,7 +9,7 @@
 | Örnek | Kullanılacak betimleme |
 |---|---|
 | Görüntüler | Senin önerin kabul: `caption_tr_kisa_e_v1` çıktıları olduğu gibi |
-| Videolar | **Ayrıntılı betimleme** (Ç17'de seçilecek istem). `caption_tr_cumle_a_v1` yalnızca CapERA ve RSICD puanlaması için kalır |
+| Videolar | **Ayrıntılı betimleme:** Ç17'de seçilen `caption_tr_rapor_b_v1`. `caption_tr_cumle_a_v1` yalnızca CapERA ve RSICD puanlaması için kalır |
 
 Neden: En çok 8 kelimeyle büyük model tek başına çok az şey söyleyebilir. O zaman tam sistem (S5) olduğundan iyi görünür ve karşılaştırma adil olmaz. "Bir hata bütün betimlemeyi belirsiz yapar" uyarın doğruydu; Özkan rapor tarafında çözdü: betimleme artık cümle cümle denetleniyor, yalnızca sayısı tespitle çelişen cümle ve ona bağlı olan cümle ("Bunlardan biri beyaz") BELİRSİZ oluyor. Kod `main`'de.
 
@@ -69,11 +69,11 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 | No | İş | Neyi bekliyor |
 |---|---|---|
 | **Şimdi** | | |
-| Ç17 | Rapor videoları için ayrıntılı betimleme istemini seç (adaylar, kural ve kod hazır; README'de) | Ekibin kredi onayı (yaklaşık 159 bin token) |
+| Ç17 | Rapor videoları için betimleme istemi | **Bitti:** `configs/captioning_rapor_b.yaml` (`caption_tr_rapor_b_v1`). İşaretlemenin bir kısmını insan kontrol edecek |
 | **Sonra** | | |
 | Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA) | **Bitti** |
 | Ç8 | Uydurma incelemesini insan işaretlemesiyle tamamla | İşaretleyecek kişi |
-| Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S1 bitti (5 VisDrone dizisi seçilince eklenecek). S2'nin videoları Ç17'yi bekliyor |
+| Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S1 bitti (5 VisDrone dizisi seçilince eklenecek). S2'nin videoları kredi onayı bekliyor (15 video, yaklaşık 40 bin token) |
 | **Daha sonra** | | |
 | Ç11 | Videoyu bütün göndermekle 8 kare göndermeyi karşılaştır | – |
 | Ç12 | Metin üreten bölüm için hazır eğitilmiş model kararı | Ç6 |
@@ -147,7 +147,7 @@ Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı bir dosyada olsu
 - `gold_40` listesindeki 35 örneğin S1 dosyaları `outputs/kanit/S1/` klasöründe ve denetimden geçti. Koşular `outputs/s1_kosular/`, günlük `outputs/c9_gunluk.txt`.
 - Aynı ağırlık ve 5 adayla üretilen 35 metnin 35'i de son testteki metinlerle aynı.
 - `export` artık birden çok koşuyu tek klasöre yazıyor ve `gold_40` kimliklerini doğrudan kabul ediyor (aşağıdaki 4. adımın eksiği giderildi).
-- **Kalan:** S2'nin videoları için Ç17; Eyüp'ün seçeceği 5 VisDrone dizisi (E5) listeye girince S1 ve S2'ye eklenmesi. `export` var olan klasöre yazmaz, o zaman 40 örnek birlikte yeni klasöre çıkarılır.
+- **Kalan:** S2'nin 15 videosunu `rapor_b` ile üretmek (yaklaşık 40 bin token); Eyüp'ün seçeceği 5 VisDrone dizisi (E5) listeye girince S1 ve S2'ye eklenmesi. `export` var olan klasöre yazmaz, o zaman 40 örnek birlikte yeni klasöre çıkarılır.
 
 **S1 için ağırlıklar** (Drive `outputs/` altında, her ikisi de `--beams 5` ile):
 
