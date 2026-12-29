@@ -300,8 +300,11 @@ Anlaşılmayan sayı, bölge, saniye ve olay kendiliğinden seçilmez, boş bır
 formlardan hesaplanır.
 
 **Hazır olanlar (29 Aralık 2026):** S1, 35 örnek (20 VRSBench görüntüsü, 15 CapERA videosu), Drive `outputs/kanit/S1/`. Model seçilen
-ResNet-50 (tohum 44, 5 aday); 35 metnin hepsi "Son test"teki metinlerle birebir aynıdır. Beş VisDrone dizisi henüz seçilmedi. S2'nin
-videoları için istem seçildi (Ç17: `rapor_b`), üretim bekliyor.
+ResNet-50 (tohum 44, 5 aday); 35 metnin hepsi "Son test"teki metinlerle birebir aynıdır. 
+S2 de aynı 35 örnekle hazır: `outputs/kanit/S2/`. Görüntüler 500'lük koşudan (`caption_tr_kisa_e_v1`), videolar yeni koşudan
+(`caption_tr_rapor_b_v1`, `outputs/s2_kosular/video/`; 15 istek, 39.720 giriş + 1.239 çıkış token) gelir. İki sürüm de
+`src.eval.systems` girdi denetiminden geçti. S3–S5 bu betimlemeleri değiştirmeden kullanır; `export_records check` bunu denetler.
+Beş VisDrone dizisi henüz seçilmedi.
 
 `tablo.md` sonuçları ve sürümler arası farkları, `nesneler.csv` hangi örnekte ne olduğunu verir.
 `raporlar/<sürüm>/` klasörleri `src.eval.human_eval hazirla` komutuna doğrudan verilebilir.
