@@ -14,7 +14,7 @@ train:
   epochs: 10             # önceki 20 turluk eğitimde en iyi tur 9'du
   patience: 10           # erken durdurma yok
   imgsz: 960
-  batch: 8               # T4; biri sığmazsa hepsi 4 ile eğitilir (--batch 4)
+  batch: 4               # 8 ile YOLO12m T4'e sığmadı; kural gereği hepsi 4 ile eğitilir
   close_mosaic: 5        # tune.py ile aynı: mozaik son yarıda kapalı
   # ultralytics'in bu veri boyunda üç sürüm için de kendiliğinden seçtiği değerler; açıkça yazılır ki hepsinde aynı kalsın
   optimizer: AdamW
