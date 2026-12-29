@@ -267,7 +267,7 @@ python -m src.eval.hallucination sample --run <vrs_vlm>:50 --run <capera_vlm>:25
 python -m src.eval.hallucination summarize <klasör>/isaretleme_1.csv <klasör>/isaretleme_2.csv --out <klasör>/ozet
 
 # S1/S2 kanıt dosyaları; S3-S5 üretildikten sonra betimlemenin değişmediği denetlenir.
-python -m src.evidence.export_records export --run <koşu> --system S2 --out <kanit>/S2
+python -m src.evidence.export_records export --run <görüntü koşusu> <video koşusu> --system S2 --ids data/subsets/gold_40.txt --out <kanit>/S2
 python -m src.evidence.export_records check --reference <kanit>/S2 <kanit>/S3 <kanit>/S4 <kanit>/S5
 ```
 
