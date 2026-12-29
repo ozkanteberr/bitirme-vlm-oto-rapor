@@ -71,6 +71,26 @@ def test_export_and_unchanged_caption_check(tmp_path):
     assert export_records.main(["check", "--reference", str(s2), str(s3)]) == 1
 
 
+
+def test_export_joins_image_and_video_runs(tmp_path):
+    images = make_run(tmp_path / "goruntu", ["Yol_1.png", "Yol_2.png"], "resnet50-transformer")
+    videos = make_run(tmp_path / "video", ["Fire_001.mp4"], "resnet50-transformer")
+    ids = tmp_path / "ids.txt"
+    ids.write_text("capera/Yol_1.png\ncapera/Fire_001.mp4\n", encoding="utf-8")  # gold_40 biçimi: veri seti ekli
+    out = tmp_path / "S1"
+    assert export_records.main(["export", "--run", str(images), str(videos), "--system", "S1", "--ids", str(ids),
+                                "--out", str(out)]) == 0
+    assert {p.name for p in out.glob("*.json")} == {"Yol_1.json", "Fire_001.json", export_records.MANIFEST}
+    listing = json.loads((out / export_records.MANIFEST).read_text(encoding="utf-8"))
+    assert listing["samples"]["Fire_001.mp4"]["run"] == str(videos) and listing["runs"] == [str(images), str(videos)]
+    with pytest.raises(ValueError, match="kaydı yok"):  # başka veri setinin eki sessizce atılmaz
+        export_records.export([images, videos], "S1", tmp_path / "x", ["vrsbench/Fire_001.mp4"])
+    again = make_run(tmp_path / "yeniden", ["Fire_001.mp4"], "resnet50-transformer")
+    with pytest.raises(ValueError, match="iki koşuda da var"):
+        export_records.export([videos, again], "S1", tmp_path / "y")
+    assert not (tmp_path / "x").exists() and not (tmp_path / "y").exists()
+
+
 def test_error_review_roundtrip(tmp_path):
     run = make_run(tmp_path / "run", [f"Fire_{i:03d}.mp4" for i in range(10)])
     out = tmp_path / "inceleme"

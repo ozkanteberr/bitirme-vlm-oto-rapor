@@ -267,7 +267,7 @@ python -m src.eval.hallucination sample --run <vrs_vlm>:50 --run <capera_vlm>:25
 python -m src.eval.hallucination summarize <klasör>/isaretleme_1.csv <klasör>/isaretleme_2.csv --out <klasör>/ozet
 
 # S1/S2 kanıt dosyaları; S3-S5 üretildikten sonra betimlemenin değişmediği denetlenir.
-python -m src.evidence.export_records export --run <koşu> --system S2 --out <kanit>/S2
+python -m src.evidence.export_records export --run <görüntü koşusu> <video koşusu> --system S2 --ids data/subsets/gold_40.txt --out <kanit>/S2
 python -m src.evidence.export_records check --reference <kanit>/S2 <kanit>/S3 <kanit>/S4 <kanit>/S5
 ```
 
@@ -298,6 +298,10 @@ python -m src.eval.systems --system S1=<kanit>/S1 --system S2=<kanit>/S2 --syste
 
 Anlaşılmayan sayı, bölge, saniye ve olay kendiliğinden seçilmez, boş bırakılır. Uyum yalnızca görüşmeden önceki
 formlardan hesaplanır.
+
+**Hazır olanlar (29 Aralık 2026):** S1, 35 örnek (20 VRSBench görüntüsü, 15 CapERA videosu), Drive `outputs/kanit/S1/`. Model seçilen
+ResNet-50 (tohum 44, 5 aday); 35 metnin hepsi "Son test"teki metinlerle birebir aynıdır. Beş VisDrone dizisi henüz seçilmedi. S2'nin
+videoları istem seçimini (Ç17) bekliyor.
 
 `tablo.md` sonuçları ve sürümler arası farkları, `nesneler.csv` hangi örnekte ne olduğunu verir.
 `raporlar/<sürüm>/` klasörleri `src.eval.human_eval hazirla` komutuna doğrudan verilebilir.

@@ -2,6 +2,8 @@
 
     # S1: infer_baseline çıktısı, S2: batch çıktısı
     python -m src.evidence.export_records export --run <koşu> --system S2 --out <kanit>/S2 [--ids liste.txt]
+    # Görüntü ve videolar ayrı koşulardaysa ikisi tek klasöre yazılır:
+    python -m src.evidence.export_records export --run <görüntü koşusu> <video koşusu> --system S1 --out <kanit>/S1 --ids data/subsets/gold_40.txt
     # S3, S4, S5 üretildikten sonra: betimleme S2 ile birebir aynı mı?
     python -m src.evidence.export_records check --reference <kanit>/S2 <kanit>/S3 <kanit>/S4 <kanit>/S5
 
@@ -26,14 +28,31 @@ def caption_sha(evidence):
     return hashlib.sha256(json.dumps(evidence["caption"], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
-def export(run: Path, system: str, out: Path, ids=None):
-    records = {}
-    for path in sorted((run / "records").glob("*.json")):
-        record = json.loads(path.read_text(encoding="utf-8"))
-        records[record["id"]] = record
-    if not records:
-        raise ValueError(f"Kayıt bulunamadı: {run / 'records'}")
-    wanted = list(ids) if ids is not None else sorted(records)
+def read_runs(runs):
+    """Koşuların kayıtları ve her örneğin geldiği koşu; aynı örnek iki koşuda varsa hangisinin geçerli olduğu bilinemez."""
+    records, origin = {}, {}
+    for run in runs:
+        found = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((run / "records").glob("*.json"))]
+        if not found:
+            raise ValueError(f"Kayıt bulunamadı: {run / 'records'}")
+        for record in found:
+            sid = record["id"]
+            if sid in records:
+                raise ValueError(f"{sid} iki koşuda da var: {origin[sid]}, {run}")
+            records[sid], origin[sid] = record, run
+    return records, origin
+
+
+def plain_id(sid, records):
+    """gold_40 kimliğindeki veri seti ekini çıkarır (capera/Fire_026.mp4); ek, kaydın veri setiyle aynı olmalı."""
+    dataset, _, name = sid.partition("/")
+    return name if name in records and records[name]["evidence"]["source"]["dataset"] == dataset else sid
+
+
+def export(runs, system: str, out: Path, ids=None):
+    runs = [runs] if isinstance(runs, Path) else list(runs)
+    records, origin = read_runs(runs)
+    wanted = [plain_id(sid, records) for sid in ids] if ids is not None else sorted(records)
     missing = [sid for sid in wanted if sid not in records]
     if missing:
         raise ValueError(f"{len(missing)} örneğin kaydı yok, ör. {missing[:3]}")
@@ -54,11 +73,11 @@ def export(run: Path, system: str, out: Path, ids=None):
     if out.exists():
         raise FileExistsError(f"{out} var; S2 betimlemeleri sonradan değişmemeli, yeni klasör seçin")
     out.mkdir(parents=True)
-    listing = {"system": system, "run": str(run), "samples": {}}
+    listing = {"system": system, "runs": [str(run) for run in runs], "samples": {}}
     for name, sid in names.items():
         evidence = records[sid]["evidence"]
         (out / name).write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
-        listing["samples"][sid] = {"file": name, "caption_sha256": caption_sha(evidence)}
+        listing["samples"][sid] = {"file": name, "run": str(origin[sid]), "caption_sha256": caption_sha(evidence)}
     (out / MANIFEST).write_text(json.dumps(listing, ensure_ascii=False, indent=2), encoding="utf-8")
     return listing
 
@@ -87,7 +106,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="command", required=True)
     e = sub.add_parser("export")
-    e.add_argument("--run", type=Path, required=True, help="records/ içeren koşu klasörü")
+    e.add_argument("--run", type=Path, required=True, nargs="+", help="records/ içeren koşu klasörü; birden çok verilebilir")
     e.add_argument("--system", choices=SYSTEM_MODEL, required=True)
     e.add_argument("--ids", type=Path, help="Üzerinde anlaşılan örnek listesi; yoksa bütün kayıtlar")
     e.add_argument("--out", type=Path, required=True)
