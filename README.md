@@ -26,7 +26,7 @@ report.json + Türkçe metin
 
 ## Betimleme sonuçları: özet
 
-Son güncelleme 2026-12-27. Her satırın ayarı, örnek sayısı ve uyarıları ilgili bölümdedir. Farklı veri setlerinin puanları
+Son güncelleme 2026-12-29. Her satırın ayarı, örnek sayısı ve uyarıları ilgili bölümdedir. Farklı veri setlerinin puanları
 birbiriyle karşılaştırılmaz.
 
 | Veri | Model | BLEU-4 | CIDEr | BERTScore-F1 | Ana nesne F1 |
@@ -35,11 +35,13 @@ birbiriyle karşılaştırılmaz.
 | | ResNet-18 + Transformer, layer4 | 7,94 | 0,176 | 0,665 | 0,632 |
 | | ResNet-50 + Transformer (yeni) | 7,62 | 0,192 | 0,670 | 0,632 |
 | | Qwen3-VL-4B (eğitimsiz) | 0,98 | 0,028 | 0,559 | 0,643 |
+| | **Qwen3-VL-4B (Türkçe ince ayarlı, üç tohum)** | **9,77** | **0,251** | **0,687** | **0,780** |
 | | Qwen3-VL-30B (eğitimsiz) | 1,44 | 0,072 | 0,573 | 0,676 |
 | RSICD, 300 görüntü | ResNet-18 + Transformer, donmuş | 0,79 | 0,002 | 0,481 | 0,265 |
 | | ResNet-18 + Transformer, layer4 | 0,63 | 0,001 | 0,486 | 0,254 |
 | | ResNet-50 + Transformer (yeni) | 0,92 | 0,004 | 0,489 | 0,280 |
 | | Qwen3-VL-4B (eğitimsiz, üç cümle) | 0,53 | 0,000 | 0,502 | 0,593 |
+| | Qwen3-VL-4B (Türkçe ince ayarlı, üç tohum) | 0,86 | 0,005 | 0,511 | 0,511 |
 | | Qwen3-VL-30B (eğitimsiz, tek cümle) | 1,55 | 0,103 | 0,589 | 0,523 |
 | CapERA, 200 video | ResNet-18 video modeli, sıfırdan (layer4) | 7,82 | 0,363 | 0,641 | 0,463 |
 | | ResNet-18 video modeli, VRSBench ağırlıklı (layer4) | 7,89 | 0,357 | 0,639 | 0,433 |
@@ -49,10 +51,13 @@ birbiriyle karşılaştırılmaz.
 - **BLEU-4, CIDEr ve BERTScore üslubu da ödüllendirir.** Referansların kalıbını öğrenen ResNet, eğitildiği veri setinde bu
   yüzden öndedir. Görüntüde ne olduğuna bakan ana nesne F1'de Qwen3-VL-30B üç veri setinde de ResNet'lerden yüksektir ve
   farkların %95 güven aralıkları sıfırı içermez.
+- **Türkçe ince ayar eğitildiği veri setinde kazandırır, başka veri setinde kaybettirir:** 4B'nin ana nesne F1'i VRSBench'te
+  0,643'ten 0,780'e çıkar, hiç görmediği RSICD'de 0,593'ten 0,511'e iner. İki farkın da %95 güven aralığı sıfırı içermez.
+  VRSBench'te bütün modellerden, üç tohumda da yüksektir.
 - **ResNet-50 ve ayar araması ana nesne F1'i artırmadı:** Yeni model (24 ayarlı arama, 5 aday, üç tohumun ortalaması)
   eski ResNet-18'den (`layer4`) üç veri setinde de ayırt edilemiyor. Ayrıntı "Son test" bölümünde.
 - **RSICD'de 4B ile 30B karşılaştırılmaz:** farklı uzunlukta metin isteyen istemlerle ölçüldüler.
-- **Henüz yok:** 4B'nin Türkçe veriyle ince ayarlı sonucu (öğrenme hızı seçildi, asıl eğitim bekliyor), insan değerlendirmesi, S1–S5 karşılaştırması.
+- **Henüz yok:** insan değerlendirmesi, S1–S5 karşılaştırması.
 
 ## Klasör yapısı
 
@@ -1173,12 +1178,102 @@ göre. Metinler tohum 7 ile seçilen aynı 20 doğrulama görüntüsünde üreti
 |---|---:|---:|---:|---:|---:|
 | Eğitimsiz | 2,608 | 1/20 | 1/20 | 0/20 | 62,5 |
 | Öğrenme hızı 0,0001 | 1,321 | 0/20 | 0/20 | 20/20 | 28 |
-| **Öğrenme hızı 0,0002 (seçilen)** | **1,265** | 0/20 | 0/20 | 20/20 | 25,5 |
+| Öğrenme hızı 0,0002 | 1,265 | 0/20 | 0/20 | 20/20 | 25,5 |
+| **Öğrenme hızı 0,0004 (seçilen, 2026-12-26)** | **1,228** | 0/20 | 0/20 | 20/20 | 27 |
 
 - 100 örnekle görülen tekrar döngüsü 1.000 örnekte hiç görülmedi; o aşamada model yarım öğrenmişti.
 - **İnce ayarlı modelin bütün yanıtları "GoogleEarth" ile başlar.** Bu bilgi görüntüden bilinemez, eğitim metinlerinden
   öğrenilmiştir. Asıl eğitimin metin puanları yükselirse bir kısmı bu kalıptan gelir; ana nesne F1 ve karıştırma denetimiyle
   birlikte okunmalıdır.
-- Seçilen hız denenen aralığın üst ucundadır; daha yüksek hız denenmedi. Asıl eğitimden önce 0,0004 de aynı 1.000 örnekle
-  denenmelidir: `--learning-rate 0.0004 --limit-train 1000 --epochs 1`, ayrı bir `--out` klasörüne.
-- Asıl eğitim (4.500 örnek, 2 tur) henüz yapılmadı.
+- **Sıra:** Önce 0,0001 ve 0,0002 karşılaştırıldı, 0,0002 ile asıl eğitim yapılıp testte ölçüldü; 0,0004 bundan sonra denendi.
+  Kural 0,0004'ün sonucu görülmeden yazıldı: kaybı 1,265'ten düşükse asıl eğitim onunla yinelenir ve iki asıl eğitimden
+  **doğrulama kaybı düşük olan** seçilir, test puanına bakılmaz, iki sonuç da yazılır.
+- Seçilen hız yine denenen aralığın üst ucudur. Asıl eğitimde kazanç küçük olduğundan (1,037 → 1,020) daha yükseği denenmedi.
+
+### Asıl eğitim ve son ölçüm
+
+2026-12-24/26, Colab T4, 4.500 eğitim + 500 doğrulama örneği, 2 tur, tek tohum. 0,0004 eğitimi 650. adımda kesildi ve aynı
+ayarla son kayıttan sürdürüldü. Referanslar, istem ve puanlama eğitimsiz ölçümle aynıdır. Günlük: `outputs/c6_gunluk.txt`.
+
+| Öğrenme hızı | Doğrulama kaybı: önce | 1. tur | 2. tur | Çıktılar (`outputs/qlora_qwen3vl4b/`) |
+|---|---:|---:|---:|---|
+| 0,0002 | 2,608 | 1,079 | 1,037 | `egitim/`, `ince_ayarli/` |
+| **0,0004 (seçilen)** | 2,608 | 1,075 | **1,020** | `egitim_0004/`, `ince_ayarli_0004/` |
+
+| Veri | Model | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore-F1 | Ana nesne F1 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| VRSBench 500 | Eğitimsiz | 0,98 | 0,130 | 0,028 | 31,99 | 0,559 | 0,643 |
+| | İnce ayarlı, 0,0002 | 10,01 | 0,295 | 0,271 | 41,55 | 0,688 | 0,777 |
+| | **İnce ayarlı, 0,0004 (seçilen)** | 9,58 | 0,289 | 0,244 | 41,27 | 0,686 | **0,770** |
+| RSICD 300 | Eğitimsiz | 0,53 | 0,093 | 0,000 | 22,64 | 0,502 | 0,593 |
+| | İnce ayarlı, 0,0002 | 0,96 | 0,125 | 0,007 | 27,36 | 0,510 | 0,489 |
+| | **İnce ayarlı, 0,0004 (seçilen)** | 0,87 | 0,122 | 0,005 | 27,41 | 0,510 | **0,514** |
+
+Seçilen modelin ana nesne F1 farkları (eşleştirilmiş bootstrap, %95 güven aralığı):
+
+| Karşılaştırma | VRSBench | RSICD |
+|---|---:|---:|
+| − eğitimsiz 4B | 0,127 (0,096–0,160) | −0,079 (−0,128 – −0,032) |
+| − Qwen3-VL-30B (eğitimsiz) | 0,094 (0,064–0,123) | karşılaştırılmaz |
+| − ResNet-18 donmuş | 0,152 (0,121–0,184) | 0,248 (0,201–0,295) |
+| − ResNet-18 layer4 | 0,138 (0,106–0,169) | 0,260 (0,211–0,310) |
+| − 0,0002 ile ince ayarlı 4B | −0,007 (−0,023 – 0,009) | 0,025 (−0,002 – 0,053) |
+
+- **İki hız testte ayırt edilemez:** ana nesne F1 farklarının güven aralıkları sıfırı içerir. VRSBench metin puanları 0,0002'de biraz
+  yüksektir; seçim önceden yazılan kurala göre yapıldığı için değiştirilmedi.
+- **VRSBench'te kazanç yalnızca kalıptan gelmez.** Metin puanlarının bir kısmı öğrenilen kalıptır: yanlış görüntülerle
+  eşleştirilince BLEU-4 3,38'de kalır, ResNet'inkine (3,85–3,96) yakındır. Ama doğru görüntüde 9,58'dir ve cümle kalıbına
+  dayanmayan ana nesne ölçüsünde hem kesinlik (0,723 → 0,813) hem duyarlılık (0,578 → 0,732) artar.
+- **RSICD'de içerik kötüleşir.** Duyarlılık düşmez (0,612 → 0,633), kesinlik 0,575'ten 0,432'ye iner: model orada
+  olmayan VRSBench nesnelerini yazar (ör. meydan için "stadyum", sanayi alanı için "küçük bir köprü"). Metin puanlarının
+  hafif artışı bunu gizler. Tek veri setiyle ince ayarın bedeli budur.
+- **Metin bozuklukları düzelir:** kesilen yanıt 17/500 ve 6/300'den sıfıra iner; yabancı alfabe kalmaz. VRSBench'te eğitim
+  cümlesiyle birebir aynı çıktı yoktur (0/500).
+- **Kaynak bilgisi uydurulur:** çıktıların 431/500'ü ve 291/300'ü "GoogleEarth" içerir. RSICD referanslarında böyle bir bilgi
+  yoktur. Raporda kullanılacaksa bu ifade ayıklanmalıdır.
+- Bu bölümdeki sayılar tek tohumdur (42). Üç tohumun sonucu aşağıdadır; rapor ve tezde o kullanılır.
+- 30B'ye ince ayar yapılmadığı için "4B 30B'den iyidir" değil, "ince ayarlı 4B, eğitimsiz 30B'yi VRSBench'te geçti" denebilir.
+
+### Üç tohumla sonuç
+
+Seçilen ayar (0,0004, 4.500 örnek, 2 tur) 43 ve 44 numaralı tohumlarla yeniden eğitilir; sonuç eğitimden eğitime ne kadar
+oynuyor, görülsün. Kurallar sonuçlardan önce, 27 Aralık 2026'da yazıldı:
+
+1. Hiçbir ayar değişmez, yalnızca tohum değişir. Yeni sonuçlar öğrenme hızı seçimini değiştirmez.
+2. Üç tohumun (42, 43, 44) test puanları tek tek ve ortalama olarak verilir; en iyi tohum seçilip yazılmaz.
+3. Tek ağırlık gerekirse doğrulama kaybı en düşük tohum kullanılır, test puanına bakılmaz.
+4. Biri yarıda kalırsa kaç tohumla ölçüldüğü yazılır.
+
+**Sonuç (28 Aralık 2026, Colab T4, iki eğitim yaklaşık 4,2'şer saat; bütün görüntüler yanıtlandı): kazanç üç tohumda da var.**
+
+| Tohum | Doğrulama kaybı | VRSBench ana nesne F1 | BLEU-4 | CIDEr | BERTScore-F1 | RSICD ana nesne F1 | BLEU-4 | CIDEr | BERTScore-F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 42 | 1,0195 | 0,770 | 9,58 | 0,244 | 0,686 | 0,514 | 0,87 | 0,005 | 0,510 |
+| 43 | **1,0179** | 0,795 | 9,77 | 0,242 | 0,688 | 0,505 | 0,89 | 0,005 | 0,512 |
+| 44 | 1,0186 | 0,774 | 9,97 | 0,265 | 0,689 | 0,516 | 0,82 | 0,006 | 0,512 |
+| **Ortalama** | 1,0187 | **0,780** | 9,77 | 0,251 | 0,687 | **0,511** | 0,86 | 0,005 | 0,511 |
+
+ROUGE-L ve chrF ortalamaları VRSBench'te 0,293 ve 41,46; RSICD'de 0,126 ve 27,77.
+
+Ana nesne F1 farkları; üç tohumun sayımları görüntü başına toplanır, aralık eşleştirilmiş bootstrap ile bulunur ("Son test"
+bölümündeki yöntemin aynısı):
+
+| İnce ayarlı 4B (üç tohum) − | VRSBench | RSICD |
+|---|---:|---:|
+| Eğitimsiz 4B | 0,137 (0,108–0,168) | −0,082 (−0,130 – −0,035) |
+| Qwen3-VL-30B (eğitimsiz) | 0,103 (0,077–0,131) | karşılaştırılmaz |
+| ResNet-18 layer4 | 0,147 (0,117–0,178) | 0,258 (0,209–0,307) |
+| ResNet-50 (üç tohum, 5 aday) | 0,147 (0,121–0,175) | 0,232 (0,192–0,269) |
+
+- **Sonuç şans eseri değil:** VRSBench'te en düşük tohum bile (0,770) öteki bütün modellerin üstünde. Tohumlar arası oynama
+  0,025; en yakın modele (30B, 0,676) fark bundan büyük.
+- **RSICD'deki kayıp da üç tohumda var** (0,505–0,516; eğitimsiz 0,593). Nedeni yine kesinlik: 0,575 → ortalama 0,432.
+- **Karıştırma denetimi:** Yanlış görüntülerle ana nesne F1 VRSBench'te 0,128–0,137'ye, RSICD'de 0,041–0,058'e iner. Eğitim
+  cümlesiyle birebir aynı VRSBench çıktısı yoktur.
+- **"GoogleEarth" kalıbı sürüyor:** VRSBench'te 429–431/500, RSICD'de 276–291/300 yanıtta. Kesilen yanıt yalnızca bir tane
+  (tohum 44, RSICD).
+- **Tek ağırlık gerekirse** kural gereği tohum 43: `egitim_0004_tohum43/best`.
+- **Sınır:** ResNet-50 metin bölümü sıfırdan eğitildi, 4B ise hazır bir görüntü-dil modelidir; fark tek bir nedene bağlanamaz.
+  Kelime listesine dayanan ana nesne F1 renk, sayı ve konum hatalarını ölçmez.
+
+Çıktılar: Drive `outputs/qlora_qwen3vl4b/egitim_0004_tohum43/`, `ince_ayarli_0004_tohum43/` ve aynı adla 44.

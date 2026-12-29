@@ -35,7 +35,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç16 | VRSBench puanlarını son referansla yenileme | Tamam, referans özeti doğru (`f05b5632fe8e…`). `main`'de |
 | Ç18 | Ezber oranının karşılaştırma değeri | Tamam. Test referanslarında 146/1.000 (%14,6); insanların yazdığı ilk cümlelerde 19/200 (%9,5) |
 | Ç19 | ResNet için en iyi ayarları arama, yeniden eğitme ve ölçme | Bitti, Özkan yaptı. Ana nesne F1 artmadı (aşağıda). `main`'de |
-| Ç6 (ilk iki adım) | Küçük modelin eğitimsiz ölçümü ve öğrenme hızı araması | Tamam, asıl eğitim bekliyor (aşağıda) |
+| Ç6 (asıl eğitim) | Küçük modelin eğitimsiz ölçümü, öğrenme hızı araması, asıl eğitimi ve son ölçümü | Bitti: 0,0004 seçildi, üç tohumla ölçüldü. Ana nesne F1 VRSBench'te 0,643 → 0,780, RSICD'de 0,593 → 0,511 |
 | Ç8 (ön inceleme) | Uydurma bilgilerin sayılması | 50 görüntünün 27'sinde, 25 videonun 5'inde en az bir hata. İşaretlemeyi yapay zekâ yaptı; insan işaretlemesi bekleniyor |
 
 **Ölçülen sonuçlar**
@@ -45,21 +45,23 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | ResNet-18 (sabit) | VRSBench 500 | 7,75 | 0,196 | 0,662 | 0,618 |
 | ResNet-18 (son katmanı eğitilen) | VRSBench 500 | 7,94 | 0,176 | 0,665 | 0,632 |
 | ResNet-50 (yeni, seçilen) | VRSBench 500 | 7,62 | 0,192 | 0,670 | 0,632 |
+| Qwen3-VL-4B (eğitimsiz) | VRSBench 500 | 0,98 | 0,028 | 0,559 | 0,643 |
+| Qwen3-VL-4B (Türkçe ince ayarlı) | VRSBench 500 | 9,77 | 0,251 | 0,687 | 0,780 |
 | Qwen3-VL-30B (eğitimsiz) | VRSBench 500 | 1,44 | 0,072 | 0,573 | 0,676 |
 | ResNet-18 (sabit) | RSICD 300 | 0,79 | 0,002 | 0,481 | 0,265 |
 | ResNet-18 (son katmanı eğitilen) | RSICD 300 | 0,63 | 0,001 | 0,486 | 0,254 |
 | ResNet-50 (yeni, seçilen) | RSICD 300 | 0,92 | 0,004 | 0,489 | 0,280 |
+| Qwen3-VL-4B (eğitimsiz) | RSICD 300 | 0,53 | 0,000 | 0,502 | 0,593 |
+| Qwen3-VL-4B (Türkçe ince ayarlı) | RSICD 300 | 0,86 | 0,005 | 0,511 | 0,511 |
 | Qwen3-VL-30B (eğitimsiz) | RSICD 300 | 1,55 | 0,103 | 0,589 | 0,523 |
 | ResNet-18 video modeli, sıfırdan (layer4) | CapERA 200 video | 7,82 | 0,363 | 0,641 | 0,463 |
 | ResNet-18 video modeli, VRSBench ağırlıklı (layer4) | CapERA 200 video | 7,89 | 0,357 | 0,639 | 0,433 |
 | ResNet-50 video modeli, sıfırdan (yeni, seçilen) | CapERA 200 video | 8,01 | 0,391 | 0,639 | 0,461 |
 | Qwen3-VL-30B (eğitimsiz) | CapERA 200 video | 0,90 | 0,213 | 0,585 | 0,718 |
 
-ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ResNet-18 satırları tek tohum ve tek adayladır.
+ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı 4B üç tohumun ortalaması ve tek adayla, ResNet-18 satırları tek tohum ve tek adayladır.
 
-**Ne anlama geliyor?** ResNet metin benzerliğinde yalnızca eğitildiği veri setinde önde; hiç görmediği RSICD'de büyük model chrF dışında bütün ölçülerde önde. Ana nesneleri bulmada büyük model üç sette de önde. ResNet-50 ve ayar araması ana nesne F1'i artırmadı: eski ResNet-18'den üç sette de ayırt edilemiyor. VRSBench ağırlıklarından başlamanın belirgin bir faydası testte görülmedi. CapERA'da metinler yanlış videolarla eşleştirilince CIDEr 0,213'ten 0,024'e düşüyor, yani puan gerçekten içerikten geliyor. Farklı veri setlerinin puanları birbiriyle doğrudan karşılaştırılmaz.
-
-**Henüz sonucu olmayan:** Küçük modelin ince ayarlı hâli. Eğitimsiz ölçümü ve öğrenme hızı araması README'de.
+**Ne anlama geliyor?** ResNet metin benzerliğinde yalnızca eğitildiği veri setinde önde; hiç görmediği RSICD'de büyük model chrF dışında bütün ölçülerde önde. Ana nesneleri bulmada büyük model üç sette de ResNet'lerden önde. Türkçe ince ayarlı 4B, VRSBench'te hepsinden iyi; RSICD'de ise kendi eğitimsiz hâlinden kötü. ResNet-50 ve ayar araması ana nesne F1'i artırmadı: eski ResNet-18'den üç sette de ayırt edilemiyor. VRSBench ağırlıklarından başlamanın belirgin bir faydası testte görülmedi. CapERA'da metinler yanlış videolarla eşleştirilince CIDEr 0,213'ten 0,024'e düşüyor, yani puan gerçekten içerikten geliyor. Farklı veri setlerinin puanları birbiriyle doğrudan karşılaştırılmaz.
 
 ## Görev listesi
 
@@ -68,7 +70,7 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ResNet-18 sa
 | **Şimdi** | | |
 | Ç17 | Rapor videoları için ayrıntılı betimleme istemini seç | – |
 | **Sonra** | | |
-| Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA): asıl eğitim ve son ölçüm | Colab ekran kartı |
+| Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA) | **Bitti** |
 | Ç8 | Uydurma incelemesini insan işaretlemesiyle tamamla | İşaretleyecek kişi |
 | Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S1: beklemiyor, başlayabilirsin. S2'nin görüntüleri beklemiyor, videoları Ç17'yi bekliyor |
 | **Daha sonra** | | |
@@ -114,9 +116,7 @@ Bu işi Özkan tamamladı, senin yapacağın bir şey kalmadı. Ayrıntılar REA
 
 **Neden:** İkinci araştırma sorusu: Türkçe veriyle ince ayar ne kazandırıyor? Tezde bunu yapacağımızı yazdık.
 
-**Şu anki durum:** 1–3. adımlar ve öğrenme hızı araması bitti. 0,0001 → 1,321; 0,0002 → 1,265 (eğitimsiz 2,608). Sırada:
-- **Önce 0,0004'ü dene.** Seçilen 0,0002, denediğin iki değerin büyüğü; daha iyisi yukarıda olabilir. Aynı 1.000 örnek, 1 tur, ayrı klasör. Kural aynı: en düşük doğrulama kaybı. `configs/qlora.yaml` içindeki listeyi değiştirme, `--learning-rate 0.0004 --limit-train 1000 --epochs 1` kullan.
-- Sonra 4. ve 6. adımlar (asıl eğitim, son ölçüm). Bütün yanıtlar "GoogleEarth" ile başladığı için metin puanlarının yanında ana nesne F1 ve karıştırma denetimini de ver.
+**Durum: bitti.** 0,0004'ün 1.000 örnekteki kaybı 1,228 (0,0002'de 1,265). Asıl eğitim ikisiyle de yapıldı: 1,037 ve 1,020; kurala göre 0,0004 seçildi ve 43, 44 tohumlarıyla yinelendi. Bu listedeki "önce 0,0004" notu gelmeden 0,0002 eğitimi başlamıştı; sıra README'de açık yazılı. Bütün sonuçlar, ana nesne F1 ve karıştırma denetimiyle birlikte README'de.
 
 **Nasıl:**
 1. **Modeli seç.** Önerim önce Qwen3-VL-4B, olmazsa Qwen2.5-VL-3B. Seçmeden önce model sayfasından lisansını ve gereken belleği kontrol et.
