@@ -36,6 +36,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç18 | Ezber oranının karşılaştırma değeri | Tamam. Test referanslarında 146/1.000 (%14,6); insanların yazdığı ilk cümlelerde 19/200 (%9,5) |
 | Ç19 | ResNet için en iyi ayarları arama, yeniden eğitme ve ölçme | Bitti, Özkan yaptı. Ana nesne F1 artmadı (aşağıda). `main`'de |
 | Ç6 (asıl eğitim) | Küçük modelin eğitimsiz ölçümü, öğrenme hızı araması, asıl eğitimi ve son ölçümü | Bitti: 0,0004 seçildi, üç tohumla ölçüldü. Ana nesne F1 VRSBench'te 0,643 → 0,780, RSICD'de 0,593 → 0,511 |
+| Ç9 (S1) | S1 kanıt dosyaları | Bitti: `gold_40`taki 35 örnek (20 görüntü, 15 video). Drive: `outputs/kanit/S1/`. Metinler son testle birebir aynı |
 | Ç8 (ön inceleme) | Uydurma bilgilerin sayılması | 50 görüntünün 27'sinde, 25 videonun 5'inde en az bir hata. İşaretlemeyi yapay zekâ yaptı; insan işaretlemesi bekleniyor |
 
 **Ölçülen sonuçlar**
@@ -72,7 +73,7 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 | **Sonra** | | |
 | Ç6 | Küçük görüntü-dil modelini Türkçe veriyle ince ayarla (QLoRA) | **Bitti** |
 | Ç8 | Uydurma incelemesini insan işaretlemesiyle tamamla | İşaretleyecek kişi |
-| Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S1: beklemiyor, başlayabilirsin. S2'nin görüntüleri beklemiyor, videoları Ç17'yi bekliyor |
+| Ç9 | S1 ve S2 sürümlerinin kanıt dosyalarını hazırla | S1 bitti (5 VisDrone dizisi seçilince eklenecek). S2'nin videoları Ç17'yi bekliyor |
 | **Daha sonra** | | |
 | Ç11 | Videoyu bütün göndermekle 8 kare göndermeyi karşılaştır | – |
 | Ç12 | Metin üreten bölüm için hazır eğitilmiş model kararı | Ç6 |
@@ -141,6 +142,12 @@ Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı bir dosyada olsu
 ### Ç9. S1 ve S2 sürümlerinin kanıt dosyalarını hazırla
 
 **Neden:** Tezin ana deneyi beş sistem sürümünü karşılaştırıyor. S1 yalnızca ResNet modeli, S2 yalnızca büyük model. S3, S4 ve S5, S2'nin betimlemesinin üstüne kuruluyor.
+
+**Durum (29 Aralık 2026): S1 bitti, S2 bekliyor.**
+- `gold_40` listesindeki 35 örneğin S1 dosyaları `outputs/kanit/S1/` klasöründe ve denetimden geçti. Koşular `outputs/s1_kosular/`, günlük `outputs/c9_gunluk.txt`.
+- Aynı ağırlık ve 5 adayla üretilen 35 metnin 35'i de son testteki metinlerle aynı.
+- `export` artık birden çok koşuyu tek klasöre yazıyor ve `gold_40` kimliklerini doğrudan kabul ediyor (aşağıdaki 4. adımın eksiği giderildi).
+- **Kalan:** S2'nin videoları için Ç17; Eyüp'ün seçeceği 5 VisDrone dizisi (E5) listeye girince S1 ve S2'ye eklenmesi. `export` var olan klasöre yazmaz, o zaman 40 örnek birlikte yeni klasöre çıkarılır.
 
 **S1 için ağırlıklar** (Drive `outputs/` altında, her ikisi de `--beams 5` ile):
 

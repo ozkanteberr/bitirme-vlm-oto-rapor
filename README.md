@@ -299,6 +299,10 @@ python -m src.eval.systems --system S1=<kanit>/S1 --system S2=<kanit>/S2 --syste
 Anlaşılmayan sayı, bölge, saniye ve olay kendiliğinden seçilmez, boş bırakılır. Uyum yalnızca görüşmeden önceki
 formlardan hesaplanır.
 
+**Hazır olanlar (29 Aralık 2026):** S1, 35 örnek (20 VRSBench görüntüsü, 15 CapERA videosu), Drive `outputs/kanit/S1/`. Model seçilen
+ResNet-50 (tohum 44, 5 aday); 35 metnin hepsi "Son test"teki metinlerle birebir aynıdır. Beş VisDrone dizisi henüz seçilmedi. S2'nin
+videoları istem seçimini (Ç17) bekliyor.
+
 `tablo.md` sonuçları ve sürümler arası farkları, `nesneler.csv` hangi örnekte ne olduğunu verir.
 `raporlar/<sürüm>/` klasörleri `src.eval.human_eval hazirla` komutuna doğrudan verilebilir.
 
