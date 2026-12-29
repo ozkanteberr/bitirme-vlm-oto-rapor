@@ -161,7 +161,7 @@ def decide(a):
         marks = [sheet[c] for c, k in key.items() if k["prompt_id"] == row["prompt_id"]]
         row["errors"] = sum(m[e] for m in marks for e in ERRORS) if marks else None
         row["captions_with_error"] = sum(any(m[e] for e in ERRORS) for m in marks) if marks else None
-        row["by_type"] = {e: sum(m[e] for m in marks) for e in ERRORS}
+        row["by_type"] = {e: sum(m[e] for m in marks) for e in ERRORS} if marks else None
         row["errors_per_sentence"] = row["errors"] / row["sentences"] if marks else None
     report.update(annotator=a.annotator, selected=choose(report["results"]))
     atomic_json(a.out / "istem_secimi.json", report)
