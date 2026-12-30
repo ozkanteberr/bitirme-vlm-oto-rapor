@@ -89,6 +89,20 @@ def test_all_epochs_done_but_not_scored(setup, monkeypatch):
     assert trained == ["yolo26m_tohum42"]
 
 
+def test_missing_drive_copy_does_not_stop_the_queue(setup, monkeypatch):
+    """Drive yarım kaydın klasörünü göstermezse puan yine yazılır ve sıradaki eğitime geçilir."""
+    out, name = setup["out"], "yolo11m_tohum42"
+    real = vt.score_weights
+
+    def folder_vanishes(*a):
+        shutil.rmtree(out / "suren" / name, ignore_errors=True)
+        return real(*a)
+
+    monkeypatch.setattr(vt, "score_weights", folder_vanishes)
+    assert vt.main(setup["args"]) == 0
+    assert {p.stem for p in (out / "denemeler").iterdir()} == {name, "yolo26m_tohum42"}
+
+
 def test_smaller_batch_is_not_silent(setup, monkeypatch):
     from ultralytics.engine.trainer import BaseTrainer
     original = BaseTrainer.run_callbacks

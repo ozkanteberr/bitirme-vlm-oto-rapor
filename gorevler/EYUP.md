@@ -44,6 +44,13 @@ python -u -m src.detection.centernet_train --lr 0.0005 --name centernet_r18_visd
 
 CenterNet biter bitmez başlayabilirsin. `notebooks/16_yolo_ayar_arama.ipynb` defterini aç, T4 seç, ilk hücreye `KISI = 'eyup'` yaz ve hücreleri "Ayar araması" bölümünün sonuna kadar çalıştır. Defter yalnızca senin 4 eğitimini yapar ve sonuçları `outputs/yolo_ayar/` altına yazar.
 
+**Durum (30 Aralık):** 4 denemeden ilki bitti (YOLO26m, düşük hız: doğrulama mAP50-95 0,2603). Kalan 3 deneme: YOLO11m düşük hız, iki sürümde yüksek hız.
+
+**Kaldığın yerden sürdürmek için:** Eski oturumda Drive, yeni yazılan klasörleri göstermedi; program ilk denemeden sonra durdu ve onu baştan başlattı. Düzeltme `main`'de.
+1. "Çalışma zamanı > Bağlantıyı kes ve çalışma zamanını sil" de. Yalnızca hücreyi yeniden çalıştırmak yetmez, Drive'ın yeniden bağlanması gerekir.
+2. Defteri GitHub'dan yeniden aç, `KISI = 'eyup'` yaz, baştan çalıştır. Biten deneme atlanmalı, eğitim `yolo11m_hiz_dusuk_tohum42` ile başlamalı. `yolo26m_hiz_dusuk_tohum42` yeniden başlarsa durdur ve Özkan'a yaz.
+3. `yolo_ayar/suren/` içindeki aynı adlı klasörleri şimdilik silme.
+
 - Oturum kapanırsa defteri yeniden aç, `KISI` değerini yine yaz, baştan çalıştır. "Başka bir oturumda sürüyor olabilir" derse eski oturumun kapandığından emin ol, sonra `DEVRAL = True` yap.
 - **15 numaralı defteri çalıştırma:** payları ayırmaz, Özkan'ın süren eğitimiyle çakışır.
 - E1-b için "Doğrulama" bölümünü, Özkan arama tablosunun hazır olduğunu yazınca çalıştır.
