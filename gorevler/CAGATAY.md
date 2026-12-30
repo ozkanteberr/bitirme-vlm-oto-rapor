@@ -80,7 +80,7 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 | E6 | Uydu görüntüleri için ayrı tespit modeli dene | – (Özkan'ın S4 ve S5 dosyaları bunu bekliyor) |
 | **Bekleyen** | | |
 | Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | 5 dizinin `gold_40.txt` listesine eklenmesi (Özkan); videolar hazır |
-| E1 (payın) | YOLO eğitimlerinden sana düşenler (5 veya 6 eğitim) | İlk 2 eğitim hazır; ekran kartın boşken başlat |
+| E1 (payın) | YOLO eğitimlerinden sana düşenler (5 veya 6 eğitim) | İlk 3 eğitim bitti (30 Aralık); kalanlar ayar kararını bekliyor |
 | E10 (S3, kalan) | 5 VisDrone dizisinin S3 dosyaları | Ç9 |
 | Ç8 | Uydurma incelemesini ve `rapor_b` işaretlemesini insan kontrolüyle tamamla | Özkan'ın işaretlemesi |
 | **Daha sonra** | | |
@@ -147,6 +147,10 @@ Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı dosyada olsun, t
 - Aramadaki 2 eğitimin bitince beklemeden: bugünkü ayarlı YOLO11m, 20 tur, tohum 44 (1 eğitim, yaklaşık 2 saat). `notebooks/17_yolo_boyut_tam.ipynb`, `KISI = 'cagatay'`, 2. bölümün sonuna kadar.
 - 17 numaralı defterin 3. bölümü, ayar kararından sonra: 1280 piksel, tohum 44 (1 eğitim; YOLO26 seçilirse P2 için 1 daha).
 - 17 numaralı defterin 4. bölümü, boyut kararından sonra: seçilen model, 20 tur, tohum 44 (1 eğitim).
+
+**Durum (30 Aralık):** İlk 3 eğitim bitti, kayıtlar ve ağırlıklar Drive'da (`yolo_ayar/`, `yolo_tam/`). Doğrulama mAP50-95: MuSGD, tohum 42:
+YOLO26m 0,2683, YOLO11m 0,2441; bugünkü ayarlı YOLO11m, 20 tur, tohum 44: 0,2519. Bunlar ara puandır, tek başına karar verdirmez.
+Kalan: 1280 piksel (ayar kararından sonra; YOLO26 seçilirse P2 de) ve seçilen modelin 20 turu.
 
 **Bitti sayılması için:** Payındaki eğitimlerin kayıtları ve ağırlıkları Drive'da, Özkan'a haber verildi.
 
