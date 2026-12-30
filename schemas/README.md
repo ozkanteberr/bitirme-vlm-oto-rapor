@@ -8,10 +8,10 @@ Rapor üreteci **yalnızca** bu dosyadaki bilgiyi kullanır; burada olmayan bilg
 | `source` | Hangi görüntü/video, boyut, fps, süre | Hattı çalıştıran | — |
 | `modules` | Hangi modül/model/sürüm kullanıldı (S1–S5'i ayırt eder) | Her modül kendini ekler | — |
 | `caption` | Türkçe (ve isteğe bağlı İngilizce) betimleme | Çağatay | Ne? |
-| `event` | Olay sınıfı + güven skoru (yalnızca video) | Eyüp | Ne oluyor? |
-| `detections` | Nesne kutuları, sınıf, skor, 3×3 bölge, kare/saniye | Eyüp | Nerede? Ne zaman? |
-| `tracks` | İzler: aynı nesnenin ilk/son görüldüğü kare ve bölge (yalnızca video). İsteğe bağlı `moved`: kamera hareketi çıkarılınca yer değiştirdi mi | Eyüp | Ne zaman? Nereden nereye? |
-| `counts` | Sınıf başına sayı + yöntemi (tracking / detection / vlm) | Eyüp | Kaç? |
+| `event` | Olay sınıfı + güven skoru (yalnızca video) | Çağatay | Ne oluyor? |
+| `detections` | Nesne kutuları, sınıf, skor, 3×3 bölge, kare/saniye | Özkan | Nerede? Ne zaman? |
+| `tracks` | İzler: aynı nesnenin ilk/son görüldüğü kare ve bölge (yalnızca video). İsteğe bağlı `moved`: kamera hareketi çıkarılınca yer değiştirdi mi | Özkan | Ne zaman? Nereden nereye? |
+| `counts` | Sınıf başına sayı + yöntemi (tracking / detection / vlm) | Özkan | Kaç? |
 | `warnings` | Modüllerin belirsizlik notları | Herkes | — |
 
 Bölge adları: `sol-üst, üst, sağ-üst, sol, merkez, sağ, sol-alt, alt, sağ-alt`

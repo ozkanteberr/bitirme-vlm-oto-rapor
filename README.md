@@ -69,18 +69,18 @@ birbiriyle karşılaştırılmaz.
 | `src/data/` | Veri hazırlama, değerlendirme alt kümelerini dondurma, çeviri | Özkan |
 | `src/evren/` | EVREN LLM/VLM API istemcisi | Çağatay |
 | `src/captioning/` | Betimleme modelleri ve çıkarım | Çağatay |
-| `src/events/` | Olay sınıflandırma | Eyüp |
-| `src/detection/` | Tespit, VisDrone → YOLO dönüşümü | Eyüp |
-| `src/tracking/` | Takip ve sayım | Eyüp |
+| `src/events/` | Olay sınıflandırma | Çağatay |
+| `src/detection/` | Tespit, VisDrone → YOLO dönüşümü | Özkan (uydu görüntüleri: Çağatay) |
+| `src/tracking/` | Takip ve sayım | Özkan |
 | `src/evidence/` | Modül çıktılarını `evidence.json`'da birleştirme | Özkan |
 | `src/report/` | Rapor üreteci (R1 + R2) | Özkan |
 | `src/eval/` | Metrikler (BLEU, ROUGE-L, CIDEr, chrF, BERTScore, mAP, IDF1, MOTA, MAE) | Çağatay + Özkan |
-| `gorevler/` | Ekip üyelerinin güncel görev listeleri: [Çağatay](gorevler/CAGATAY.md), [Eyüp](gorevler/EYUP.md) | Özkan |
+| `gorevler/` | Güncel görev listeleri: [Özkan](gorevler/OZKAN.md), [Çağatay](gorevler/CAGATAY.md). Eyüp'ün görevleri 30 Aralık 2026'da ikisine [dağıtıldı](gorevler/EYUP.md) | Özkan |
 | `data/subsets/` | Dondurulmuş değerlendirme alt kümelerinin ID listeleri (veri değil, yalnızca liste) | Özkan |
 | `notebooks/` | Colab not defterleri — yalnızca `src/` içindeki kodu çağırır | Herkes |
 | `scripts/` | Tek komutluk yardımcı betikler | Herkes |
 | `tests/` | Basit testler | Herkes |
-| `thesis/figures/` | LaTeX şekil kaynakları ve çıktıları | Eyüp |
+| `thesis/figures/` | LaTeX şekil kaynakları ve çıktıları | Çağatay |
 
 Veri setleri, model ağırlıkları ve çıktılar **repoya girmez**; Google Drive'da durur (`.gitignore`).
 
@@ -104,7 +104,7 @@ python -m pytest -q
 3. **Anahtarlar asla repoya yazılmaz.** Yerelde `.env`, Colab'da Secrets (`EVREN_API_KEY`).
 4. **Alt kümeler bir kez dondurulur** (`data/subsets/`, seed = 42) ve sonra değiştirilmez.
 5. **Her modül çıktısını `schemas/evidence.schema.json`'a uygun yazar.**
-6. `main` dalına doğrudan yazılmaz: her iş kendi dalında (`ozkan/ceviri`, `cagatay/evren-istemci`, `eyup/visdrone-yolo`), birleştirme Pull Request ile.
+6. `main` dalına doğrudan yazılmaz: her iş kendi dalında (`ozkan/ceviri`, `cagatay/evren-istemci`, `ozkan/yolo-surumleri`), birleştirme Pull Request ile.
 7. Deney çıktıları `outputs/<tarih>_<deney-adı>/` altına, kullanılan config dosyasının kopyasıyla birlikte kaydedilir.
 
 ## EVREN görüntü / video denemesi (Çağatay)
@@ -1150,7 +1150,7 @@ komut durur. Oturum kapanırsa aynı komut son turdan sürer. Çıktılar: `suru
 
 ## Ortak tespit / takip / sayım değerlendirmesi
 
-`src.eval.structured` Eyüp'ün modüllerinden gelen değerlendirmeye hazır çıktıları okur:
+`src.eval.structured` tespit ve takip modüllerinden gelen değerlendirmeye hazır çıktıları okur:
 
 - `detection`: referans COCO JSON, tahmin `{image_id, category_id, bbox, score}` alanlı
   COCO sonuç listesi; bbox `[x, y, width, height]`. COCO mAP@.50:.95, AP50 ve AP75.

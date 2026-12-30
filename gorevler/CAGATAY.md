@@ -1,6 +1,8 @@
-# Çağatay: betimleme görevleri
+# Çağatay: betimleme, olay ve uydu görüntüsünde tespit görevleri
 
 İşler önem sırasındadır, yukarıdan aşağıya ilerle. Tarih yok, sıra var. Bir iş başkasını bekliyorsa altında yazıyor; o sırada bir sonrakine geç.
+
+**30 Aralık değişikliği:** Eyüp'ün görevleri Özkan ve sana dağıtıldı. Sana gelenler: E17 (olay dosyası), E2, E10 (S3), E6, E12, E16 ve tezde 2.4.4. Görev numaraları aynı kaldı. Ötekiler [Özkan'ın listesinde](OZKAN.md).
 
 ## Karar: S2–S5'te hangi betimleme?
 
@@ -69,17 +71,85 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 
 | No | İş | Neyi bekliyor |
 |---|---|---|
+| **Hemen** | | |
+| E17 | Olay sınıflandırıcı dosyasını hazırla | – |
+| E2 | Olay adımı da olan ilk raporu üret | E17 |
+| E10 (S3) | Hazır 35 örneğin S3 dosyalarını üret | E17 |
 | **Şimdi** | | |
 | Ç12 | ResNet-50'ye hazır bir Türkçe dil modeli bağla ve ölç (küçük deneme) | – |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | – (Ç6 bitti) |
+| E6 | Uydu görüntüleri için ayrı tespit modeli dene | – (Özkan'ın S4 ve S5 dosyaları bunu bekliyor) |
 | **Bekleyen** | | |
-| Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | Dizilerin seçilmesi ve videoya çevrilmesi (E5) |
-| Ç8 | Uydurma incelemesini ve `rapor_b` işaretlemesini insan kontrolüyle tamamla | İşaretleyecek kişi |
+| Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | Dizilerin seçilmesi ve videoya çevrilmesi (E5, Özkan) |
+| Ç8 | Uydurma incelemesini ve `rapor_b` işaretlemesini insan kontrolüyle tamamla | Özkan'ın işaretlemesi |
 | **Daha sonra** | | |
 | Ç11 | Videoyu bütün göndermekle 8 kare göndermeyi karşılaştır | Kredi harcar, önce ekibe sor |
+| E12 | Olay sınıflandırmada daha büyük CLIP modelini dene | – |
+| E16 | Hata örneklerini ve şekilleri hazırla | E9 ve E10 (Özkan) |
 | Ç13 | İnsan değerlendirmesine katıl | Beş sürümün çıktıları |
 | **En son (tez)** | | |
-| Ç10 | Tezde kendi bölümlerini gözden geçir | – |
+| Ç10 | Tezde kendi bölümlerini gözden geçir (olay bölümü 2.4.4 de sende) | – |
+
+E17 küçük bir iş ve iki işin önünü açıyor, önce onu bitir. Ç12 eğitimi sürerken Ç14'ü veya E6'yı yapabilirsin.
+
+---
+
+## Hemen
+
+### E17. Olay sınıflandırıcı dosyasını hazırla
+
+**Neden:** Olaylı ilk rapor (E2) ve S3 dosyaları `classifier.joblib` dosyasını bekliyor. Dosya ekip klasöründe yok. Özkan dosyayı Eyüp'ten isteyecek; gelirse yeniden üretmene gerek kalmaz. Gelmesini bekleme, dosya repodaki kodla yeniden üretilebilir.
+
+**Nasıl:** `notebooks/12_olay_capera.ipynb` defterinde Drive, kurulum ve veri hücrelerini çalıştır. "Tüm özellikler" bölümünden sonrasının yerine şunu kullan; defterin kendi hücreleri ayarsız modeli üretir:
+
+```bash
+python -m src.events.features --config configs/events.yaml --split train --per-frame
+python -m src.events.features --config configs/events.yaml --split test --per-frame
+python -m src.events.tune --config configs/events.yaml
+```
+
+Dosya `outputs/events/<tarih>_clip-vit-base-patch16_ayar/classifier.joblib` olarak yazılır.
+
+**Denetim:** Aynı ayar seçilmeli: 16 kare, ortalama, C=300, ağırlıksız. Test doğruluğu 0,817 ve makro-F1 0,827 olmalı. Farklı çıkarsa ayarla oynama, Özkan'a yaz.
+
+**Bitti sayılması için:** Dosya ekip klasöründe, sonuçlar yukarıdakilerle aynı.
+
+### E2. Olay adımı da olan ilk raporu üret
+
+**Neden:** Betimleme, tespit ve takip birlikte denendi, olay adımı hiç denenmedi. Raporu YOLO11m ile de görmemiz gerekiyor; ilk raporda CenterNet kullanıldı. Eldeki modelle yap, YOLO sürüm karşılaştırmasını (E1) bekleme.
+
+**İlk raporda görülen eksikler:** Trafik ışığı yaya sanılıyor, iki kişi kaçırılıyor, pikaplar otomobil sayılıyor, betimleme kazadan söz etmiyor. YOLO ile bunların hangisi düzeliyor, özellikle bak.
+
+**Hazır olanlar:** Ekip klasöründe `outputs/ilk_rapor/TrafficCollision_034/` içinde video ve `1_betimleme.json` var. Video test bölümünden ve `capera_eval_200` ile `gold_40` listelerinde yok.
+
+**Nasıl:** Önce `main`'i güncelle, sonra repo klasöründe tek komut yeterli. `K` ilk rapor klasörünün, `M` olay klasörünün (E17), `W` YOLO dosyasının tam yolu. Eski YOLO dosyası ekip klasöründe yok; sürüm karşılaştırmasında eğitilen YOLO11m'i kullan. Tohum 42, puanına bakılarak değil ilk tohum olduğu için seçildi:
+
+```bash
+K="<...>/Bitirme_Projesi/outputs/ilk_rapor/TrafficCollision_034"
+M="<...>/outputs/events/<_ayar ile biten klasör>"
+W="<...>/outputs/yolo_surum/agirliklar/yolo11m_tohum42/best.pt"
+
+python -m src.pipeline --video "$K/TrafficCollision_034.mp4" --dataset capera --caption "$K/1_betimleme.json" --events-model "$M/classifier.joblib" --weights "$W" --out "$K/hat"
+```
+
+Colab'da hücrenin ilk satırına `%%bash` ekle. Komut her adımın sonucunu yazar; bir adım çalışmazsa durmaz, o bilgi raporda BELİRSİZ kalır ve nedeni `hat/adimlar.json` içinde görünür. Rapor `hat/rapor/` klasöründe.
+
+Sonra raporu videoyla birlikte izle. Yanlış sayılan, kaçırılan ve gereksiz yere BELİRSİZ kalan bilgileri yaz. Bu bir trafik kazası videosu; olay sınıflandırıcının zayıf olduğu sınıflardan biri (F1 0,63), o yüzden olay sonucuna özellikle bak.
+
+**Bitti sayılması için:** Rapor çıktı, bütün adımlar “tamam”, `hat/` klasörü Drive'da, hataların listesi Özkan'da.
+
+### E10 (S3). Hazır 35 örneğin S3 dosyalarını üret
+
+**Neden:** Tezin ana deneyi, her modülün rapora ne kattığını gösterecek. S3 = betimleme + olay. S4 ve S5'i Özkan bu dosyaların üstüne kuracak.
+
+**Nasıl:**
+1. S2'nin 35 dosyası `outputs/kanit/S2/` klasöründe. 15 CapERA videosuna olay sonucunu ekle; 20 uydu görüntüsünde olay yoktur, S3 dosyası S2 ile aynı kalır.
+2. Betimlemeyi değiştirme. Denetim: `python -m src.evidence.export_records check --reference <S2 klasörü> <S3 klasörü>`.
+3. Komut şu an tek video için: `python -m src.events.predict --video <video> --model <classifier.joblib> --merge <S2 dosyası> --out <S3 dosyası>`. Bir listeyi baştan sona işleyen, yarıda kalırsa devam eden küçük bir betik yaz; Özkan S4 ve S5'te de kullanacak.
+4. 5 VisDrone dizisi Ç9'da eklenince onların S3 dosyalarını da üret.
+5. `gold_40` sonuçlarına bakarak hiçbir ayarı değiştirme.
+
+**Bitti sayılması için:** 35 örneğin S3 dosyaları denetimden geçiyor ve Drive'da, betik `main`'de.
 
 ---
 
@@ -131,6 +201,19 @@ Birinci (büyük model ile ResNet), ikinci (Türkçe ince ayar) ve beşinci (RSI
 
 **Bitti sayılması için:** Üç sorunun yanıtı sayılarla yazıldı, altı örnek seçildi.
 
+### E6. Uydu görüntüleri için ayrı tespit modeli dene
+
+**Neden:** Modelimiz yalnızca VisDrone sınıflarını biliyor. VRSBench görüntülerindeki uçak, gemi, saha ve depolama tankını bulamıyor. Nesne sayısı geçen 142 VRSBench referansının 123'ünde modelin tanımadığı bir nesne var. S4 sürümünün uydu görüntülerinde anlamlı olması buna bağlı.
+
+**Nasıl:**
+1. Önce hazır modeli dene: Ultralytics'in DOTA ile eğitilmiş `yolo11m-obb.pt` modeli. Eğitim gerektirmez, 15 sınıfı var. Sınıfların Türkçe adları `configs/classes_tr.yaml` içinde hazır.
+2. Bu model eğik kutu üretir. Kod `r.boxes` okuyor; bu modelde sonuç `r.obb` içinde. Düz kutuya çevirmek için `r.obb.xyxy` kullanılabilir.
+3. 20–30 VRSBench görüntüsünde sonuçlara gözle bak.
+4. **Veri karışmasını kontrol et.** VRSBench görüntülerinin bir bölümü DOTA'dan geliyor. Hazır model bu görüntüleri eğitimde görmüş olabilir. DOTA kaynaklı olanlar (`P` ile başlayan kimlikler) ile DIOR kaynaklı olanların sonucunu ayrı ver.
+5. Uydu görüntüsünde bu model, İHA videosunda YOLO11m kullanılsın. Kanıt dosyasında hangisinin çalıştığı yazsın.
+
+**Bitti sayılması için:** Uçak, gemi veya saha içeren bir VRSBench görüntüsünden geçerli kanıt dosyası çıkıyor. Kullanıp kullanmama kararı nedeniyle birlikte yazıldı.
+
 ---
 
 ## Bekleyen
@@ -139,7 +222,7 @@ Birinci (büyük model ile ResNet), ikinci (Türkçe ince ayar) ve beşinci (RSI
 
 **Neden:** Ön incelemeyi yapay zekâ yaptı. Tezde insan değerlendirmesi olarak yazılamaz, tek başına da yeterli değil.
 
-**Nasıl:** Ekipten biri boş tabloyu (`outputs/uydurma_inceleme_20261223/isaretleme_2.csv`) yapay zekânın işaretlerini görmeden doldurur. Sen kendin doldurma; ön incelemeyi gördün. Sonra iki tablonun uyumunu hesapla, farkları birlikte konuşun.
+**Nasıl:** Özkan boş tabloyu (`outputs/uydurma_inceleme_20261223/isaretleme_2.csv`) yapay zekânın işaretlerini görmeden doldurur. Sen kendin doldurma; ön incelemeyi gördün. Sonra iki tablonun uyumunu hesapla, farkları birlikte konuşun.
 
 Ç17'deki `rapor_b` işaretlemesini de yapay zekâ yaptı. Aynı kişi 20 metnin bir bölümünü videolara bakarak işaretlesin; istem seçimi bu kontrolle değişmez, yalnızca işaretlemenin ne kadar güvenilir olduğu yazılır.
 
@@ -154,7 +237,7 @@ Birinci (büyük model ile ResNet), ikinci (Türkçe ince ayar) ve beşinci (RSI
 - `gold_40` listesindeki 35 örneğin S1 dosyaları `outputs/kanit/S1/` klasöründe ve denetimden geçti. Koşular `outputs/s1_kosular/`, günlük `outputs/c9_gunluk.txt`.
 - Aynı ağırlık ve 5 adayla üretilen 35 metnin 35'i de son testteki metinlerle aynı.
 - `export` artık birden çok koşuyu tek klasöre yazıyor ve `gold_40` kimliklerini doğrudan kabul ediyor (aşağıdaki 4. adımın eksiği giderildi).
-- **Kalan:** Eyüp'ün seçeceği 5 VisDrone dizisi (E5) listeye girince S1 ve S2'ye eklenmesi. `export` var olan klasöre yazmaz, o zaman 40 örnek birlikte yeni klasöre çıkarılır.
+- **Kalan:** Özkan'ın seçeceği 5 VisDrone dizisi (E5) listeye girince S1 ve S2'ye eklenmesi. `export` var olan klasöre yazmaz, o zaman 40 örnek birlikte yeni klasöre çıkarılır.
 
 **S1 için ağırlıklar** (Drive `outputs/` altında, her ikisi de `--beams 5` ile):
 
@@ -166,9 +249,9 @@ Birinci (büyük model ile ResNet), ikinci (Türkçe ince ayar) ve beşinci (RSI
 Üç tohumdan 44 seçildi, çünkü doğrulama kaybı en düşük olan o. Bu kural test puanları görülmeden yazıldı; başka tohuma veya `goruntu` modeline geçme.
 
 **Nasıl (E5 bitince):**
-1. VisDrone dizileri kare klasörü hâlinde gelir; betimleme kodu ise yalnızca video dosyası okuyor. Eyüp'ün koyacağı mp4 dosyalarını kullan, kendin ayrıca çevirme: S1, S2 ve olay adımı aynı videoyu görmeli.
+1. VisDrone dizileri kare klasörü hâlinde gelir; betimleme kodu ise yalnızca video dosyası okuyor. Özkan'ın koyacağı mp4 dosyalarını kullan, kendin ayrıca çevirme: S1, S2 ve olay adımı aynı videoyu görmeli.
 2. S1'i yukarıdaki video ağırlığıyla, S2'yi `rapor_b` ile üret. Modeller CapERA videolarıyla eğitildi veya seçildi; VisDrone'da zayıf kalabilir. Bu yüzden ayar değiştirme, gördüğünü yaz.
-3. 40 örneği birlikte yeni klasöre çıkar (`src.evidence.export_records export`) ve `src.eval.systems` girdi denetiminden geçir. Kimlikler Eyüp'ün dosyalarıyla aynı olmalı.
+3. 40 örneği birlikte yeni klasöre çıkar (`src.evidence.export_records export`) ve `src.eval.systems` girdi denetiminden geçir. Kimlikler S3, S4 ve S5 dosyalarıyla aynı olmalı.
 4. Hazır 35 örneğin betimlemesini yeniden üretme.
 
 **Dikkat:** Betimleme S2'den S5'e kadar **birebir aynı** kalmalı. Yeniden üretilirse, farkın olay ve tespit bilgisinden geldiğini söyleyemeyiz. `gold_40` çıktılarına bakarak hiçbir ayarı değiştirme.
@@ -183,6 +266,14 @@ Birinci (büyük model ile ResNet), ikinci (Türkçe ince ayar) ve beşinci (RSI
 Aynı 200 CapERA videosunu `--video-mode frames` ile, **ayrı bir klasöre** çalıştır. Hareket içeren olaylarda fark var mı bak. Kredi harcar, önce ekibe sor.
 **Bitti sayılması için:** İki yöntemin puanı ve harcadığı token yan yana.
 
+### E12. Olay sınıflandırmada daha büyük CLIP modelini dene
+`configs/events.yaml` içinde `openai/clip-vit-large-patch14` seçeneği yazılı ama denenmedi. Seçimi yine yalnızca eğitim videolarıyla yap, testte bir kez ölç. Özellikle zayıf sınıflara bak: koşu (F1 0,48) ve trafik kazası (0,63). Karelerin ortalaması hareketi kaybediyor olabilir; art arda gelen kareler arasındaki farkı da özellik olarak dene. Büyük model daha iyi çıkarsa S3 dosyalarını değiştirmeden önce Özkan'a yaz.
+**Bitti sayılması için:** İki CLIP modelinin doğruluk ve makro-F1 değerleri, süreleriyle birlikte tabloda.
+
+### E16. Hata örneklerini ve şekilleri hazırla
+Kaçırılan küçük nesne, kimlik karışması ve yanlış olay için ikişer örnek seç. Üzerinde kutular olan kareler ve sonuç grafiklerini tez biçiminde hazırla. Demoda gösterilecek kutulu videoyu da çıkar. Tespit ve takip çıktılarını Özkan'ın S4 ve S5 dosyalarından al.
+**Bitti sayılması için:** Altı hata örneği ve şekiller tamam.
+
 ### Ç13. İnsan değerlendirmesine katıl
 Sistem adlarını görmeden raporları doğruluk, kapsam ve anlaşılırlık açısından puanlayacağız. Kendi modelinin çıktısını tanıyorsan bunu belirt.
 **Bitti sayılması için:** Sana verilen örneklerin tamamı puanlandı.
@@ -193,11 +284,11 @@ Sistem adlarını görmeden raporları doğruluk, kapsam ve anlaşılırlık aç
 
 ### Ç10. Tezde kendi bölümlerini gözden geçir
 
-**Bölümler:** 1.2.1, 1.2.2, 1.2.3 (literatür), 1.4.1, 1.4.2 (yöntemler), 2.4.2 (deneyler). Güncel dosya `TEZ_TASLAK_v08`.
+**Bölümler:** 1.2.1, 1.2.2, 1.2.3 (literatür), 1.4.1, 1.4.2 (yöntemler), 2.4.2 ve 2.4.4 (deneyler). Güncel dosya `TEZ_TASLAK_v08`.
 
 **Bak:** Model ayarları doğru yazılmış mı? Kaynaklar iddiayı destekliyor mu? Eksik önemli çalışma var mı? Düzeltmeleri dosyada değil, bölüm numarasıyla mesaj olarak gönder; tezi Özkan birleştiriyor.
 
-**Bitti sayılması için:** Altı bölümün her biri için "tamam" ya da düzeltme listesi gönderildi.
+**Bitti sayılması için:** Yedi bölümün her biri için "tamam" ya da düzeltme listesi gönderildi.
 
 ---
 
@@ -210,8 +301,9 @@ Sistem adlarını görmeden raporları doğruluk, kapsam ve anlaşılırlık aç
 - Görüntü, video, çeviri ve model ağırlıklarını repoya koyma. Bunlar Drive'da durur.
 - `data/subsets/` içindeki listeleri değiştirme.
 - Kredi harcayan toplu işlerden önce ekibe sor.
+- Karşılaştırdığın yöntemler aynı veriyi, aynı sınıfları ve aynı puanlama kodunu kullansın. Ayarları test verisine bakarak seçme.
 - Sonuçla birlikte şunları da yaz: kaç örnek, hangi ayarlar, ayar neye göre seçildi, hangi referans dosyası.
 
 ## Başkalarından beklediklerin
 
-Eyüp'ten 5 VisDrone dizisi ve videoları (E5, Ç9 için). Uydurma işaretlemesi için ekipten bir kişi (Ç8). Düzeltilmiş `vrs_eval_500.jsonl` (`outputs/translations/refs_tr/`) ve `capera.jsonl` (`outputs/train_translations/`) Drive'da.
+Özkan'dan 5 VisDrone dizisi ve videoları (E5, Ç9 için), uydurma işaretlemesi (Ç8). Düzeltilmiş `vrs_eval_500.jsonl` (`outputs/translations/refs_tr/`) ve `capera.jsonl` (`outputs/train_translations/`) Drive'da.
