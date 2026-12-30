@@ -820,8 +820,11 @@ istem metni farklıdır.
   hata neredeyse eşittir: `rapor_b` daha çok, daha az şey söylediği için az hata yapar.
 - **Seçilen istem de yanılır:** 20 metnin 11'inde en az bir hata vardır. Raporda her cümlenin denetlenmesi bu yüzden gereklidir.
 - **`rapor_c` ters etki yaptı:** 4–6 cümle istenirken ortanca 10 cümle yazdı ve 20 videonun 7'sinde ilk denemede yanıt sınırına takıldı.
-- **İşaretlemeyi yapay zekâ (Claude) yaptı,** videodan sekiz kareye bakarak; insan kontrolü henüz yok. Aynı metinde yinelenen hata bir
+- **İşaretlemeyi yapay zekâ (Claude) yaptı,** videodan sekiz kareye bakarak. Aynı metinde yinelenen hata bir
   kez sayıldı. Hareket hataları karelerden kesin görülemeyebilir.
+- **Yazar kontrolü (30 Aralık 2026):** Çağatay, `rapor_a` ve `rapor_b`nin 40 metninden 10'unun (5 video) işaretlerini gözden geçirdi ve
+  hepsine katıldı: 5 metinde 8 hata. Yapay zekânın işaretlerini görerek baktığı için bu bağımsız bir insan işaretlemesi değildir ve iki
+  işaretleyicinin uyumu olarak yazılmaz. Bağımsız işaretleme Ç8'de.
 - **Harcanan:** 74 istek, 198.202 giriş + 14.726 çıkış token (toplam 212.928). Onaylanan 159 binin üstüne, `rapor_c`nin tamamlanamayan
   yanıtlarının yeniden istenmesiyle çıkıldı.
 - Çıktılar: Drive `outputs/rapor_istem_20261229/`.

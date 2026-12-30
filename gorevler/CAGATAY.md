@@ -39,7 +39,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç19 | ResNet için en iyi ayarları arama, yeniden eğitme ve ölçme | Bitti, Özkan yaptı. Ana nesne F1 artmadı (aşağıda). `main`'de |
 | Ç6 (asıl eğitim) | Küçük modelin eğitimsiz ölçümü, öğrenme hızı araması, asıl eğitimi ve son ölçümü | Bitti: 0,0004 seçildi, üç tohumla ölçüldü. Ana nesne F1 VRSBench'te 0,643 → 0,780, RSICD'de 0,593 → 0,511 |
 | Ç9 (35 örnek) | S1 ve S2 kanıt dosyaları | Bitti: `gold_40`taki 35 örnek (20 görüntü, 15 video). Drive: `outputs/kanit/S1/` ve `outputs/kanit/S2/`. Kalan: 5 VisDrone dizisi |
-| Ç17 | Rapor videoları için betimleme istemi | Bitti: `configs/captioning_rapor_b.yaml` (`caption_tr_rapor_b_v1`). İşaretlemenin insan kontrolü Ç8'de |
+| Ç17 | Rapor videoları için betimleme istemi | Bitti: `configs/captioning_rapor_b.yaml` (`caption_tr_rapor_b_v1`). 10 metnin işaretlerini Çağatay gözden geçirdi ve katıldı; bağımsız insan işaretlemesi Ç8'de |
 | Ç8 (ön inceleme) | Uydurma bilgilerin sayılması | 50 görüntünün 27'sinde, 25 videonun 5'inde en az bir hata. İşaretlemeyi yapay zekâ yaptı; insan işaretlemesi bekleniyor |
 
 **Ölçülen sonuçlar**
@@ -224,7 +224,7 @@ Birinci (büyük model ile ResNet), ikinci (Türkçe ince ayar) ve beşinci (RSI
 
 **Nasıl:** Özkan boş tabloyu (`outputs/uydurma_inceleme_20261223/isaretleme_2.csv`) yapay zekânın işaretlerini görmeden doldurur. Sen kendin doldurma; ön incelemeyi gördün. Sonra iki tablonun uyumunu hesapla, farkları birlikte konuşun.
 
-Ç17'deki `rapor_b` işaretlemesini de yapay zekâ yaptı. Aynı kişi 20 metnin bir bölümünü videolara bakarak işaretlesin; istem seçimi bu kontrolle değişmez, yalnızca işaretlemenin ne kadar güvenilir olduğu yazılır.
+Ç17'deki `rapor_b` işaretlemesini de yapay zekâ yaptı. Çağatay 10 metnin işaretlerini görerek gözden geçirdi (30 Aralık), bu bağımsız işaretleme sayılmaz. Aynı kişi 20 metnin bir bölümünü videolara bakarak işaretlesin; istem seçimi bu kontrolle değişmez, yalnızca işaretlemenin ne kadar güvenilir olduğu yazılır.
 
 **Bitti sayılması için:** İki işaretlemenin uyumu ve üzerinde anlaşılan hata tablosu README'de. Yapay zekânın payı açıkça yazıyor.
 
