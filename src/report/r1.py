@@ -141,9 +141,10 @@ class _Builder:
                         "dets": good, "tracks": tracks[cls], "peak": peak, "per_frame": per_frame, "reason": reason, "low": low_reason})
         return sorted(out, key=lambda f: (-f["count"], f["tr"], f["class"]))
 
-    def caption_conflicts(self, facts: list[dict]) -> tuple[dict[int, list[str]], dict[str, str], list[list[dict]]]:
+    def caption_conflicts(self, facts: list[dict]) -> tuple[dict[int, list[str]], dict[str, str], list[tuple]]:
         """Betimlemedeki kesin sayılar tespitle uyuşmuyorsa: (cümle sırası -> nedenler, sınıf -> neden).
-        Üçüncü değer: tespit modelinin tanımadığı nesneler; bunlar ne çelişki ne doğrulama sayılır."""
+        Üçüncü değer: tespitin denetleyemediği sayılar ve nedeni; bunlar ne çelişki ne doğrulama sayılır.
+        Modelin tanımadığı nesneler ile güvenilir bulamadığı (güven sınırı null) sınıflar böyledir."""
         scene, by_class, unchecked = defaultdict(list), {}, []
         if "caption" not in self.ev or "detection" not in self.modules:
             return scene, by_class, unchecked
@@ -154,7 +155,7 @@ class _Builder:
         for covers, mentions in groups.items():
             if not covers & self.known:
                 if not any(norm_class(f["class"]) in covers for f in facts):
-                    unchecked.append(mentions)
+                    unchecked.append((mentions, "tespit modeli bu nesneyi tanımıyor, sayı doğrulanamadı"))
                 continue
             hit = [f for f in facts if norm_class(f["class"]) in covers and f["method"] != "vlm"]
             total = sum(f["count"] for f in hit)
@@ -169,7 +170,13 @@ class _Builder:
             exact = [m["count"] for m in mentions if not m["partial"]]
             said = sum(m["count"] for m in mentions)
             agrees = said in ok or any(n in ok for n in exact) or (not exact and said <= max(ok))
-            if not agrees:
+            # Model bu nesnelerin bir türünü sık kaçırıyorsa betimlemedeki fazla sayı ondan olabilir: çelişki denmez.
+            # Güvenilir sınıflarda bulunan, betimlemede denenden çoksa çelişki kalır.
+            weak = any(self.min_score(c) is None for c in covers & self.known)
+            solid = sum(f["count"] for f in hit if self.min_score(f["class"]) is not None)
+            if not agrees and weak and said >= solid:
+                unchecked.append((mentions, "tespit modeli bu nesneyi yeterince güvenilir bulamıyor, sayı doğrulanamadı"))
+            elif not agrees:
                 m = {"phrase": "\" ve \"".join(m["phrase"] for m in mentions)}
                 found = f"tespitte {total}" if total else "tespitte yok"
                 for i in sorted({x["sentence"] for x in mentions}):
@@ -186,10 +193,10 @@ class _Builder:
         if self.video:
             self.event()
         self.objects(facts, conflicts)
-        for mentions in unchecked:
+        for mentions, reason in unchecked:
             phrases = "\" ve \"".join(m["phrase"] for m in mentions)
             self.add("count", "kaç", f"Betimlemedeki \"{phrases}\" sayısı", [CAPTION], {"blocks": ["caption"]},
-                     reason="tespit modeli bu nesneyi tanımıyor, sayı doğrulanamadı",
+                     reason=reason,
                      value={"caption_counts": [m["count"] for m in mentions]})
         return self.claims
 

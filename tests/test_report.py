@@ -83,6 +83,63 @@ def test_object_unknown_to_detector_is_not_a_conflict():
     assert len(unclear) == 1 and "üç uçak" in unclear[0]["text_tr"] and "tanımıyor" in unclear[0]["reason"]
 
 
+def satellite(text, found=(), cfg=CFG):
+    """Uydu modeliyle rapor; found: (sınıf, sayı). Köprü ve taşıtlar bu modelin zayıf sınıfları."""
+    ev = load("image")
+    ev["modules"][1]["model"] = "yolo11m-dota"
+    first, ev["detections"], ev["counts"] = ev["detections"][0], [], []
+    for cls, n in found:
+        ev["counts"].append({"class": cls, "count": n, "method": "detection", "score_threshold": 0.5})
+        for _ in range(n):
+            ev["detections"].append({**first, "class": cls, "score": 0.95, "det_id": f"d{len(ev['detections']) + 1}"})
+            ev["detections"][-1].pop("class_tr", None)
+    ev["caption"]["text_tr"] = text
+    rep = build_report(ev, cfg)
+    assert validate_report(rep, ev) == []
+    unverified = [c for c in rep["claims"] if "caption_counts" in (c.get("value") or {})]
+    return pick(rep, "scene")[0]["status"], unverified, rep
+
+
+@pytest.mark.parametrize("found", [(), (("bridge", 1),), (("bridge", 5),)])
+def test_weak_class_does_not_contradict_the_caption(found):
+    status, unverified, rep = satellite("Nehrin üzerinde iki köprü var.", found)
+    assert status == "BELİRLİ" and "iki köprü" in rep["text_tr"].split("## Sahne özeti")[1].split("##")[0]
+    assert len(unverified) == 1 and unverified[0]["status"] == "BELİRSİZ"
+    assert "iki köprü" in unverified[0]["text_tr"] and "doğrulanamadı" in unverified[0]["reason"]
+    assert all(c["status"] == "BELİRSİZ" for c in pick(rep, "count", "bridge"))   # modelin kendi sayısı da kesin değil
+
+
+def test_reliable_class_still_contradicts_the_caption():
+    for found in ((), (("plane", 3),)):
+        status, unverified, rep = satellite("Pistte beş uçak ve iki köprü var.", found)
+        reason = pick(rep, "scene")[0]["reason"]
+        assert status == "BELİRSİZ" and "beş uçak" in reason and "köprü" not in reason and len(unverified) == 1
+    status, unverified, _ = satellite("Pistte üç uçak var.", (("plane", 3),))
+    assert status == "BELİRLİ" and not unverified
+
+
+@pytest.mark.parametrize("found,status,n_unverified", [
+    ((("car", 5),), "BELİRSİZ", 0),                 # güvenilir sınıfta denenden çok nesne var
+    ((("car", 2),), "BELİRLİ", 1),                  # üçüncü araç, modelin kaçırdığı bir kamyon olabilir
+    ((("car", 2), ("truck", 1)), "BELİRLİ", 0),     # toplam tutuyor
+    ((("car", 2), ("truck", 4)), "BELİRLİ", 1),     # fazlalık zayıf sınıftan geliyor
+])
+def test_word_that_covers_weak_and_reliable_classes(found, status, n_unverified):
+    cfg = copy.deepcopy(CFG)
+    cfg["detector_classes"]["yolo11m-dota"] = ["car", "truck"]
+    cfg["detector_min_score"]["yolo11m-dota"] = {"car": 0.5, "truck": None}
+    got, unverified, _ = satellite("Yolda üç araç var.", found, cfg)
+    assert (got, len(unverified)) == (status, n_unverified)
+
+
+def test_weak_class_rule_does_not_apply_without_measured_limits():
+    ev = load("image")
+    ev["modules"][1]["model"] = "yolo11m-visdrone"             # sınırı ölçülmemiş model: eski kural
+    ev["detections"], ev["counts"] = [], []
+    ev["caption"]["text_tr"] = "Yolda iki kamyon var."
+    assert pick(build_report(ev, CFG), "scene")[0]["status"] == "BELİRSİZ"
+
+
 def test_detector_class_lists():
     det = load_config(ROOT / "configs" / "detection.yaml")
     assert CFG["detector_classes"][det["infer"]["model_name"]] == [c["name"] for c in det["classes"]]

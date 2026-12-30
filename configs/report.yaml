@@ -1,5 +1,5 @@
 # Rapor üreteci ayarları (src/report/r1.py)
-template_version: r1-0.6
+template_version: r1-0.7
 classes: configs/classes_tr.yaml
 
 # Belirsizlik kuralları. Değerler başlangıç değeridir; modeller çalışınca doğrulama
@@ -23,7 +23,7 @@ detector_classes:
 
 # Modele ve sınıfa özel güven sınırı: python -m src.detection.reliability çıktısı. Puanı sınırın üstünde olan
 # tespitlerin en az %80'i doğrulama karelerinde doğruydu (IoU 0,5). null: hiçbir sınır bunu sağlamadı, o sınıf
-# kesin bildirilmez. Burada olmayan modelde object_min_score kullanılır.
+# kesin bildirilmez ve betimlemedeki daha büyük sayıyla çelişki sayılmaz ("doğrulanamadı" yazılır). Burada olmayan modelde object_min_score kullanılır.
 # CenterNet ilk eğitim (lr 0.00025, 20 epoch), 152 kare / 6 dizi, 2026-12-23. Model değişirse yeniden ölçülmeli.
 # yolo11m-visdrone: ölçülmedi (ağırlık bekleniyor), 0.5 varsayılandır.
 detector_min_score:
