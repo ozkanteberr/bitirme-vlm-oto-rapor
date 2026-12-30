@@ -7,7 +7,7 @@
 ## Şu an neredeyiz
 
 - YOLO11m iki kez eğitildi, 20 turluk model seçildi (mAP@0,5:0,95 0,246). ByteTrack eski tespit modeliyle ayarlandı.
-- YOLO11m, 12m ve 26m karşılaştırması sürüyor: 30 Aralık'ta 9 eğitimin 7'si bitmişti.
+- YOLO11m, 12m ve 26m karşılaştırması bitti: YOLO26m, YOLO11m'den daha iyi (0,2578 ve 0,2375); YOLO12m elendi. Ayar araması sürüyor.
 - CenterNet'in ilk 20 turluk eğitimi bitti (0,158, farklı araçla ölçüldü). Öğrenme hızı araması yarım.
 - İlk gerçek rapor üretildi, olay adımı eksik. S1 ve S2 dosyaları 35 örnek için hazır.
 
@@ -73,7 +73,7 @@
 Kurallar ve sıra README'de, "YOLO sürümleri" bölümünde: sürüm karşılaştırması (9 eğitim), en iyi iki sürümde ayar araması, 1280 piksel, 20 turluk tam eğitim. Resmî doğrulama bölümünün 7 dizisi hiçbir denemede kullanılmaz.
 
 **Eğitimler üç bilgisayara bölündü.** Sıra:
-1. Sürüm karşılaştırmasını bitir, iki sürümü kurala göre seç, tabloyu README'ye yaz.
+1. ~~Sürüm karşılaştırmasını bitir, iki sürümü kurala göre seç, tabloyu README'ye yaz.~~ Bitti: YOLO26m ve YOLO11m.
 2. Sürüm karşılaştırması bitince kendi arama payını çalıştır (`notebooks/16_yolo_ayar_arama.ipynb`, `KISI = 'ozkan'`): ölçek 0,9 ve mixup 0,1, iki sürümde, 4 eğitim. [Eyüp](EYUP.md) ve [Çağatay](CAGATAY.md) aynı defteri kendi adıyla çalıştırır.
 3. 10 eğitim bitince `tablo` hücresini çalıştır, Eyüp'e haber ver. YOLO26m'yi tohum 43 ve 44 ile doğrula (2 eğitim), Eyüp de YOLO11m'yi. Sonra `karar`.
 4. `notebooks/17_yolo_boyut_tam.ipynb`, `KISI = 'ozkan'`, tohum 42. Arama payın bitince beklemeden 2. bölüm (YOLO11m, 20 tur) ve bellek denemesi; ayar kararından sonra 1280 piksel ve P2, üç kişi bitince `boyut-karar`; ardından seçilen model, 20 tur ve `karar`. Her karardan sonra Eyüp ve Çağatay'a haber ver.

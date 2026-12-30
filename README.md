@@ -1105,13 +1105,11 @@ ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölü
 
 ## YOLO sürümleri: YOLO11, YOLO12 ve YOLO26
 
-**Durum (30 Aralık 2026):** Sürüm karşılaştırmasının 9 eğitiminden 8'i bitti, `yolo26m` tohum 44 sürüyor. Ara puanlar
-(mAP50-95; tohum 42, 43, 44): YOLO26m 0,2614 / 0,2635 / –; YOLO11m 0,2423 / 0,2308 / 0,2395 (ortalama 0,2375); YOLO12m
-0,2345 / 0,2356 / 0,2375 (ortalama 0,2359). YOLO26m son tohumda 0,183'ün altına düşmedikçe ilk ikiden çıkamaz; bu yüzden
-ayar araması YOLO26m ve YOLO11m ile hemen başlar. Arama tablosu, 9 eğitim bitince ilk ikiyi yeniden denetler.
+**Durum (30 Aralık 2026):** Sürüm karşılaştırması bitti, YOLO26m ve YOLO11m ayar aramasına geçti. Arama sürüyor.
+Sistemde hâlâ eski YOLO11m var; değişiklik kararı 20 turluk tam eğitimden sonra verilir.
 
 Bu bölümdeki kurallar sonuçlar görülmeden yazıldı. 8'li yığınla YOLO12m T4'ün
-belleğine sığmadı; 1. kural gereği üç sürüm de 4'lü yığınla eğitiliyor (4 ile en yüksek bellek YOLO12m'de 8,8 GB, YOLO26m'de 6,1 GB).
+belleğine sığmadı; 1. kural gereği üç sürüm de 4'lü yığınla eğitildi (4 ile en yüksek bellek YOLO12m'de 8,8 GB, YOLO26m'de 6,1 GB).
 
 **Neden:** Tespitte yalnızca YOLO11m denendi ve ayar araması yapılmadı. Danışmanımız öteki sürümlerin de denenmesini istedi.
 ResNet için izlenen sıra burada da izlenir: önce sürüm karşılaştırması, sonra ayar araması, tohumla doğrulama ve en sonda
@@ -1120,8 +1118,8 @@ bir kez test.
 | Sürüm | COCO mAP50-95 (640 piksel) | Parametre | Karar |
 |---|---:|---:|---|
 | [YOLO11m](https://docs.ultralytics.com/models/yolo11/) | 51,5 | 20,1 M | Bugünkü model, karşılaştırmanın temeli |
-| [YOLO12m](https://docs.ultralytics.com/models/yolo12/) | 52,5 | 20,2 M | Denenecek; Ultralytics sayfası eğitimin kararsız olabileceği ve çok bellek isteyebileceği konusunda uyarıyor |
-| [YOLO26m](https://docs.ultralytics.com/models/yolo26/) | 53,1 | 20,4 M | Denenecek; ağırlığı yayımlanmış en yeni sürüm |
+| [YOLO12m](https://docs.ultralytics.com/models/yolo12/) | 52,5 | 20,2 M | Denendi, elendi; Ultralytics sayfası eğitimin kararsız olabileceği ve çok bellek isteyebileceği konusunda uyarıyor |
+| [YOLO26m](https://docs.ultralytics.com/models/yolo26/) | 53,1 | 20,4 M | Denendi, ayar aramasına geçti; ağırlığı yayımlanmış en yeni sürüm |
 | [YOLO13](https://arxiv.org/abs/2506.17733) | – | – | Şimdilik yok: orta boyu yayımlanmadı, ayrı bir kod deposu ister |
 | [YOLO27](https://docs.ultralytics.com/models/yolo27/) | 56,4 (ön sonuç) | 24,6 M | Denenemez: duyuruldu, ağırlıkları yayımlanmadı (Aralık 2026) |
 
@@ -1144,6 +1142,34 @@ görüntü boyutu ve eğitim süresi farklı olduğu için bizim sayılarla doğ
 - **Ayar araması yok:** Öğrenme hızı ve veri çoğaltma ayarları kütüphanenin varsayılanında kaldı.
 - **Küçük nesneler zayıf:** Seçilen modelde yaya 0,179, bisiklet 0,037; otomobil 0,591. 1280 piksel denenmedi.
 - **Doğrulama verisi az:** 6 dizi, 152 kare. Tenteli üç tekerlekli araç bu karelerde hiç yok, puanı hesaplanamaz.
+
+### Sürüm karşılaştırmasının sonucu
+
+9 eğitim, 10 tur, 960 piksel, aynı ayarlar, Colab T4. Ölçüm ayrılan 6 dizide (152 kare); **test sonucu değildir.**
+
+| Sürüm | Tohum 42 | Tohum 43 | Tohum 44 | mAP50-95 ort. | mAP50 ort. | En iyi turlar | Kare başına ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| YOLO26m | 0,2614 | 0,2635 | 0,2483 | **0,2578** | 0,4318 | 10, 5, 5 | 27,0 |
+| YOLO11m | 0,2423 | 0,2308 | 0,2395 | 0,2375 | 0,3947 | 5, 8, 9 | 26,2 |
+| YOLO12m | 0,2345 | 0,2356 | 0,2375 | 0,2358 | 0,3950 | 5, 5, 6 | 34,1 |
+
+| Sınıf (mAP50-95 ort.) | YOLO26m | YOLO11m | YOLO12m |
+|---|---:|---:|---:|
+| Yaya | 0,202 | 0,163 | 0,163 |
+| İnsan (people) | 0,140 | 0,092 | 0,092 |
+| Bisiklet | 0,067 | 0,068 | 0,043 |
+| Otomobil | 0,589 | 0,599 | 0,559 |
+| Minibüs (van) | 0,149 | 0,109 | 0,146 |
+| Kamyon | 0,154 | 0,109 | 0,140 |
+| Üç tekerlekli | 0,291 | 0,296 | 0,298 |
+| Otobüs | 0,496 | 0,464 | 0,478 |
+| Motosiklet | 0,230 | 0,237 | 0,203 |
+
+- **YOLO26m, YOLO11m'den daha iyi:** Ortalama kazanç 0,0202, tohumlar arasındaki en büyük oynama 0,0152. Üç tohumda da
+  önde (+0,0192, +0,0327, +0,0089). Kazancın çoğu yaya, insan, minibüs, kamyon ve otobüsten geliyor; otomobil,
+  bisiklet, üç tekerlekli ve motosiklette ilerleme yok. Kare başına süre neredeyse aynı.
+- **YOLO12m elendi:** YOLO11m'e göre fark −0,0017, daha iyi olduğu gösterilemedi; üstelik daha yavaş ve daha çok bellek istiyor.
+- **Sınırı:** Sonuç bu ayarlar, 10 tur ve 6 dizi için geçerlidir. İki sürüm kendi en iyi ayarıyla henüz yarışmadı.
 
 ### Seçim kuralları
 
