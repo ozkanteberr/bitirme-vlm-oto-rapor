@@ -1116,7 +1116,12 @@ ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölü
 
 ## ResNet-50 + hazır Türkçe GPT-2 (Ç12, Çağatay)
 
-**Durum (30 Aralık 2026): kod hazır, hiçbir eğitim başlamadı.** Aşağıdaki kurallar sonuçlardan önce yazıldı.
+**Durum (30 Aralık 2026): 6 eğitim başladı, sonuç yok.** Aşağıdaki kurallar sonuçlardan önce yazıldı.
+
+**100 örneklik deneme:** İlk deneme geçerli sayılmadı. Isınma denemeye özel olarak 5 güncellemeye indirilmişti; doğrulama kaybı 7,0'dan
+25,6'ya çıktı ve model hiçbir cümleyi bitiremedi. Asıl ayardaki 100 güncellemelik ısınmayla kayıp düzgün düştü (7,03 → 2,89) ve 8 metnin
+sekizi de tamamlandı. Asıl eğitimin ayarları değişmedi; yalnızca küçük deneme düzeltildi ve bütün metinler boşsa hata verir. Bu denemeler
+6 eğitimlik sınıra sayılmaz, seçime girmez.
 
 **Soru:** Öneride ResNet'in özelliklerini kullanan "önceden eğitilmiş bir metin üretme bileşeni" sözü var; bizim metin bölümümüz sıfırdan
 eğitildi. ResNet aynı kalıp metin bölümü hazır bir Türkçe dil modeli olunca sonuç değişiyor mu? Ana sonucumuz yine ince ayarlı Qwen3-VL-4B'dir.

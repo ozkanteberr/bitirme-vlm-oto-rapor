@@ -135,7 +135,7 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 
 Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı dosyada olsun, test ekle. Model ağırlıkları Drive'da durur, repoya girmez. EVREN kredisi harcamaz, yalnızca Colab ekran kartı ister. Eğitim sürerken Ç14'ü yapabilirsin.
 
-**Durum (30 Aralık):** Kural README'de, kod ve testleri hazır (`src/captioning/gpt2_trial.py`, `configs/gpt2.yaml`, defter 18). Eğitimler başlamadı.
+**Durum (30 Aralık):** Kural README'de, kod ve testleri hazır (`src/captioning/gpt2_trial.py`, `configs/gpt2.yaml`, defter 18). 100 örneklik deneme geçti, 6 eğitim 30 Aralık akşamı başladı.
 
 **Bitti sayılması için:** Kural ve sonuç README'de; "Ölçülen sonuçlar" tablosunda VRSBench ve RSICD için "ResNet-50 + hazır Türkçe GPT-2" satırları var; 6 eğitimin çıktıları Drive'da.
 
