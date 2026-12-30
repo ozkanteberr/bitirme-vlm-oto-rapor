@@ -81,7 +81,7 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 | E6 | Uydu görüntüleri için ayrı tespit modeli dene | – (Özkan'ın S4 ve S5 dosyaları bunu bekliyor) |
 | **Bekleyen** | | |
 | Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | Dizilerin seçilmesi ve videoya çevrilmesi (E5, Özkan) |
-| E1 (payın) | YOLO eğitimlerinden sana düşenler (5 veya 6 eğitim) | Sürüm kararı ve arama kodu (Özkan) |
+| E1 (payın) | YOLO eğitimlerinden sana düşenler (5 veya 6 eğitim) | İlk 2 eğitim hazır; ekran kartın boşken başlat |
 | Ç8 | Uydurma incelemesini ve `rapor_b` işaretlemesini insan kontrolüyle tamamla | Özkan'ın işaretlemesi |
 | **Daha sonra** | | |
 | Ç11 | Videoyu bütün göndermekle 8 kare göndermeyi karşılaştır | Kredi harcar, önce ekibe sor |
@@ -198,9 +198,9 @@ Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı dosyada olsun, t
 
 ### E1 (payın). YOLO eğitimleri
 
-Özkan'ın kodu ve komutu bu dosyaya yazmasını bekle; şu an 15 numaralı defteri çalıştırma, Özkan'ın süren eğitimiyle çakışır.
+`notebooks/16_yolo_ayar_arama.ipynb` defterini aç, T4 seç, ilk hücreye `KISI = 'cagatay'` yaz ve "Ayar araması" bölümünün sonuna kadar çalıştır; yalnızca senin 2 eğitimini yapar. Ç12'nin kodu hazır olana kadar ekran kartın boşsa hemen başlat: herkesin payı bitmeden arama tablosu çıkmaz. 15 numaralı defteri çalıştırma, Özkan'ın süren eğitimiyle çakışır. Oturum kapanırsa `KISI` değerini yeniden yazıp baştan çalıştır.
 
-- Ayar araması: MuSGD, hız 0,01; en iyi iki sürümde, tohum 42 (2 eğitim, 10'ar tur).
+- Ayar araması: MuSGD, hız 0,01; YOLO26m ve YOLO11m, tohum 42 (2 eğitim, 10'ar tur).
 - 1280 piksel: tohum 44 (1 eğitim; YOLO26 seçilirse P2 için 1 daha).
 - Tam eğitim: seçilen model ve bugünkü ayarlı YOLO11m, 20 tur, tohum 44 (2 eğitim).
 

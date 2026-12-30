@@ -1,0 +1,17 @@
+# YOLO ayar araması (src/detection/hyper_trial.py). Denenecek değerler README'de sonuçlardan önce yazıldı
+# ("YOLO sürümleri", Seçim kuralları, 2. adım). Yazılmayan her ayar configs/yolo_surum.yaml ile aynıdır.
+base: configs/yolo_surum.yaml
+versions: [yolo26m, yolo11m]   # sürüm karşılaştırmasının ilk iki sırası; program tabloyu yazarken denetler
+search_seed: 42
+confirm_seeds: [43, 44]
+
+trials:                        # her denemede tek şey değişir
+  hiz_dusuk:  {kisi: eyup,    train: {lr0: 0.00024}}
+  hiz_yuksek: {kisi: eyup,    train: {lr0: 0.0021}}
+  musgd:      {kisi: cagatay, train: {optimizer: MuSGD, lr0: 0.01}}   # bu yöntemin hızı AdamW'ninkinden farklı ölçekte
+  olcek:      {kisi: ozkan,   train: {scale: 0.9}}
+  mixup:      {kisi: ozkan,   train: {mixup: 0.1}}
+
+confirm:                       # en iyi denemeyi tohum 43 ve 44 ile kim eğitir
+  yolo26m: ozkan
+  yolo11m: eyup

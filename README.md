@@ -1081,7 +1081,12 @@ ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölü
 
 ## YOLO sürümleri: YOLO11, YOLO12 ve YOLO26
 
-**Durum:** 9 eğitim başladı, sonuç yok. Bu bölümdeki kurallar sonuçlar görülmeden yazıldı. 8'li yığınla YOLO12m T4'ün
+**Durum (30 Aralık 2026):** Sürüm karşılaştırmasının 9 eğitiminden 8'i bitti, `yolo26m` tohum 44 sürüyor. Ara puanlar
+(mAP50-95; tohum 42, 43, 44): YOLO26m 0,2614 / 0,2635 / –; YOLO11m 0,2423 / 0,2308 / 0,2395 (ortalama 0,2375); YOLO12m
+0,2345 / 0,2356 / 0,2375 (ortalama 0,2359). YOLO26m son tohumda 0,183'ün altına düşmedikçe ilk ikiden çıkamaz; bu yüzden
+ayar araması YOLO26m ve YOLO11m ile hemen başlar. Arama tablosu, 9 eğitim bitince ilk ikiyi yeniden denetler.
+
+Bu bölümdeki kurallar sonuçlar görülmeden yazıldı. 8'li yığınla YOLO12m T4'ün
 belleğine sığmadı; 1. kural gereği üç sürüm de 4'lü yığınla eğitiliyor (4 ile en yüksek bellek YOLO12m'de 8,8 GB, YOLO26m'de 6,1 GB).
 
 **Neden:** Tespitte yalnızca YOLO11m denendi ve ayar araması yapılmadı. Danışmanımız öteki sürümlerin de denenmesini istedi.
@@ -1145,8 +1150,8 @@ Uzun eğitimler aynı anda üç Colab hesabında çalışır. Bir aşama, öncek
 | Aşama | Özkan | Çağatay | Eyüp |
 |---|---|---|---|
 | 1. Şimdi | Sürüm karşılaştırmasının son eğitimleri | ResNet-50 + Türkçe GPT-2, 6 eğitim (Ç12) | CenterNet, 20 tur (E8) |
-| 2. Ayar araması, tohum 42 (10 eğitim) | Ölçek 0,9 ve mixup 0,1; iki sürümde (4) | MuSGD 0,01; iki sürümde (2) | AdamW 0,00024 ve 0,0021; iki sürümde (4) |
-| 3. Doğrulama, tohum 43 ve 44 (4 eğitim) | Birinci sürüm (2) | – | İkinci sürüm (2) |
+| 2. Ayar araması, YOLO26m ve YOLO11m, tohum 42 (10 eğitim) | Ölçek 0,9 ve mixup 0,1; iki sürümde (4) | MuSGD 0,01; iki sürümde (2) | AdamW 0,00024 ve 0,0021; iki sürümde (4) |
+| 3. Doğrulama, tohum 43 ve 44 (4 eğitim) | YOLO26m (2) | – | YOLO11m (2) |
 | 4. 1280 piksel (3 eğitim; YOLO26 seçilirse P2 için 3 daha) | Tohum 42 | Tohum 44 | Tohum 43 |
 | 5. Tam eğitim, 20 tur, iki model (6 eğitim) | Tohum 42 (2) | Tohum 44 (2) | Tohum 43 (2) |
 
@@ -1155,12 +1160,13 @@ Sonuçların karşılaştırılabilir kalması için:
 - **Bir eğitimi tek kişi çalıştırır.** İki bilgisayar aynı eğitimi başlatırsa Drive'daki yarım kayıtlar birbirini bozar.
 - Bütün YOLO eğitimleri Colab T4'te, 4'lü yığınla ve `configs/yolo_surum.yaml` içindeki kütüphane sürümüyle yapılır.
   Başka ekran kartı kullanılacaksa önce Özkan'a sorulur.
+- Paylar `configs/yolo_ayar.yaml` içinde yazılı; `16_yolo_ayar_arama.ipynb` yalnızca `KISI` değerindeki kişinin payını
+  çalıştırır. Drive'daki kaydı son 40 dakikada yazılmış bir eğitim başka oturumda başlatılırsa program durur.
 - Kod her aşamanın başında `main`'den alınır, aşama bitene kadar değiştirilmez.
 - Resmî doğrulama zip'i eğitim yapılan oturuma indirilmez; veri "50 / 6" dizi vermeli.
 - Çıktılar ekip klasörüne yazılır. Karar, aşamadaki bütün eğitimler bitince tek tabloyla verilir; ara puana bakıp
   deneme eklenmez veya çıkarılmaz.
-- `version_trial` şimdiki hâliyle bütün eğitimleri sırayla çalıştırır, payları ayırmaz. Bu yüzden 1. aşamada
-  15 numaralı defteri yalnızca Özkan çalıştırır.
+- 15 numaralı defter (`version_trial`) payları ayırmaz; onu yalnızca Özkan çalıştırır.
 
 ### Çalıştırma
 
@@ -1170,6 +1176,15 @@ Sonuçların karşılaştırılabilir kalması için:
 python -m src.detection.visdrone_to_yolo --config configs/detection.yaml   # yalnızca visdrone_train inmiş olmalı
 python -m src.detection.version_trial --probe --work /content/yolo_deneme --out <Drive>/yolo_surum   # bellek ve süre
 python -m src.detection.version_trial --work /content/yolo_surum --out <Drive>/yolo_surum
+```
+
+Ayar araması ve doğrulama `notebooks/16_yolo_ayar_arama.ipynb` ile (`D="--out <Drive>/yolo_ayar --base-out <Drive>/yolo_surum"`):
+
+```bash
+python -m src.detection.hyper_trial ara     --kisi eyup --work /content/yolo_ayar $D   # kişinin payı
+python -m src.detection.hyper_trial tablo   $D                                         # 10 eğitim bitince
+python -m src.detection.hyper_trial dogrula --kisi eyup --work /content/yolo_ayar $D   # tohum 43 ve 44
+python -m src.detection.hyper_trial karar   $D                                         # 4 eğitim bitince
 ```
 
 Dizi ayrımı 50 / 6 değilse, kütüphane sürümü farklıysa veya kütüphane bellek yetmediği için yığını kendiliğinden küçültürse

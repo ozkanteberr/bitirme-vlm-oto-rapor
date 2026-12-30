@@ -122,13 +122,18 @@ def score_weights(weights: Path, gt: dict, images: list[Path], predict: dict, im
     return score_classes(gt, preds), mean(times[1:] or times)  # ilk kare hazırlık süresini de içerir
 
 
+def make_identity(cfg: dict, version: str, seed: int, data_sha256: str) -> dict:
+    """Bir eğitimi belirleyen her şey; kayıt ancak bu aynıysa yeniden kullanılır."""
+    return {"version": version, "weights": cfg["versions"][version], "seed": seed, "train": cfg["train"],
+            "predict": cfg["predict"], "ultralytics": cfg["ultralytics"], "data_sha256": data_sha256}
+
+
 def run_one(a, cfg: dict, name: str, version: str, seed: int, data: dict) -> dict:
     """Bir eğitim ve puanı. Bitmişse kaydı okunur."""
     import torch
     from ultralytics import YOLO
     settings = cfg["train"]
-    identity = {"version": version, "weights": cfg["versions"][version], "seed": seed, "train": settings,
-                "predict": cfg["predict"], "ultralytics": cfg["ultralytics"], "data_sha256": data["sha256"]}
+    identity = make_identity(cfg, version, seed, data["sha256"])
     record, mirror, run_dir = a.out / "denemeler" / f"{name}.json", a.out / "suren" / name, a.work / name
     if record.exists():
         saved = json.loads(record.read_text(encoding="utf-8"))

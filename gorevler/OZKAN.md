@@ -82,9 +82,9 @@ Kurallar ve sıra README'de, "YOLO sürümleri" bölümünde: sürüm karşıla�
 
 **Eğitimler üç bilgisayara bölündü.** Sıra:
 1. Sürüm karşılaştırmasını bitir, iki sürümü kurala göre seç, tabloyu README'ye yaz.
-2. Ayar araması kodunu yaz. Her bilgisayar yalnızca kendi payını çalıştırabilmeli; karar tablosu ayrı komutla ve ancak bütün eğitimler bitince çıkmalı. Aynı eğitim ikinci bir bilgisayarda başlatılırsa uyarmalı.
-3. Komutları [Eyüp](EYUP.md)'ün ve [Çağatay](CAGATAY.md)'ın dosyasına yaz, haber ver.
-4. Kendi payın: ölçek 0,9 ve mixup 0,1 (iki sürümde, 4 eğitim); birinci sürümün doğrulaması (2); 1280 pikselde ve tam eğitimde tohum 42.
+2. Sürüm karşılaştırması bitince kendi arama payını çalıştır (`notebooks/16_yolo_ayar_arama.ipynb`, `KISI = 'ozkan'`): ölçek 0,9 ve mixup 0,1, iki sürümde, 4 eğitim. [Eyüp](EYUP.md) ve [Çağatay](CAGATAY.md) aynı defteri kendi adıyla çalıştırır.
+3. 10 eğitim bitince `tablo` hücresini çalıştır, Eyüp'e haber ver. YOLO26m'yi tohum 43 ve 44 ile doğrula (2 eğitim), Eyüp de YOLO11m'yi. Sonra `karar`.
+4. 1280 piksel ve tam eğitim için kodu yaz. Kendi payın: iki aşamada da tohum 42.
 
 **Bitti sayılması için:** Seçilen model, ayarı ve bütün denemelerin tablosu README'de; ağırlık Drive'da.
 

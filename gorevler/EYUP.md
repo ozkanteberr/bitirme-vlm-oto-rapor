@@ -9,8 +9,8 @@ Uzun eğitimler üç bilgisayarda aynı anda çalışacak. Bu listede yalnızca 
 | **Hemen** | | | |
 | E8 | CenterNet'i seçilen hızla eğit | 1 | – |
 | **Sonra** | | | |
-| E1-a | YOLO ayar araması: iki öğrenme hızı, iki sürümde | 4 | Sürüm kararı ve arama kodu (Özkan) |
-| E1-b | İkinci sürümün en iyi ayarını tohum 43 ve 44 ile doğrula | 2 | Bütün ayar araması |
+| E1-a | YOLO ayar araması: iki öğrenme hızı, iki sürümde | 4 | E8 (aynı hesapta tek ekran kartı) |
+| E1-b | YOLO11m'in en iyi ayarını tohum 43 ve 44 ile doğrula | 2 | Bütün ayar araması |
 | E1-c | 1280 piksel, tohum 43 | 1 (P2 denenirse 2) | E1-b ve sürüm seçimi |
 | E1-d | Tam eğitim, 20 tur, tohum 43: seçilen model ve bugünkü ayarlı YOLO11m | 2 | E1-c |
 
@@ -41,10 +41,14 @@ python -u -m src.detection.centernet_train --lr 0.0005 --name centernet_r18_visd
 
 ## Sonra: YOLO eğitimleri (E1)
 
-Şu an **15 numaralı YOLO defterini çalıştırma**: bütün eğitimleri baştan sona dolaşır ve Özkan'ın süren eğitimiyle çakışır. Özkan, sürüm karşılaştırması bitince payları ayıran kodu ve çalıştıracağın komutu bu dosyaya yazacak.
+CenterNet biter bitmez başlayabilirsin. `notebooks/16_yolo_ayar_arama.ipynb` defterini aç, T4 seç, ilk hücreye `KISI = 'eyup'` yaz ve hücreleri "Ayar araması" bölümünün sonuna kadar çalıştır. Defter yalnızca senin 4 eğitimini yapar ve sonuçları `outputs/yolo_ayar/` altına yazar.
 
-- **E1-a:** AdamW, hız 0,00024 ve 0,0021; en iyi iki sürümün ikisinde de; tohum 42, 10 tur. Başka hiçbir ayar değişmez.
-- **E1-b:** İkinci sürümün aramada en iyi çıkan ayarı; tohum 43 ve 44, 10 tur.
+- Oturum kapanırsa defteri yeniden aç, `KISI` değerini yine yaz, baştan çalıştır. "Başka bir oturumda sürüyor olabilir" derse eski oturumun kapandığından emin ol, sonra `DEVRAL = True` yap.
+- **15 numaralı defteri çalıştırma:** payları ayırmaz, Özkan'ın süren eğitimiyle çakışır.
+- E1-b için "Doğrulama" bölümünü, Özkan arama tablosunun hazır olduğunu yazınca çalıştır.
+
+- **E1-a:** AdamW, hız 0,00024 ve 0,0021; YOLO26m ve YOLO11m; tohum 42, 10 tur. Başka hiçbir ayar değişmez.
+- **E1-b:** YOLO11m'in aramada en iyi çıkan ayarı; tohum 43 ve 44, 10 tur.
 - **E1-c:** Seçilen sürüm ve ayar, 1280 piksel, tohum 43. Seçilen YOLO26 ise küçük nesne katmanı (P2) da aynı tohumla.
 - **E1-d:** Seçilen model ve bugünkü ayarlı YOLO11m; 20 tur, tohum 43.
 
