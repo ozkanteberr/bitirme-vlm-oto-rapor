@@ -328,7 +328,18 @@ ResNet-50 (tohum 44, 5 aday); 35 metnin hepsi "Son test"teki metinlerle birebir 
 S2 de aynı 35 örnekle hazır: `outputs/kanit/S2/`. Görüntüler 500'lük koşudan (`caption_tr_kisa_e_v1`), videolar yeni koşudan
 (`caption_tr_rapor_b_v1`, `outputs/s2_kosular/video/`; 15 istek, 39.720 giriş + 1.239 çıkış token) gelir. İki sürüm de
 `src.eval.systems` girdi denetiminden geçti. S3–S5 bu betimlemeleri değiştirmeden kullanır; `export_records check` bunu denetler.
-Beş VisDrone dizisi henüz seçilmedi.
+Beş VisDrone dizisi seçildi (yukarıda), `gold_40.txt` listesine henüz eklenmedi.
+
+**S3 (30 Aralık 2026):** 35 örnek hazır, Drive `outputs/kanit/S3/`. 15 CapERA videosuna olay sonucu eklendi, 20 görüntü S2'den aynen
+kopyalandı; `export_records check` geçti, betimlemeler S2 ile birebir aynı. Olay 15 videonun 12'sinde dosya adındaki sınıfla aynıdır;
+farklı olanlar: CarRacing_013 → tarla sürme (0,45), Mudslide_036 → sel (0,52), Swimming_008 → parti (0,46). Bu sonuçlara bakılarak hiçbir
+ayar değiştirilmedi. Listeyi `src.evidence.batch` işler; yarıda kalırsa biten örnekleri atlar. S4 ve S5'te de kullanılabilir:
+
+```bash
+python -m src.evidence.batch --reference <kanit>/S2 --out <kanit>/S3 --media <ERA klasörü>/Videos/Test \
+    --video-cmd "python -m src.events.predict --video {media} --model '<classifier.joblib>' --merge {in} --out {out}"
+# S5: girdi S3 ise --input <kanit>/S3; görüntüler de işlenecekse --image-cmd "..."
+```
 
 `tablo.md` sonuçları ve sürümler arası farkları, `nesneler.csv` hangi örnekte ne olduğunu verir.
 `raporlar/<sürüm>/` klasörleri `src.eval.human_eval hazirla` komutuna doğrudan verilebilir.
@@ -1102,6 +1113,67 @@ ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölü
 - **RSICD'de zayıflık sürüyor:** Hiç görmediği veri setinde yeni model de Qwen'in çok gerisinde.
 
 Çıktılar: Drive `outputs/resnet_son_test/` (`son_test.json`, `son_test.md`, 12 denemenin metinleri).
+
+## ResNet-50 + hazır Türkçe GPT-2 (Ç12, Çağatay)
+
+**Durum (30 Aralık 2026): kod hazır, hiçbir eğitim başlamadı.** Aşağıdaki kurallar sonuçlardan önce yazıldı.
+
+**Soru:** Öneride ResNet'in özelliklerini kullanan "önceden eğitilmiş bir metin üretme bileşeni" sözü var; bizim metin bölümümüz sıfırdan
+eğitildi. ResNet aynı kalıp metin bölümü hazır bir Türkçe dil modeli olunca sonuç değişiyor mu? Ana sonucumuz yine ince ayarlı Qwen3-VL-4B'dir.
+
+| Ayar | Değer |
+|---|---|
+| Görüntü kodlayıcısı | ResNet-50, ImageNet V1, tamamen sabit |
+| Dil modeli | `ytu-ce-cosmos/turkish-gpt2`, 124 milyon parametre, MIT |
+| Bağlantı | 49 bölgenin 2.048'lik özelliği tek doğrusal katmanla 768'e çevrilir, cümlenin önüne konur |
+| Veri | ResNet ve Qwen ile aynı 4.500 eğitim + 500 doğrulama örneği |
+| Denenen hız | GPT-2 için 0,00001 / 0,00003 / 0,0001; doğrusal katman hepsinde 0,0003 |
+| Eğitim | Yığın 16, en çok 20 tur, 100 güncelleme ısınma, ağırlık azaltma 0,01 |
+| Tohum | Hız seçimi 42; asıl ölçüm 43, 44, 45. Toplam 6 eğitim, yenisi eklenmez |
+| Aday cümle | 5, seçilen ResNet-50 ile aynı |
+
+1. **Hız seçimi:** Doğrulama kaybı en düşük olan. Bu kayıp yalnızca üç hızın arasında karşılaştırılır; parçalayıcı farklı olduğu için eski
+   ResNet modellerinin kaybıyla karşılaştırılamaz.
+2. **Durdurma:** Kayıp iki tur üst üste en iyiyi geçemezse eğitim durur, en iyi tur saklanır.
+3. **Test bir kez:** 500 VRSBench ve 300 RSICD görüntüsü. ResNet-50'nin kayıtlı metinleri yeniden üretilmez, aynı kodla yeniden puanlanır ve
+   önceki puanını aynen vermezse program durur.
+4. **"Hazır dil modeli kazandırdı"** ancak VRSBench'te yeni model − ResNet-50 ana nesne F1 farkının %95 güven aralığı tümüyle sıfırın
+   üstündeyse yazılır. Değilse "gösterilemedi" yazılır.
+5. Bitmeyen veya boş yanıt boş metin sayılır. Üç tohum da yazılır, en iyisi seçilmez. Test puanı hiçbir seçimi değiştirmez; S1 değişmez.
+6. **Kazanç çıkarsa tek nedene bağlanmaz:** yeni metin bölümü hem hazır eğitilmiş hem daha büyüktür.
+
+`notebooks/18_resnet50_gpt2.ipynb` (T4) ya da:
+
+```bash
+G="--data <deney>/data --feature-cache /content/ozellik --work /content/gpt2 --out <Drive>/outputs/resnet50_gpt2"
+python -m src.captioning.gpt2_trial dene $G                                  # 100 örnek; seçime girmez
+python -m src.captioning.gpt2_trial ara  $G
+python -m src.captioning.gpt2_trial egit $G
+python -m src.captioning.gpt2_trial olc  $G --outputs <Drive>/outputs
+```
+
+## Olay sınıflandırıcısı ve olaylı ilk rapor (Çağatay)
+
+**Sınıflandırıcı (E17, 30 Aralık 2026):** Asıl dosya ekip klasöründe: `outputs/events/2026-12-16_clip-vit-base-patch16_ayar/classifier.joblib`
+(16 kare, ortalama, C=300, ağırlıksız). Yanında sonuç dosyası olmadığı için 1.391 test videosunun özellikleri yeniden çıkarılıp ölçüldü:
+doğruluk 0,8167 (1.136 doğru), makro-F1 0,8275, ilk üçte 0,9432. Tezdeki değerlerle aynıdır; ayar araması yinelenmedi. En zayıf sınıflar
+koşu (F1 0,483) ve trafik kazası (0,630). Kare başı özellikler `outputs/events/features/` içinde, E12'de yeniden kullanılabilir.
+Dosya scikit-learn 1.10.0 ile yazıldı; Colab'da hazır gelen 1.6.1 ile açılınca hata verir, bu yüzden `requirements.txt` en az 1.10 ister.
+
+**İlk rapor (E2):** `TrafficCollision_034`, hazır betimleme + olay + YOLO11m (tohum 42) + ByteTrack; bütün adımlar tamamlandı. Drive
+`outputs/ilk_rapor/TrafficCollision_034/hat/`. Tek videodur, başarım ölçüsü değildir. Karşılaştırmayı yapay zekâ (Claude) altı kareye
+bakarak yaptı:
+
+| Bilgi | Raporda | Videoda | Sonuç |
+|---|---|---|---|
+| Olay | Polis kovalamacası (0,94) | Trafik kazası | **Yanlış ve güveni yüksek.** Trafik kazası üçüncü sırada (0,01) |
+| Araç | 8 otomobil + 1 kamyon | 9 araç | Toplam doğru. Beyaz pikap kamyon, gri pikap otomobil sayıldı |
+| Yaya | 3 | 3 kişi | Sayı doğru görünür, içeriği yanlıştır: biri trafik ışığı, siyah otomobilin yanındaki iki kişiden biri kaçırıldı |
+| Kamyonet | "BELİRSİZ, nesne takibi yapılmadı" | Koyu renkli bir minivan | Takip yapıldı. Tek karede kamyonet denen araç, otomobil sayılan `t4` izidir; iki sınıfta birden geçer |
+| Betimleme | Kavşak, araçlar, siyah otomobilin yanında birkaç kişi | – | Genel olarak doğru, kazadan söz etmez |
+
+- **CenterNet'li ilk rapora göre:** Üç kişiden ikisi artık bulunuyor. Trafik ışığının yaya sanılması ve pikapların sınıfı düzelmedi.
+- **Olay hatası güven sınırıyla elenemez:** yanlış sonucun skoru 0,94. Rapor olayı kesin bilgi gibi yazıyor.
 
 ## YOLO sürümleri: YOLO11, YOLO12 ve YOLO26
 

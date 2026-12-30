@@ -41,6 +41,9 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç9 (35 örnek) | S1 ve S2 kanıt dosyaları | Bitti: `gold_40`taki 35 örnek (20 görüntü, 15 video). Drive: `outputs/kanit/S1/` ve `outputs/kanit/S2/`. Kalan: 5 VisDrone dizisi |
 | Ç17 | Rapor videoları için betimleme istemi | Bitti: `configs/captioning_rapor_b.yaml` (`caption_tr_rapor_b_v1`). 10 metnin işaretlerini Çağatay gözden geçirdi ve katıldı; bağımsız insan işaretlemesi Ç8'de |
 | Ç8 (ön inceleme) | Uydurma bilgilerin sayılması | 50 görüntünün 27'sinde, 25 videonun 5'inde en az bir hata. İşaretlemeyi yapay zekâ yaptı; insan işaretlemesi bekleniyor |
+| E17 | Olay sınıflandırıcı dosyası | Bitti: asıl dosya ekip klasöründe (`outputs/events/2026-12-16_clip-vit-base-patch16_ayar/`), 1.391 test videosunda 0,817 ve 0,827 aynen çıktı |
+| E2 | Olay adımı da olan ilk rapor | Bitti: `outputs/ilk_rapor/TrafficCollision_034/hat/`. Olay yanlış ve güvenli: kazaya "polis kovalamacası" (0,94). Hata listesi README'de |
+| E10 (S3, 35 örnek) | S3 kanıt dosyaları | Bitti: `outputs/kanit/S3/`, betimlemeler S2 ile aynı. Olay 15 videonun 12'sinde doğru. Betik: `src/evidence/batch.py`. Kalan: 5 VisDrone dizisi (Ç9'dan sonra) |
 
 **Ölçülen sonuçlar**
 
@@ -71,17 +74,14 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 
 | No | İş | Neyi bekliyor |
 |---|---|---|
-| **Hemen** | | |
-| E17 | Olay sınıflandırıcı dosyasını hazırla | – |
-| E2 | Olay adımı da olan ilk raporu üret | E17 |
-| E10 (S3) | Hazır 35 örneğin S3 dosyalarını üret | E17 |
 | **Şimdi** | | |
 | Ç12 | ResNet-50'ye hazır bir Türkçe dil modeli bağla ve ölç (küçük deneme) | – |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | – (Ç6 bitti) |
 | E6 | Uydu görüntüleri için ayrı tespit modeli dene | – (Özkan'ın S4 ve S5 dosyaları bunu bekliyor) |
 | **Bekleyen** | | |
 | Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | 5 dizinin `gold_40.txt` listesine eklenmesi (Özkan); videolar hazır |
-| E1 (payın) | YOLO eğitimlerinden sana düşenler (5 veya 6 eğitim) | İlk 2 eğitim hazır; ekran kartın boşken başlat |
+| E1 (payın) | YOLO eğitimlerinden sana düşenler (5 veya 6 eğitim) | İlk 3 eğitim bitti (30 Aralık); kalanlar ayar kararını bekliyor |
+| E10 (S3, kalan) | 5 VisDrone dizisinin S3 dosyaları | Ç9 |
 | Ç8 | Uydurma incelemesini ve `rapor_b` işaretlemesini insan kontrolüyle tamamla | Özkan'ın işaretlemesi |
 | **Daha sonra** | | |
 | Ç11 | Videoyu bütün göndermekle 8 kare göndermeyi karşılaştır | Kredi harcar, önce ekibe sor |
@@ -91,66 +91,7 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 | **En son (tez)** | | |
 | Ç10 | Tezde kendi bölümlerini gözden geçir (olay bölümü 2.4.4 de sende) | – |
 
-E17 küçük bir iş ve iki işin önünü açıyor, önce onu bitir. Ç12 eğitimi sürerken Ç14'ü veya E6'yı yapabilirsin.
-
----
-
-## Hemen
-
-### E17. Olay sınıflandırıcı dosyasını hazırla
-
-**Neden:** Olaylı ilk rapor (E2) ve S3 dosyaları `classifier.joblib` dosyasını bekliyor. Dosya ekip klasöründe yok. Özkan dosyayı Eyüp'ten isteyecek; gelirse yeniden üretmene gerek kalmaz. Gelmesini bekleme, dosya repodaki kodla yeniden üretilebilir.
-
-**Nasıl:** `notebooks/12_olay_capera.ipynb` defterinde Drive, kurulum ve veri hücrelerini çalıştır. "Tüm özellikler" bölümünden sonrasının yerine şunu kullan; defterin kendi hücreleri ayarsız modeli üretir:
-
-```bash
-python -m src.events.features --config configs/events.yaml --split train --per-frame
-python -m src.events.features --config configs/events.yaml --split test --per-frame
-python -m src.events.tune --config configs/events.yaml
-```
-
-Dosya `outputs/events/<tarih>_clip-vit-base-patch16_ayar/classifier.joblib` olarak yazılır.
-
-**Denetim:** Aynı ayar seçilmeli: 16 kare, ortalama, C=300, ağırlıksız. Test doğruluğu 0,817 ve makro-F1 0,827 olmalı. Farklı çıkarsa ayarla oynama, Özkan'a yaz.
-
-**Bitti sayılması için:** Dosya ekip klasöründe, sonuçlar yukarıdakilerle aynı.
-
-### E2. Olay adımı da olan ilk raporu üret
-
-**Neden:** Betimleme, tespit ve takip birlikte denendi, olay adımı hiç denenmedi. Raporu YOLO11m ile de görmemiz gerekiyor; ilk raporda CenterNet kullanıldı. Eldeki modelle yap, YOLO sürüm karşılaştırmasını (E1) bekleme.
-
-**İlk raporda görülen eksikler:** Trafik ışığı yaya sanılıyor, iki kişi kaçırılıyor, pikaplar otomobil sayılıyor, betimleme kazadan söz etmiyor. YOLO ile bunların hangisi düzeliyor, özellikle bak.
-
-**Hazır olanlar:** Ekip klasöründe `outputs/ilk_rapor/TrafficCollision_034/` içinde video ve `1_betimleme.json` var. Video test bölümünden ve `capera_eval_200` ile `gold_40` listelerinde yok.
-
-**Nasıl:** Önce `main`'i güncelle, sonra repo klasöründe tek komut yeterli. `K` ilk rapor klasörünün, `M` olay klasörünün (E17), `W` YOLO dosyasının tam yolu. Eski YOLO dosyası ekip klasöründe yok; sürüm karşılaştırmasında eğitilen YOLO11m'i kullan. Tohum 42, puanına bakılarak değil ilk tohum olduğu için seçildi:
-
-```bash
-K="<...>/Bitirme_Projesi/outputs/ilk_rapor/TrafficCollision_034"
-M="<...>/outputs/events/<_ayar ile biten klasör>"
-W="<...>/outputs/yolo_surum/agirliklar/yolo11m_tohum42/best.pt"
-
-python -m src.pipeline --video "$K/TrafficCollision_034.mp4" --dataset capera --caption "$K/1_betimleme.json" --events-model "$M/classifier.joblib" --weights "$W" --out "$K/hat"
-```
-
-Colab'da hücrenin ilk satırına `%%bash` ekle. Komut her adımın sonucunu yazar; bir adım çalışmazsa durmaz, o bilgi raporda BELİRSİZ kalır ve nedeni `hat/adimlar.json` içinde görünür. Rapor `hat/rapor/` klasöründe.
-
-Sonra raporu videoyla birlikte izle. Yanlış sayılan, kaçırılan ve gereksiz yere BELİRSİZ kalan bilgileri yaz. Bu bir trafik kazası videosu; olay sınıflandırıcının zayıf olduğu sınıflardan biri (F1 0,63), o yüzden olay sonucuna özellikle bak.
-
-**Bitti sayılması için:** Rapor çıktı, bütün adımlar “tamam”, `hat/` klasörü Drive'da, hataların listesi Özkan'da.
-
-### E10 (S3). Hazır 35 örneğin S3 dosyalarını üret
-
-**Neden:** Tezin ana deneyi, her modülün rapora ne kattığını gösterecek. S3 = betimleme + olay. S4 ve S5'i Özkan bu dosyaların üstüne kuracak.
-
-**Nasıl:**
-1. S2'nin 35 dosyası `outputs/kanit/S2/` klasöründe. 15 CapERA videosuna olay sonucunu ekle; 20 uydu görüntüsünde olay yoktur, S3 dosyası S2 ile aynı kalır.
-2. Betimlemeyi değiştirme. Denetim: `python -m src.evidence.export_records check --reference <S2 klasörü> <S3 klasörü>`.
-3. Komut şu an tek video için: `python -m src.events.predict --video <video> --model <classifier.joblib> --merge <S2 dosyası> --out <S3 dosyası>`. Bir listeyi baştan sona işleyen, yarıda kalırsa devam eden küçük bir betik yaz; Özkan S4 ve S5'te de kullanacak.
-4. 5 VisDrone dizisi Ç9'da eklenince onların S3 dosyalarını da üret.
-5. `gold_40` sonuçlarına bakarak hiçbir ayarı değiştirme.
-
-**Bitti sayılması için:** 35 örneğin S3 dosyaları denetimden geçiyor ve Drive'da, betik `main`'de.
+Ç12 eğitimi sürerken Ç14'ü veya E6'yı yapabilirsin.
 
 ---
 
@@ -194,6 +135,8 @@ Sonra raporu videoyla birlikte izle. Yanlış sayılan, kaçırılan ve gereksiz
 
 Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı dosyada olsun, test ekle. Model ağırlıkları Drive'da durur, repoya girmez. EVREN kredisi harcamaz, yalnızca Colab ekran kartı ister. Eğitim sürerken Ç14'ü yapabilirsin.
 
+**Durum (30 Aralık):** Kural README'de, kod ve testleri hazır (`src/captioning/gpt2_trial.py`, `configs/gpt2.yaml`, defter 18). Eğitimler başlamadı.
+
 **Bitti sayılması için:** Kural ve sonuç README'de; "Ölçülen sonuçlar" tablosunda VRSBench ve RSICD için "ResNet-50 + hazır Türkçe GPT-2" satırları var; 6 eğitimin çıktıları Drive'da.
 
 ### E1 (payın). YOLO eğitimleri
@@ -204,6 +147,10 @@ Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı dosyada olsun, t
 - Aramadaki 2 eğitimin bitince beklemeden: bugünkü ayarlı YOLO11m, 20 tur, tohum 44 (1 eğitim, yaklaşık 2 saat). `notebooks/17_yolo_boyut_tam.ipynb`, `KISI = 'cagatay'`, 2. bölümün sonuna kadar.
 - 17 numaralı defterin 3. bölümü, ayar kararından sonra: 1280 piksel, tohum 44 (1 eğitim; YOLO26 seçilirse P2 için 1 daha).
 - 17 numaralı defterin 4. bölümü, boyut kararından sonra: seçilen model, 20 tur, tohum 44 (1 eğitim).
+
+**Durum (30 Aralık):** İlk 3 eğitim bitti, kayıtlar ve ağırlıklar Drive'da (`yolo_ayar/`, `yolo_tam/`). Doğrulama mAP50-95: MuSGD, tohum 42:
+YOLO26m 0,2683, YOLO11m 0,2441; bugünkü ayarlı YOLO11m, 20 tur, tohum 44: 0,2519. Bunlar ara puandır, tek başına karar verdirmez.
+Kalan: 1280 piksel (ayar kararından sonra; YOLO26 seçilirse P2 de) ve seçilen modelin 20 turu.
 
 **Bitti sayılması için:** Payındaki eğitimlerin kayıtları ve ağırlıkları Drive'da, Özkan'a haber verildi.
 
