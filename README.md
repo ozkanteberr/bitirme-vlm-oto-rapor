@@ -184,6 +184,11 @@ Betimlemedeki her cümle raporda ayrı bir iddiadır. Sayısı tespitle çelişe
 olan sonraki cümle ("Bunlardan biri beyaz") BELİRSİZ yazılır; öteki cümleler raporda kalır. Yalnızca **sayı** çelişkisi
 yakalanır: betimlemenin uydurduğu bir nesne, sayısı yazmıyorsa fark edilmez.
 
+**Modelin zayıf olduğu sınıflar (Özkan'ın kararı, 30 Aralık; S4 ve S5 raporlarından önce):** Güven sınırı `null` olan sınıfı model sık
+kaçırdığı için onu bulamaması çelişki sayılmaz. "İki köprü" cümlesi raporda kalır, sayısı ayrıca "doğrulanamadı" diye bildirilir. "Araç"
+gibi birkaç sınıfı kapsayan sözcüklerde, güvenilir sınıflarda bulunan sayı betimlemede denenden çoksa çelişki sürer. Bedeli:
+betimleme bu sınıflarda yanlış bir sayı verirse cümle yine raporda kalır.
+
 ### Kamera hareketi
 
 İHA hareket ederken duran nesne de görüntüde yer değiştirir. `src/tracking/camera.py` zemindeki noktalardan kameranın hareketini
@@ -1263,9 +1268,8 @@ görmediği görüntülerle seçildi (839 soru): **512 piksel, 0,55**. Adaylar b
 - **Ölçülemeyen:** Olmayan nesneyi "var" deme oranı. "Hiç yok" cevaplı uygun soru yalnızca birkaç tane.
 - **İlk sonuçtan sonra eklenen iki kural** (boyutu ve sayım eşiğini değiştirmedi): kutu eşleşmesinde merkez koşulu ve kesin yazmak için
   "ayar yarısındaki en az 20 sayının yarısı doğru" koşulu. Kesin yazılanların doğruluğu bu yüzden tamamen tarafsız bir ölçüm değildir.
-- **S4 için dikkat (Özkan):** Rapor, betimlemedeki sayı tespitle çelişince cümleyi BELİRSİZ yapar ve bunu güven sınırı `null` olan
-  sınıflarda da yapar. Model köprüyü ve küçük taşıtı sık kaçırdığı için doğru bir "iki köprü" cümlesi de BELİRSİZ olabilir.
-  `src/report/r1.py` içinde `null` sınıfların çelişki sayılmaması önerilir; karar Özkan'ın.
+- **Rapora etkisi:** Model köprüyü ve küçük taşıtı sık kaçırdığı için bu sınıflarda bulamaması, betimlemeyle çelişki sayılmaz
+  ("Betimlemenin cümle cümle denetimi" bölümü).
 
 Çıktılar Drive `outputs/uydu_tespit/`: `sonuc.json`, her boyutun tahminleri, bakılan görüntüler (`goz_*.jpg`) ve örnek kanıt
 (`ornek_08262/kanit.json`: iki uçak, rapor "Uçak: 2 adet").
