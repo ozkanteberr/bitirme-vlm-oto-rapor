@@ -1114,6 +1114,44 @@ ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölü
 
 Çıktılar: Drive `outputs/resnet_son_test/` (`son_test.json`, `son_test.md`, 12 denemenin metinleri).
 
+## ResNet-50 + hazır Türkçe GPT-2 (Ç12, Çağatay)
+
+**Durum (30 Aralık 2026): kod hazır, hiçbir eğitim başlamadı.** Aşağıdaki kurallar sonuçlardan önce yazıldı.
+
+**Soru:** Öneride ResNet'in özelliklerini kullanan "önceden eğitilmiş bir metin üretme bileşeni" sözü var; bizim metin bölümümüz sıfırdan
+eğitildi. ResNet aynı kalıp metin bölümü hazır bir Türkçe dil modeli olunca sonuç değişiyor mu? Ana sonucumuz yine ince ayarlı Qwen3-VL-4B'dir.
+
+| Ayar | Değer |
+|---|---|
+| Görüntü kodlayıcısı | ResNet-50, ImageNet V1, tamamen sabit |
+| Dil modeli | `ytu-ce-cosmos/turkish-gpt2`, 124 milyon parametre, MIT |
+| Bağlantı | 49 bölgenin 2.048'lik özelliği tek doğrusal katmanla 768'e çevrilir, cümlenin önüne konur |
+| Veri | ResNet ve Qwen ile aynı 4.500 eğitim + 500 doğrulama örneği |
+| Denenen hız | GPT-2 için 0,00001 / 0,00003 / 0,0001; doğrusal katman hepsinde 0,0003 |
+| Eğitim | Yığın 16, en çok 20 tur, 100 güncelleme ısınma, ağırlık azaltma 0,01 |
+| Tohum | Hız seçimi 42; asıl ölçüm 43, 44, 45. Toplam 6 eğitim, yenisi eklenmez |
+| Aday cümle | 5, seçilen ResNet-50 ile aynı |
+
+1. **Hız seçimi:** Doğrulama kaybı en düşük olan. Bu kayıp yalnızca üç hızın arasında karşılaştırılır; parçalayıcı farklı olduğu için eski
+   ResNet modellerinin kaybıyla karşılaştırılamaz.
+2. **Durdurma:** Kayıp iki tur üst üste en iyiyi geçemezse eğitim durur, en iyi tur saklanır.
+3. **Test bir kez:** 500 VRSBench ve 300 RSICD görüntüsü. ResNet-50'nin kayıtlı metinleri yeniden üretilmez, aynı kodla yeniden puanlanır ve
+   önceki puanını aynen vermezse program durur.
+4. **"Hazır dil modeli kazandırdı"** ancak VRSBench'te yeni model − ResNet-50 ana nesne F1 farkının %95 güven aralığı tümüyle sıfırın
+   üstündeyse yazılır. Değilse "gösterilemedi" yazılır.
+5. Bitmeyen veya boş yanıt boş metin sayılır. Üç tohum da yazılır, en iyisi seçilmez. Test puanı hiçbir seçimi değiştirmez; S1 değişmez.
+6. **Kazanç çıkarsa tek nedene bağlanmaz:** yeni metin bölümü hem hazır eğitilmiş hem daha büyüktür.
+
+`notebooks/18_resnet50_gpt2.ipynb` (T4) ya da:
+
+```bash
+G="--data <deney>/data --feature-cache /content/ozellik --work /content/gpt2 --out <Drive>/outputs/resnet50_gpt2"
+python -m src.captioning.gpt2_trial dene $G                                  # 100 örnek; seçime girmez
+python -m src.captioning.gpt2_trial ara  $G
+python -m src.captioning.gpt2_trial egit $G
+python -m src.captioning.gpt2_trial olc  $G --outputs <Drive>/outputs
+```
+
 ## Olay sınıflandırıcısı ve olaylı ilk rapor (Çağatay)
 
 **Sınıflandırıcı (E17, 30 Aralık 2026):** Asıl dosya ekip klasöründe: `outputs/events/2026-12-16_clip-vit-base-patch16_ayar/classifier.joblib`

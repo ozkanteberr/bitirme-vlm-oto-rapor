@@ -1,0 +1,32 @@
+# ResNet-50 + hazır Türkçe GPT-2 (Ç12). Kurallar README'de sonuçlardan önce yazıldı; sınır: 6 eğitim.
+image_config: configs/baseline_resnet50.yaml   # sabit ResNet-50, ImageNet V1; görüntü hazırlığı aynı
+model:
+  id: ytu-ce-cosmos/turkish-gpt2               # 124 milyon parametre, MIT lisansı
+  revision: main                               # yüklenen commit her eğitimin kaydına yazılır; tohumlar arasında değişemez
+  max_new_tokens: 256                          # bitiş işareti dahil; daha uzun eğitim metni varsa eğitim başlamaz
+train:
+  epochs: 20                                   # üst sınır
+  patience: 2                                  # doğrulama kaybı iki tur üst üste en iyiyi geçemezse durur
+  batch_size: 16
+  projection_learning_rate: 0.0003             # bağlama katmanı, bütün eğitimlerde aynı
+  weight_decay: 0.01
+  grad_clip: 1.0
+  warmup_updates: 100                          # doğrusal ısınma, sonra sabit hız
+search:
+  seed: 42
+  learning_rates: [0.00001, 0.00003, 0.0001]   # GPT-2'nin hızı
+final:
+  seeds: [43, 44, 45]                          # ResNet-50'nin test tohumları
+  beams: 5                                     # seçilen ResNet-50 ile aynı, yeniden aranmaz
+  resnet_test: resnet_son_test                 # ResNet-50'nin kayıtlı test metinleri; yeniden üretilmez
+  sets:
+    vrs_eval_500:
+      title: VRSBench, 500 görüntü
+      references: translations/refs_tr/vrs_eval_500.jsonl
+      references_sha256: "f05b5632fe8e"
+      train_translations: train_translations/vrsbench.jsonl
+    rsicd_eval_300:
+      title: RSICD, 300 görüntü (iki model de bu veriyle eğitilmedi)
+      references: translations/refs_tr/rsicd_eval_300.jsonl
+      references_sha256: "da8e9092693f"
+      train_translations: train_translations/vrsbench.jsonl
