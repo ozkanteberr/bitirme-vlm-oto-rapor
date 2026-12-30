@@ -41,7 +41,7 @@ def l2norm(x: np.ndarray) -> np.ndarray:
     return x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-12)
 
 
-POOLINGS = ("mean", "mean_max")
+POOLINGS = ("mean", "mean_max", "mean_diff")
 
 
 def pool_frames(frames: np.ndarray, k: int, pooling: str = "mean") -> np.ndarray:
@@ -51,6 +51,7 @@ def pool_frames(frames: np.ndarray, k: int, pooling: str = "mean") -> np.ndarray
     yani 16 karenin içinden 8 karelik eşit aralıklı örneklem). pooling:
       mean     : karelerin ortalaması (yeniden normalize)  -> D boyut
       mean_max : ortalama ve eleman bazında maksimum yan yana -> 2D boyut
+      mean_diff: ortalama ve art arda gelen kareler arasındaki mutlak farkın ortalaması yan yana -> 2D boyut (hareket)
     """
     sub = frames[..., sample_frame_indices(frames.shape[-2], k), :].astype(np.float32)
     mean = l2norm(sub.mean(axis=-2))
@@ -58,6 +59,10 @@ def pool_frames(frames: np.ndarray, k: int, pooling: str = "mean") -> np.ndarray
         return mean
     if pooling == "mean_max":
         return np.concatenate([mean, l2norm(sub.max(axis=-2))], axis=-1)
+    if pooling == "mean_diff":
+        if sub.shape[-2] < 2:
+            raise ValueError("mean_diff için en az 2 kare gerekir")
+        return np.concatenate([mean, l2norm(np.abs(np.diff(sub, axis=-2)).mean(axis=-2))], axis=-1)
     raise ValueError(f"bilinmeyen pooling: {pooling}")
 
 
