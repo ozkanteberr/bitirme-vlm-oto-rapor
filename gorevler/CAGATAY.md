@@ -2,7 +2,7 @@
 
 İşler önem sırasındadır, yukarıdan aşağıya ilerle. Tarih yok, sıra var. Bir iş başkasını bekliyorsa altında yazıyor; o sırada bir sonrakine geç.
 
-**30 Aralık değişikliği:** Eyüp'ün görevleri Özkan ve sana dağıtıldı. Sana gelenler: E17 (olay dosyası), E2, E10 (S3), E6, E12, E16 ve tezde 2.4.4. Görev numaraları aynı kaldı. Ötekiler [Özkan'ın listesinde](OZKAN.md).
+**30 Aralık değişikliği:** Eyüp'ün görevleri Özkan ve sana dağıtıldı. Sana gelenler: E17 (olay dosyası), E2, E10 (S3), E6, E12, E16 ve tezde 2.4.4. Görev numaraları aynı kaldı. Ötekiler [Özkan'ın listesinde](OZKAN.md). Uzun eğitimler üç bilgisayarda aynı anda çalışacak (README, "Eğitimleri üç bilgisayara bölme"). Senin payın önce Ç12, sonra E1'den birkaç YOLO eğitimi.
 
 ## Karar: S2–S5'te hangi betimleme?
 
@@ -81,6 +81,7 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 | E6 | Uydu görüntüleri için ayrı tespit modeli dene | – (Özkan'ın S4 ve S5 dosyaları bunu bekliyor) |
 | **Bekleyen** | | |
 | Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | Dizilerin seçilmesi ve videoya çevrilmesi (E5, Özkan) |
+| E1 (payın) | YOLO eğitimlerinden sana düşenler (5 veya 6 eğitim) | Sürüm kararı ve arama kodu (Özkan) |
 | Ç8 | Uydurma incelemesini ve `rapor_b` işaretlemesini insan kontrolüyle tamamla | Özkan'ın işaretlemesi |
 | **Daha sonra** | | |
 | Ç11 | Videoyu bütün göndermekle 8 kare göndermeyi karşılaştır | Kredi harcar, önce ekibe sor |
@@ -194,6 +195,16 @@ Sonra raporu videoyla birlikte izle. Yanlış sayılan, kaçırılan ve gereksiz
 Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı dosyada olsun, test ekle. Model ağırlıkları Drive'da durur, repoya girmez. EVREN kredisi harcamaz, yalnızca Colab ekran kartı ister. Eğitim sürerken Ç14'ü yapabilirsin.
 
 **Bitti sayılması için:** Kural ve sonuç README'de; "Ölçülen sonuçlar" tablosunda VRSBench ve RSICD için "ResNet-50 + hazır Türkçe GPT-2" satırları var; 6 eğitimin çıktıları Drive'da.
+
+### E1 (payın). YOLO eğitimleri
+
+Özkan'ın kodu ve komutu bu dosyaya yazmasını bekle; şu an 15 numaralı defteri çalıştırma, Özkan'ın süren eğitimiyle çakışır.
+
+- Ayar araması: MuSGD, hız 0,01; en iyi iki sürümde, tohum 42 (2 eğitim, 10'ar tur).
+- 1280 piksel: tohum 44 (1 eğitim; YOLO26 seçilirse P2 için 1 daha).
+- Tam eğitim: seçilen model ve bugünkü ayarlı YOLO11m, 20 tur, tohum 44 (2 eğitim).
+
+**Bitti sayılması için:** Payındaki eğitimlerin kayıtları ve ağırlıkları Drive'da, Özkan'a haber verildi.
 
 ### Ç14. Tezin sonuç bölümünü ve demo metinlerini tamamla
 

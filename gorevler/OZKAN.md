@@ -2,7 +2,7 @@
 
 İşler önem sırasındadır. Tarih yok, sıra var. Bir iş başkasını bekliyorsa altında yazıyor; o sırada bir sonrakine geçilir.
 
-**30 Aralık değişikliği:** Eyüp'ün görevleri Özkan ve Çağatay'a dağıtıldı, görev numaraları aynı kaldı. Tespit ve takip burada, çünkü YOLO ve CenterNet eğitimleri zaten burada yürüyor. Olay ve uydu görüntüsü işleri [Çağatay'ın listesinde](CAGATAY.md).
+**30 Aralık değişikliği:** Eyüp'ün görevleri Özkan ve Çağatay'a dağıtıldı, görev numaraları aynı kaldı. Tespit ve takip burada. Uzun eğitimler üç bilgisayara bölündü (README, "Eğitimleri üç bilgisayara bölme"); bir bölümü [Eyüp](EYUP.md)'te. Olay ve uydu görüntüsü işleri [Çağatay'ın listesinde](CAGATAY.md).
 
 ## Şu an neredeyiz
 
@@ -23,7 +23,7 @@
 | **Şimdi** | | |
 | E1 | YOLO sürümleri, ayar araması ve görüntü boyutu | – (eğitim sürüyor) |
 | E3 | Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle | Kodu şimdi yazılabilir; arama E1'i bekler |
-| E8 | CenterNet eğitimini tamamla | Ekran kartı (E1'den sonra) |
+| E8 | CenterNet'i YOLO ile karşılaştır, takip ayarını yenile | 20 turluk eğitim (Eyüp) |
 | Ç8 (işaretleme) | Uydurma tablosunu yapay zekânın işaretlerini görmeden doldur | – |
 | – | Referans formu (`gold_40`) | 5 VisDrone örneği E5'i bekler |
 | **Sonra** | | |
@@ -80,6 +80,12 @@ E5 kısa bir iş, ekran kartı istemez ve Çağatay'ın Ç9 işinin önünü aç
 
 Kurallar ve sıra README'de, "YOLO sürümleri" bölümünde: sürüm karşılaştırması (9 eğitim), en iyi iki sürümde ayar araması, 1280 piksel, 20 turluk tam eğitim. Resmî doğrulama bölümünün 7 dizisi hiçbir denemede kullanılmaz.
 
+**Eğitimler üç bilgisayara bölündü.** Sıra:
+1. Sürüm karşılaştırmasını bitir, iki sürümü kurala göre seç, tabloyu README'ye yaz.
+2. Ayar araması kodunu yaz. Her bilgisayar yalnızca kendi payını çalıştırabilmeli; karar tablosu ayrı komutla ve ancak bütün eğitimler bitince çıkmalı. Aynı eğitim ikinci bir bilgisayarda başlatılırsa uyarmalı.
+3. Komutları [Eyüp](EYUP.md)'ün ve [Çağatay](CAGATAY.md)'ın dosyasına yaz, haber ver.
+4. Kendi payın: ölçek 0,9 ve mixup 0,1 (iki sürümde, 4 eğitim); birinci sürümün doğrulaması (2); 1280 pikselde ve tam eğitimde tohum 42.
+
 **Bitti sayılması için:** Seçilen model, ayarı ve bütün denemelerin tablosu README'de; ağırlık Drive'da.
 
 ### E3. Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle
@@ -103,11 +109,11 @@ BoT-SORT da ayarlanmadan ByteTrack'in daha iyi olduğunu söyleyemeyiz.
 
 **Bitti sayılması için:** Dört satırlık tablo hazır: iki takipçi, varsayılan ve seçilen ayar, aynı test dizileri. Seçim `configs/tracking.yaml` içinde.
 
-### E8. CenterNet eğitimini tamamla
+### E8. CenterNet'i karşılaştır, takip ayarını yenile
 
-**Durum:** Kod `main`'de. İlk 20 turluk eğitim bitti, en iyi tur 9. Öğrenme hızı aramasında üç değerden 0,0005 şimdilik önde (0,153), ama fark küçük ve son deneme 6/10 turda.
+**Durum:** Kod `main`'de. İlk 20 turluk eğitim bitti (hız 0,00025, en iyi tur 9). Aramada 0,0005 seçildi: 6. turda 0,153, ötekiler 10 turda 0,141 ve 0,144. Seçim en iyi tura göre olduğu için kalan 4 tur kararı değiştirmez. Fark küçük ve tek tohumla ölçüldü, bunu yaz. 20 turluk yeni eğitim Eyüp'te.
 
-**Nasıl:** Aramanın kalan 4 turunu bitir, seçilen hızla 20 tur eğit, takip ayarını yenile. YOLO11m ile aynı karelerde ve aynı kodla puanla.
+**Nasıl:** Eyüp'ün eğitimi bitince iki CenterNet modelini ve YOLO11m'i aynı karelerde, aynı kodla puanla; ilk eğitim daha iyiyse onu tut. Takip ayarını seçilen modelle yenile. Aramanın kalan 4 turu yalnızca tabloyu tamamlar, boş ekran kartı olursa yapılır.
 
 **Bitti sayılması için:** İki modelin aynı araçla ölçülmüş puanları README'de.
 
