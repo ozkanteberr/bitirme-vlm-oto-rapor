@@ -1,0 +1,220 @@
+# Özkan: tespit, takip ve birleştirme görevleri
+
+İşler önem sırasındadır. Tarih yok, sıra var. Bir iş başkasını bekliyorsa altında yazıyor; o sırada bir sonrakine geçilir.
+
+**30 Aralık değişikliği:** Eyüp'ün görevleri Özkan ve Çağatay'a dağıtıldı, görev numaraları aynı kaldı. Tespit ve takip burada, çünkü YOLO ve CenterNet eğitimleri zaten burada yürüyor. Olay ve uydu görüntüsü işleri [Çağatay'ın listesinde](CAGATAY.md).
+
+## Şu an neredeyiz
+
+- YOLO11m iki kez eğitildi, 20 turluk model seçildi (mAP@0,5:0,95 0,246). ByteTrack eski tespit modeliyle ayarlandı.
+- YOLO11m, 12m ve 26m karşılaştırması sürüyor: 30 Aralık'ta 9 eğitimin 7'si bitmişti.
+- CenterNet'in ilk 20 turluk eğitimi bitti (0,158, farklı araçla ölçüldü). Öğrenme hızı araması yarım.
+- İlk gerçek rapor üretildi, olay adımı eksik. S1 ve S2 dosyaları 35 örnek için hazır.
+
+**Eksikler:** YOLO sürüm seçimi ve ayar araması, yeni modelle takip ayarı, SORT, beş sınıflık sonuç, tarafsız son ölçüm.
+
+## Görev listesi
+
+| No | İş | Neyi bekliyor |
+|---|---|---|
+| **Hemen** | | |
+| E5 | Referans kümesi için 5 VisDrone dizisi seç, videoya çevir | – |
+| E17 | İki model dosyasını Eyüp'ten iste | – |
+| **Şimdi** | | |
+| E1 | YOLO sürümleri, ayar araması ve görüntü boyutu | – (eğitim sürüyor) |
+| E3 | Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle | Kodu şimdi yazılabilir; arama E1'i bekler |
+| E8 | CenterNet eğitimini tamamla | Ekran kartı (E1'den sonra) |
+| Ç8 (işaretleme) | Uydurma tablosunu yapay zekânın işaretlerini görmeden doldur | – |
+| – | Referans formu (`gold_40`) | 5 VisDrone örneği E5'i bekler |
+| **Sonra** | | |
+| E4 | Beş nesne sınıfının sonucunu ayrıca ver | E1 |
+| E7 | SORT ile karşılaştır | E3 |
+| E14 | Güven sınırlarını ve sayım hatası tanımını birleştir | E1 |
+| E10 (S4, S5) | S4 ve S5 sürümlerinin kanıt dosyalarını üret | E1, E3, E14; Çağatay'dan S3 ve E6 |
+| E9 | Resmî doğrulama dizilerinde son ölçümü yap, bir kez | E1, E3, E7, E8, E14 |
+| **Daha sonra** | | |
+| E13 | Takibin tekrar bildirimi ne kadar azalttığını ölç | E10 |
+| E15 | Güncellenen raporu gerçek videoda dene | E2 (Çağatay) |
+| – | İnsan değerlendirmesinde raporları sistem adlarını görmeden puanla | E10 |
+| **En son (tez)** | | |
+| E11 | Tespit ve takip bölümlerini gözden geçir, tezi birleştir | – |
+
+E5 kısa bir iş, ekran kartı istemez ve Çağatay'ın Ç9 işinin önünü açar.
+
+---
+
+## Hemen
+
+### E5. Referans kümesi için 5 VisDrone dizisi seç, videoya çevir
+
+**Neden:** İnsanların yazacağı 40 referans rapordan 5'i VisDrone videosu olacak. Şu an 35 örnek var. Çağatay'ın S1 ve S2 dosyalarını tamamlaması (Ç9) bu seçimi bekliyor.
+
+**Nasıl:**
+1. Resmî doğrulama bölümündeki 7 diziden 5'ini seç (`datasets/VisDrone-MOT/VisDrone2019-MOT-val.zip`, ekip klasöründe). Gündüz ve gece, kalabalık ve sakin, alçak ve yüksek çekim gibi farklı durumlar bulunsun. Bu diziler hiçbir eğitimde veya ayar aramasında kullanılmayacak.
+2. Diziler kare klasörü hâlinde; betimleme ve olay kodu ise yalnızca video dosyası okuyor. Seçtiğin her diziyi mp4'e çevir. Kare hızını `configs/tracking.yaml` içindeki `fps_default` ile aynı yap; yoksa rapordaki saniyeler tutmaz. Kare atlama, boyut değiştirme.
+3. Videoları ekip klasöründe `outputs/gold_visdrone/` altına koy. Tespit ve takip yine özgün karelerle çalışsın.
+4. Liste dosyasını değiştirme; dizi adlarını ve seçme nedenini Çağatay'a gönder.
+
+**Bitti sayılması için:** 5 dizi adı ve her birinin kısa açıklaması yazılı, videolar Drive'da ve kare sayıları özgün dizilerle aynı.
+
+### E17. İki model dosyasını Eyüp'ten iste
+
+**Neden:** İki dosya da ekip klasöründe yok. Bir kez kopyalanmaları yeterli:
+
+| Dosya | Ekip klasöründeki yeri |
+|---|---|
+| Olay sınıflandırıcısı: adı `_ayar` ile biten klasördeki `classifier.joblib` | `outputs/events/<klasörün adı>/classifier.joblib` |
+| Seçilen YOLO modeli: `yolo11m_visdrone_p20/weights/best.pt` | `outputs/detection/yolo11m_visdrone_p20/weights/best.pt` |
+
+**Gelmezse iş durmaz:**
+- Olay sınıflandırıcısını Çağatay repodaki kodla yeniden üretir (kendi listesindeki E17).
+- Eski YOLO dosyası yalnızca son testte (E9) "eski YOLO11m" satırı için gerekli. Gelmezse o satırda, README'deki 4. adımda zaten eğitilecek olan bugünkü ayarlı 20 turluk YOLO11m kullanılır. Bu değişiklik son testten **önce** README'ye yazılır.
+
+**Bitti sayılması için:** İki dosya ekip klasöründe ya da yedek yolun kullanılacağı yazıldı.
+
+---
+
+## Şimdi
+
+### E1. YOLO sürümleri, ayar araması ve görüntü boyutu
+
+Kurallar ve sıra README'de, "YOLO sürümleri" bölümünde: sürüm karşılaştırması (9 eğitim), en iyi iki sürümde ayar araması, 1280 piksel, 20 turluk tam eğitim. Resmî doğrulama bölümünün 7 dizisi hiçbir denemede kullanılmaz.
+
+**Bitti sayılması için:** Seçilen model, ayarı ve bütün denemelerin tablosu README'de; ağırlık Drive'da.
+
+### E3. Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle
+
+**Neden:** Ayarlar eski modelin kutularına göre seçildi. Seçilen modelin 3 test dizisindeki sonucu da hiç ölçülmedi; bu yüzden CenterNet ile takip karşılaştırması yapılamıyor. Ayrıca eski modelle, ayarı hiç değiştirilmemiş BoT-SORT bizim ayarlı ByteTrack'e çok yakın çıktı:
+
+| Takipçi (6 dizi, eski model) | IDF1 | Sayım hatası | Kimlik değişimi |
+|---|---:|---:|---:|
+| ByteTrack, seçilen ayar | 0,690 | 6,84 | 51 |
+| BoT-SORT, varsayılan ayar | 0,696 | 6,59 | 276 |
+
+BoT-SORT da ayarlanmadan ByteTrack'in daha iyi olduğunu söyleyemeyiz.
+
+**Nasıl:**
+1. ByteTrack aramasını yeni modelle çalıştır: `python -m src.tracking.tune --config configs/tracking.yaml`
+2. `src/tracking/tune.py` şu an yalnızca ByteTrack kuruyor (`make_tracker`). BoT-SORT'u ekle. BoT-SORT kamera hareketini hesaplamak için karenin kendisine de ihtiyaç duyar; yalnızca kayıtlı kutular yetmez.
+3. İki takipçide de aynı 3 ayar dizisini ve aynı 3 test dizisini kullan.
+4. Test dizilerine yalnızca en sonda, bir kez bak.
+
+**CenterNet'in aynı 3 test dizisindeki sonucu** (ayarlı ByteTrack): MOTA 0,359, IDF1 0,594, kimlik değişimi 180, sayım hatası 7,32. CenterNet ayarı değişirse yenilenecek.
+
+**Bitti sayılması için:** Dört satırlık tablo hazır: iki takipçi, varsayılan ve seçilen ayar, aynı test dizileri. Seçim `configs/tracking.yaml` içinde.
+
+### E8. CenterNet eğitimini tamamla
+
+**Durum:** Kod `main`'de. İlk 20 turluk eğitim bitti, en iyi tur 9. Öğrenme hızı aramasında üç değerden 0,0005 şimdilik önde (0,153), ama fark küçük ve son deneme 6/10 turda.
+
+**Nasıl:** Aramanın kalan 4 turunu bitir, seçilen hızla 20 tur eğit, takip ayarını yenile. YOLO11m ile aynı karelerde ve aynı kodla puanla.
+
+**Bitti sayılması için:** İki modelin aynı araçla ölçülmüş puanları README'de.
+
+### Ç8 (işaretleme). Uydurma tablosunu doldur
+
+`outputs/uydurma_inceleme_20261223/isaretleme_2.csv` dosyasını, yapay zekânın işaretlerine bakmadan doldur. Ç17'deki 20 `rapor_b` metninin bir bölümünü de videolara bakarak işaretle. Uyum hesabını Çağatay yapar (Ç8).
+
+**Bitti sayılması için:** İki tablo Çağatay'da.
+
+---
+
+## Sonra
+
+### E4. Beş nesne sınıfının sonucunu ayrıca ver
+
+**Neden:** Öneride beş sınıf için söz verdik. Modelimiz on sınıflı, bu yüzden ortalama aynı şeyi anlatmıyor. Kabul ettiğimiz beş sınıf: yaya, otomobil, kamyonet, kamyon, otobüs.
+
+**Nasıl:** Yeniden eğitim gerekmez. Var olan sınıf sonuçlarından ayrı tablo çıkar. Eldeki sayılarla beş sınıfın ortalama mAP@0,5:0,95 değeri ilk modelde 0,311, seçilen modelde 0,315. CenterNet'in ilk modelinde bu ortalama 0,211 (farklı araçla ölçüldü).
+
+Öneride IoU da var. Takip çıktısındaki `motp`, eşleşen kutular arasındaki ortalama uzaklıktır; ortalama IoU = 1 − `motp`. Sayım hatasını da bu beş sınıf için hesapla (`counts.csv`).
+
+**Bitti sayılması için:** Beş sınıfın her biri için mAP ve sayım hatası, ayrıca genel ortalama IoU tabloda.
+
+### E7. SORT ile karşılaştır
+
+**Neden:** Öneride söz verdiğimiz takip yöntemi SORT. ByteTrack'i ek olarak kullanıyoruz, ama SORT'un sonucu da tezde olmalı.
+
+**Nasıl:** SORT'u aynı tespit kutularıyla çalıştır. Ayarlarını (izin kaç kare bekletileceği, en az kaç karede görülmesi gerektiği, örtüşme sınırı) aynı ayar dizilerinde seç. Aynı test dizilerinde ölç. Kullandığın kodun lisansını kontrol et.
+
+**Bitti sayılması için:** SORT, ByteTrack ve BoT-SORT aynı tabloda: MOTA, IDF1, kimlik değişimi, sayım hatası.
+
+### E14. Güven sınırlarını ve sayım hatası tanımını birleştir
+İki küçük uyuşmazlık var:
+- Takip 0,40 üstü izleri sayıyor, rapor YOLO için 0,50 altını düşük güvenli kabul ediyor. Aradaki izler sayıyı gereksiz yere BELİRSİZ yapabilir. CenterNet'in sınırları ölçülerek kondu (`configs/report.yaml` > `detector_min_score`); YOLO'nunki, seçilen modelle aynı yöntemle (`src.detection.reliability`) ölçülecek.
+- Sayım hatası `src/tracking/evaluate.py` ve `src/eval/structured.py` içinde farklı hesaplanıyor.
+
+Tek sınır ve tek tanım seç.
+**Bitti sayılması için:** İki dosya aynı örnekte aynı sayıyı veriyor, sınırların nedeni yazıldı.
+
+### E10 (S4, S5). S4 ve S5 sürümlerinin kanıt dosyalarını üret
+
+**Neden:** Tezin ana deneyi, her modülün rapora ne kattığını gösterecek.
+
+| Sürüm | İçinde ne var | Kim |
+|---|---|---|
+| S3 | Betimleme + olay | Çağatay |
+| S4 | Betimleme + olay + tespit | Özkan |
+| S5 | Betimleme + olay + tespit + takip | Özkan |
+
+**Nasıl:**
+1. Çağatay'ın S3 dosyalarını başlangıç al ve betimlemeyi değiştirme. Denetim: `python -m src.evidence.export_records check --reference <S3 klasörü> <S4 klasörü>`. Liste işleyen betiği Çağatay S3 için yazıyor, onu kullan.
+2. Videoda S4'ü `python -m src.detection.video --source <video> --merge <S3 dosyası> --out <S4 dosyası>` ile üret. S5'i yine S3 dosyasından `src.tracking.track --merge` ile üret. S4'ü S5'ten izleri silerek yapma: takip kütüphanesi ize bağlanamayan tespitleri attığı için karşılaştırma yanlış olur.
+3. Uydu görüntülerinde olay ve takip yoktur, yalnızca tespit eklenir (model kararı Çağatay'dan, E6).
+4. `gold_40` sonuçlarına bakarak hiçbir ayarı değiştirme.
+
+**Bitti sayılması için:** Bütün örneklerin iki sürümü denetimden geçiyor ve Drive'da.
+
+### E9. Resmî doğrulama dizilerinde son ölçümü yap
+
+**Neden:** Bütün seçimleri aynı 6 diziye bakarak yapıyoruz. Bu yüzden sonuçlar olduğundan iyi görünebilir. Resmî doğrulama bölümündeki 7 dizi hiçbir seçimde kullanılmadı, tarafsız ölçüm için en uygun veri.
+
+**Nasıl:**
+1. Bütün model ve ayar seçimleri **bittikten sonra** yap.
+2. Resmî doğrulama zip'ini ekip klasöründen al (`datasets/VisDrone-MOT/`), modeli yeniden eğitme.
+3. `python -m src.tracking.evaluate --config configs/tracking.yaml --tag son_olcum` çalıştır. Zip varsa kod bu 7 diziyi kendiliğinden kullanır.
+4. Tespit puanını da bu 7 dizide hesapla.
+5. Sonuca bakıp ayar değiştirme. Değiştirirsen ölçüm tarafsız olmaz.
+
+**Bitti sayılması için:** Seçilen sistemin ve karşılaştırılan yöntemlerin 7 dizideki sonuçları tezin ana tablosunda.
+
+---
+
+## Daha sonra
+
+### E13. Takibin tekrar bildirimi ne kadar azalttığını ölç
+Dördüncü araştırma sorusu bu. VisDrone dizilerinde gerçek nesne sayısını, takipsiz sayımı ve takipli sayımı karşılaştır. Takipsiz sayımın nasıl yapılacağını (ör. belirli aralıklı karelerdeki kutuların toplamı) ölçümden önce yaz.
+**Bitti sayılması için:** Aynı nesnenin fazladan kaç kez bildirildiği iki sistem için de biliniyor.
+
+### E15. Video ilerledikçe güncellenen raporu gerçek videoda dene
+Kod `main`'de (`src/report/stream.py`), nesne kimlikleri ara raporlarda korunuyor. Bir CapERA videosunda ve uzun bir VisDrone dizisinde çalıştır. Aynı nesne iki kez "yeni" diye bildiriliyor mu, "Düzeltme" satırları gereksiz yere çoğalıyor mu bak.
+**Bitti sayılması için:** İki videonun günlüğü ve gördüğün sorunların listesi yazıldı.
+
+---
+
+## En son (tez)
+
+### E11. Tespit ve takip bölümlerini gözden geçir, tezi birleştir
+
+**Bölümler:** 1.2.4 (literatür), 1.4.3, 1.4.4 (yöntemler), 2.4.3 (deneyler). Güncel dosya `TEZ_TASLAK_v08`. Olay bölümüne (2.4.4) Çağatay bakar.
+
+**Bak:** Eğitim ayarları doğru mu? Kaynaklar iddiayı destekliyor mu? 2.4.3'teki iki eğitimin karşılaştırmasında (Tablo 2.10) sayılar doğru mu? Çağatay'ın düzeltmelerini de işle.
+
+**Bitti sayılması için:** Dört bölüm denetlendi, bütün düzeltmeler tezde.
+
+---
+
+## Uyulacak kurallar
+
+- Bir iş bitince aynı PR'da görev listesindeki satırına "bitti" yazılır ve sonuç eklenir. Görev numaraları değişmez.
+- `main` dalına doğrudan yazılmaz. Her iş için `ozkan/<iş adı>` dalı açılır, PR gönderilir.
+- Karşılaştırılan yöntemler aynı dizileri, aynı sınıfları ve aynı puanlama kodunu kullanır.
+- Ayarlar test verisine bakarak seçilmez.
+- Görüntü, video ve model ağırlıkları repoya girmez, Drive'da durur. `data/subsets/` içindeki listeler değişmez.
+
+## Kim kimden ne bekliyor?
+
+| Bekleyen | Kimden | Ne |
+|---|---|---|
+| Özkan | Çağatay | S3 dosyaları ve liste işleyen betik (E10), uydu tespit modeli kararı (E6) |
+| Çağatay | Özkan | 5 VisDrone dizisi ve videoları (E5), uydurma işaretlemesi (Ç8), S4 ve S5 dosyaları (E16) |
