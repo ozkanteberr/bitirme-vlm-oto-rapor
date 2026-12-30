@@ -285,6 +285,30 @@ Her sürüm bir öncekinin dosyasına `--merge` ile eklenerek üretilir; betimle
 
 S4, S5'ten izler silinerek üretilmez: takip kütüphanesi ize bağlanamayan tespitleri sonuçtan çıkarır.
 
+### Referans kümesindeki 5 VisDrone dizisi
+
+Resmî doğrulama bölümünün 7 dizisinden seçildi (30 Aralık 2026). Seçimde yalnızca karelere ve VisDrone'un insan
+etiketlerine bakıldı, hiçbir modelin sonucuna bakılmadı. Amaç farklı ışık, kalabalık ve çekim açılarını kapsamaktır.
+
+| Dizi | Sahne | Kare | Süre (sn) | Kare başına nesne | Farklı nesne | Neden |
+|---|---|---:|---:|---:|---:|---|
+| `uav0000086_00000_v` | Gündüz, basketbol sahası | 464 | 15,5 | 50 | 82 | Trafik dışı tek sahne |
+| `uav0000117_02622_v` | Gece, cadde | 349 | 11,6 | 50 | 145 | Tek gece çekimi |
+| `uav0000137_00458_v` | Gündüz, büyük kavşak | 233 | 7,8 | 103 | 180 | En kalabalık dizi |
+| `uav0000268_05773_v` | Gündüz, sakin yol | 978 | 32,6 | 14 | 52 | En sakin ve en uzun dizi |
+| `uav0000305_00000_v` | Kavşak, tam tepeden | 184 | 6,1 | 35 | 69 | Tepeden tek çekim, otobüs olan tek dizi |
+
+Seçilmeyen `uav0000182_00000_v` ve `uav0000339_00001_v`, `137` gibi gündüz ve eğik açılı kavşak çekimleridir. Süreler
+saniyede 30 kare varsayımıyla hesaplandı; VisDrone kare hızını vermez.
+
+```bash
+python -m src.data.visdrone_videos incele --out <klasör>          # 7 dizinin ölçüleri ve örnek kareleri
+python -m src.data.visdrone_videos cevir --ids <dizi> ... --out <Drive>/outputs/gold_visdrone
+```
+
+Çevirme kare atlamaz ve boyut küçültmez; her video baştan sona okunup özgün diziyle karşılaştırılır. `305`'in
+yüksekliği tek sayı (1071) olduğu için videosunun altına 1 piksellik siyah satır eklenir.
+
 Referans, iki kişinin birbirinden habersiz doldurduğu formlardan kurulur:
 
 ```bash

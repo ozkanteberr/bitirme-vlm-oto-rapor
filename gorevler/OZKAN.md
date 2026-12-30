@@ -18,14 +18,14 @@
 | No | İş | Neyi bekliyor |
 |---|---|---|
 | **Hemen** | | |
-| E5 | Referans kümesi için 5 VisDrone dizisi seç, videoya çevir | – |
+| E5 | Referans kümesi için 5 VisDrone dizisi seç, videoya çevir | **Bitti** (30 Aralık) |
 | E17 | İki model dosyasını Eyüp'ten iste | – |
 | **Şimdi** | | |
 | E1 | YOLO sürümleri, ayar araması ve görüntü boyutu | – (eğitim sürüyor) |
 | E3 | Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle | Kodu şimdi yazılabilir; arama E1'i bekler |
 | E8 | CenterNet'i YOLO ile karşılaştır, takip ayarını yenile | 20 turluk eğitim (Eyüp) |
 | Ç8 (işaretleme) | Uydurma tablosunu yapay zekânın işaretlerini görmeden doldur | – |
-| – | Referans formu (`gold_40`) | 5 VisDrone örneği E5'i bekler |
+| – | Referans formu (`gold_40`) | 5 dizinin `gold_40.txt` listesine eklenmesi (aşağıda, E5) |
 | **Sonra** | | |
 | E4 | Beş nesne sınıfının sonucunu ayrıca ver | E1 |
 | E7 | SORT ile karşılaştır | E3 |
@@ -39,23 +39,15 @@
 | **En son (tez)** | | |
 | E11 | Tespit ve takip bölümlerini gözden geçir, tezi birleştir | – |
 
-E5 kısa bir iş, ekran kartı istemez ve Çağatay'ın Ç9 işinin önünü açar.
-
 ---
 
 ## Hemen
 
 ### E5. Referans kümesi için 5 VisDrone dizisi seç, videoya çevir
 
-**Neden:** İnsanların yazacağı 40 referans rapordan 5'i VisDrone videosu olacak. Şu an 35 örnek var. Çağatay'ın S1 ve S2 dosyalarını tamamlaması (Ç9) bu seçimi bekliyor.
+**Bitti (30 Aralık).** Seçilenler: `uav0000086_00000_v`, `uav0000117_02622_v`, `uav0000137_00458_v`, `uav0000268_05773_v`, `uav0000305_00000_v`. Nedenleri README'de ("Referans kümesindeki 5 VisDrone dizisi"). Videolar ekip klasöründe `outputs/gold_visdrone/`; kare sayıları özgün dizilerle aynı. Betik: `src/data/visdrone_videos.py`.
 
-**Nasıl:**
-1. Resmî doğrulama bölümündeki 7 diziden 5'ini seç (`datasets/VisDrone-MOT/VisDrone2019-MOT-val.zip`, ekip klasöründe). Gündüz ve gece, kalabalık ve sakin, alçak ve yüksek çekim gibi farklı durumlar bulunsun. Bu diziler hiçbir eğitimde veya ayar aramasında kullanılmayacak.
-2. Diziler kare klasörü hâlinde; betimleme ve olay kodu ise yalnızca video dosyası okuyor. Seçtiğin her diziyi mp4'e çevir. Kare hızını `configs/tracking.yaml` içindeki `fps_default` ile aynı yap; yoksa rapordaki saniyeler tutmaz. Kare atlama, boyut değiştirme.
-3. Videoları ekip klasöründe `outputs/gold_visdrone/` altına koy. Tespit ve takip yine özgün karelerle çalışsın.
-4. Liste dosyasını değiştirme; dizi adlarını ve seçme nedenini Çağatay'a gönder.
-
-**Bitti sayılması için:** 5 dizi adı ve her birinin kısa açıklaması yazılı, videolar Drive'da ve kare sayıları özgün dizilerle aynı.
+**Kalan:** Beş kimliği `data/subsets/gold_40.txt` sonuna eklemek (`visdrone_mot/<dizi>.mp4`). Liste baştan 40 örnek için planlandı, şimdi 35 satır. Formdaki eski G01–G35 kodları değişmez. Liste dosyası olduğu için Özkan'ın ayrı onayıyla yapılır.
 
 ### E17. İki model dosyasını Eyüp'ten iste
 
@@ -166,8 +158,9 @@ Tek sınır ve tek tanım seç.
 **Nasıl:**
 1. Çağatay'ın S3 dosyalarını başlangıç al ve betimlemeyi değiştirme. Denetim: `python -m src.evidence.export_records check --reference <S3 klasörü> <S4 klasörü>`. Liste işleyen betiği Çağatay S3 için yazıyor, onu kullan.
 2. Videoda S4'ü `python -m src.detection.video --source <video> --merge <S3 dosyası> --out <S4 dosyası>` ile üret. S5'i yine S3 dosyasından `src.tracking.track --merge` ile üret. S4'ü S5'ten izleri silerek yapma: takip kütüphanesi ize bağlanamayan tespitleri attığı için karşılaştırma yanlış olur.
-3. Uydu görüntülerinde olay ve takip yoktur, yalnızca tespit eklenir (model kararı Çağatay'dan, E6).
-4. `gold_40` sonuçlarına bakarak hiçbir ayarı değiştirme.
+3. `uav0000305_00000_v` videosu 1072, özgün kareleri 1071 piksel yüksekliğinde. S3 dosyasındaki yükseklik videodan gelir; S4 ve S5'i karelerle üretmeden önce iki yüksekliği eşitle, yoksa bölge sınırındaki bir kutu denetimde hata verebilir.
+4. Uydu görüntülerinde olay ve takip yoktur, yalnızca tespit eklenir (model kararı Çağatay'dan, E6).
+5. `gold_40` sonuçlarına bakarak hiçbir ayarı değiştirme.
 
 **Bitti sayılması için:** Bütün örneklerin iki sürümü denetimden geçiyor ve Drive'da.
 
