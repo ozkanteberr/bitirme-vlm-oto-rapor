@@ -1,0 +1,13 @@
+# 1280 piksel, küçük nesne katmanı (P2) ve 20 turluk tam eğitim (src/detection/final_trial.py).
+# Sonuçlar görülmeden yazıldı; kurallar README "YOLO sürümleri", Seçim kuralları 3 ve 4.
+search: configs/yolo_ayar.yaml   # sürümler, denenen ayarlar; o da configs/yolo_surum.yaml'a dayanır
+
+kisiler: {ozkan: 42, eyup: 43, cagatay: 44}   # her kişi bütün aşamalarda aynı tohumu eğitir
+
+imgsz: 1280                      # yalnızca görüntü boyutu değişir, 10 tur
+p2: {yolo26m: yolo26m-p2.yaml}   # yalnızca bu sürüm seçilirse denenir; 960 piksel, 10 tur
+
+full:                            # tam eğitimde değişenler
+  epochs: 20
+  patience: 20                   # erken durdurma yok
+  close_mosaic: 10               # 10 turdaki gibi mozaik son yarıda kapalı

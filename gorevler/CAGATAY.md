@@ -201,8 +201,9 @@ Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı dosyada olsun, t
 `notebooks/16_yolo_ayar_arama.ipynb` defterini aç, T4 seç, ilk hücreye `KISI = 'cagatay'` yaz ve "Ayar araması" bölümünün sonuna kadar çalıştır; yalnızca senin 2 eğitimini yapar. Ç12'nin kodu hazır olana kadar ekran kartın boşsa hemen başlat: herkesin payı bitmeden arama tablosu çıkmaz. 15 numaralı defteri çalıştırma, Özkan'ın süren eğitimiyle çakışır. Oturum kapanırsa `KISI` değerini yeniden yazıp baştan çalıştır.
 
 - Ayar araması: MuSGD, hız 0,01; YOLO26m ve YOLO11m, tohum 42 (2 eğitim, 10'ar tur).
-- 1280 piksel: tohum 44 (1 eğitim; YOLO26 seçilirse P2 için 1 daha).
-- Tam eğitim: seçilen model ve bugünkü ayarlı YOLO11m, 20 tur, tohum 44 (2 eğitim).
+- Aramadaki 2 eğitimin bitince beklemeden: bugünkü ayarlı YOLO11m, 20 tur, tohum 44 (1 eğitim, yaklaşık 2 saat). `notebooks/17_yolo_boyut_tam.ipynb`, `KISI = 'cagatay'`, 2. bölümün sonuna kadar.
+- 17 numaralı defterin 3. bölümü, ayar kararından sonra: 1280 piksel, tohum 44 (1 eğitim; YOLO26 seçilirse P2 için 1 daha).
+- 17 numaralı defterin 4. bölümü, boyut kararından sonra: seçilen model, 20 tur, tohum 44 (1 eğitim).
 
 **Bitti sayılması için:** Payındaki eğitimlerin kayıtları ve ağırlıkları Drive'da, Özkan'a haber verildi.
 
