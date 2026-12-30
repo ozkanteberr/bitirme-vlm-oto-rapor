@@ -44,6 +44,19 @@ tune:
     track_buffer: [15, 30, 60, 90]
     match_thresh: [0.7, 0.8, 0.9]
     fuse_score: [true, false]
+  # Öteki takipçiler (--trackers bytetrack botsort sort). Burada yazılmayan her şey yukarıdakiyle aynıdır.
+  trackers:
+    botsort:   # aynı ızgara; ek ayarlar ultralytics varsayılanı. Görünüm modeli (with_reid) kapalı: ayrı model ister.
+      fixed: {gmc_method: sparseOptFlow, proximity_thresh: 0.5, appearance_thresh: 0.8, with_reid: false}
+    sort:      # varsayılan: makaledeki 0,50 güven sınırı ve yazarların kodundaki 1 / 3 / 0,3
+      default: {conf: 0.5, max_age: 1, min_hits: 3, iou_threshold: 0.3, nms_iou: 0.6,
+                min_track_frames: 15, count_score_threshold: 0.5}
+      stage1:
+        conf: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
+        min_hits: [1, 2, 3, 5]
+      stage2:
+        max_age: [1, 5, 15, 30, 60, 90]
+        iou_threshold: [0.1, 0.2, 0.3, 0.4, 0.5]
   nms_iou: [0.5, 0.6, 0.7]
   count:
     min_track_frames: [1, 5, 10, 15, 20, 30, 45]

@@ -134,13 +134,15 @@ def source_info(source: str | Path, fps_default: float) -> dict:
 
 
 def run_tracker(model, source: str | Path, cfg: dict, fps: float = 30.0, n_classes: int = 10) -> list[Obs]:
-    if not hasattr(model, "track"):  # CenterNet: aynı ByteTrack, tespitlerin üzerinde çalıştırılır
-        from src.tracking.tune import detect_sequence, run_offline
-        params = {**load_config(cfg["tracker"]), "conf": cfg["conf"]}
-        if params.get("tracker_type") != "bytetrack":
-            raise ValueError("CenterNet yalnızca ByteTrack ile çalışır")
+    own = load_config(cfg["tracker"]) if Path(cfg["tracker"]).is_file() else {}  # dosya yoksa ultralytics'in kendi ayarı
+    if not hasattr(model, "track") or own.get("tracker_type") == "sort":
+        # CenterNet'in .track komutu, ultralytics'in SORT'u yok: takipçi tespitlerin üzerinde çalıştırılır
+        from src.tracking.tune import camera_warps, detect_sequence, run_offline
+        if not own:
+            raise ValueError(f"Takipçi ayar dosyası bulunamadı: {cfg['tracker']}")
+        motion = camera_warps(Path(source), own["gmc_method"]) if own["tracker_type"] == "botsort" else None
         return run_offline(detect_sequence(model, Path(source), cfg["conf"], cfg["iou"], cfg["imgsz"]),
-                           params, fps, n_classes)
+                           {**own, "conf": cfg["conf"]}, fps, n_classes, motion)
     obs = []
     results = model.track(source=str(source), stream=True, persist=True, tracker=cfg["tracker"],
                           conf=cfg["conf"], iou=cfg["iou"], imgsz=cfg["imgsz"], verbose=False)
@@ -174,7 +176,9 @@ def build_evidence(obs: list[Obs], info: dict, cfg: dict, det_cfg: dict, *, sour
     name = model_name(det_cfg["infer"]["weights"], det_cfg["infer"]["model_name"])
     merge_into(ev, module_entry("detection", name, weights, cfg["detection"]),
                detections=dets)
-    merge_into(ev, module_entry("tracking", Path(cfg["tracker"]).stem, "ultralytics", config_path),
+    tracker = Path(cfg["tracker"]).stem
+    source = "src/tracking/sort.py" if tracker.startswith("sort") else "ultralytics"
+    merge_into(ev, module_entry("tracking", tracker, source, config_path),
                tracks=tracks, counts=counts_from_tracks(tracks, cfg["count_score_threshold"]))
     limits = [f"{cfg['min_track_frames']} kareden kısa"] if cfg["min_track_frames"] > 1 else []
     if cfg["count_score_threshold"] > 0:
