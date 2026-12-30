@@ -2,7 +2,9 @@
 
     python -m src.pipeline --video v.mp4 --dataset capera --out outputs/ilk_rapor \
         --events-model <classifier.joblib> --weights <best.pt> [--tracking-config configs/tracking.yaml] [--r2]
-    python -m src.pipeline --image g.png --dataset vrsbench --out outputs/ornek --skip tespit
+    python -m src.pipeline --image g.png --dataset vrsbench --out outputs/ornek
+
+Uydu görüntüsünde (vrsbench, rsicd) hazır DOTA modeli (configs/detection_uydu.yaml), ötekilerde --weights kullanılır.
 
 Adımlar: betimleme -> olay (yalnızca video) -> takip (görüntüde tespit) -> rapor. Her adım bir öncekinin
 kanıt dosyasına ekler: 1_betimleme.json, 2_olay.json, 3_takip.json. Sonuç: kanit.json ve rapor/.
@@ -25,6 +27,7 @@ from pathlib import Path
 from src.evidence.schema import validate_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
+UYDU = ("vrsbench", "rsicd")  # bu veri setlerinde uydu tespit modeli kullanılır
 ADIMLAR = ("betimleme", "olay", "takip", "tespit")
 BASLIK = {"betimleme": "Betimleme", "olay": "Olay sınıflandırma", "takip": "Takip ve sayım", "tespit": "Nesne tespiti"}
 
@@ -86,6 +89,9 @@ def komut(adim: str, a, kaynak: Path, onceki: Path | None, cikti: Path) -> tuple
     if adim == "olay":
         model = gerekli(a.events_model, "olay modeli (--events-model)")
         return "src.events.predict", ["--video", str(kaynak), "--model", str(model), *ekle, *ortak], [kaynak, model, *onceki_dosya]
+    if adim == "tespit" and a.dataset in UYDU:  # ağırlık ayar dosyasında yazılı, --weights İHA modeli içindir
+        cfg = ROOT / "configs/detection_uydu.yaml"
+        return "src.detection.infer", ["--config", str(cfg), "--source", str(kaynak), *ekle, *ortak], [kaynak, cfg, *onceki_dosya]
     w = gerekli(a.weights, "tespit ağırlığı (--weights)")
     cfg = Path(a.tracking_config if adim == "takip" else ROOT / "configs/detection.yaml").resolve()
     return ("src.tracking.track" if adim == "takip" else "src.detection.infer",

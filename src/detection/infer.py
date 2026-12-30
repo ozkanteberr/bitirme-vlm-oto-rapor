@@ -3,6 +3,7 @@
     python -m src.detection.infer --config configs/detection.yaml --source img.jpg \
         --id P0003 --dataset vrsbench --out outputs/ev/P0003.json [--merge mevcut.json]
 
+Uydu görüntüsünde --config configs/detection_uydu.yaml (hazır DOTA modeli), İHA görüntüsünde configs/detection.yaml.
 --merge verilirse mevcut evidence dosyasına (ör. betimleme modülünün çıktısı) detection
 modülü, detections ve counts eklenir; diğer alanlara dokunulmaz.
 Saf fonksiyonlar (make_detection, counts_from_detections) takip modülü ve testler tarafından da kullanılır.
@@ -17,7 +18,6 @@ import sys
 from pathlib import Path
 
 from src.common.config import load_config
-from src.detection.visdrone import class_maps
 from src.evidence.schema import bbox_to_region, validate_evidence
 
 
@@ -81,14 +81,27 @@ def model_name(weights: str | Path, default: str) -> str:
     return "centernet-r18-visdrone" if "centernet" in str(weights).lower() else default
 
 
+def result_boxes(r, inf: dict, names: list[str]):
+    """Modelin kutuları. Eğik kutu üreten modelde (oriented: true) kutuyu çevreleyen düz kutu alınır."""
+    obb = getattr(r, "obb", None)
+    if bool(inf.get("oriented")) != (obb is not None):
+        raise ValueError("Ağırlık ile ayar dosyası uyuşmuyor: uydu görüntüsünde configs/detection_uydu.yaml, "
+                         "İHA görüntüsünde configs/detection.yaml kendi ağırlığıyla kullanılır")
+    if obb is None:
+        return r.boxes
+    if [str(n) for _, n in sorted(r.names.items())] != names:
+        raise ValueError("Modelin sınıfları ayar dosyasındaki sırayla aynı değil")
+    return obb
+
+
 def run_detector(model, image_path: str, cfg: dict) -> tuple[list[dict], int, int]:
-    _, names, names_tr = class_maps(cfg["classes"])
+    names, names_tr = [c["name"] for c in cfg["classes"]], [c["name_tr"] for c in cfg["classes"]]
     inf = cfg["infer"]
     r = model.predict(image_path, conf=inf["conf"], iou=inf["iou"], imgsz=inf["imgsz"], verbose=False)[0]
     h, w = r.orig_shape
+    boxes = result_boxes(r, inf, names)
     dets = []
-    for i, (xyxy, conf, c) in enumerate(zip(r.boxes.xyxy.tolist(), r.boxes.conf.tolist(),
-                                            r.boxes.cls.tolist())):
+    for i, (xyxy, conf, c) in enumerate(zip(boxes.xyxy.tolist(), boxes.conf.tolist(), boxes.cls.tolist())):
         if int(c) >= len(names):  # ağırlık bu sınıf listesiyle eğitilmemiş (ör. COCO modeli)
             continue
         dets.append(make_detection(f"d{i}", names[int(c)], names_tr[int(c)], conf, xyxy, w, h))

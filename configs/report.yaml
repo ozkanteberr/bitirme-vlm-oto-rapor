@@ -38,6 +38,25 @@ detector_min_score:
     awning-tricycle: null
     bus: null
     motor: null
+  # Hazır DOTA modeli (configs/detection_uydu.yaml), VRSBench'in ayar yarısı: 839 soru, modelin eğitimde görmediği
+  # görüntüler, 2026-12-30 (src.detection.satellite_eval). null: ya güven sınırı bulunamadı ya da bulunan sayılar
+  # sık sık eksik kaldı (küçük taşıtta 32 sayının 3'ü doğru) ya da örnek 20'den az.
+  yolo11m-dota:
+    plane: 0.20             # sayım eşiği 0,55 olduğu için fiilen 0,55
+    ship: 0.35
+    storage tank: 0.50
+    baseball diamond: 0.20
+    tennis court: 0.80
+    basketball court: null  # 19 örnek
+    ground track field: null  # 18 örnek
+    harbor: null
+    bridge: null
+    large vehicle: null
+    small vehicle: null
+    helicopter: null
+    roundabout: null
+    soccer ball field: null
+    swimming pool: null
 
 # VLM'in verdiği sayılar tek başına kesin kabul edilmez (tespit veya takip gerekir).
 trust_vlm_counts: false

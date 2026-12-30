@@ -182,5 +182,13 @@ def test_smoke_reloads_to_same_text(trial, capsys, monkeypatch):
     root, cfg, args, save = trial
     real = g.load_data
     monkeypatch.setattr(g, "load_data", lambda a, f, limit=None: real(a, f))
+    cfg["search"]["learning_rates"] = [0.01]
+    save()
+    encoder = g.CaptionModel(4, tiny())  # sahte ResNet rastgele başlar; gerçekte olduğu gibi hep aynı kalsın
+    monkeypatch.setattr(g, "CaptionModel", lambda *a: encoder)
+    monkeypatch.setattr(g.PrefixCaptioner, "beam_search", lambda *a: None)
+    with pytest.raises(RuntimeError, match="bitiremedi"):
+        g.main(["dene", *args])
+    monkeypatch.setattr(g.PrefixCaptioner, "beam_search", lambda *a: torch.tensor([1, 2]))
     g.main(["dene", *args])
-    assert "Deneme tamam" in capsys.readouterr().out and (root / "drive/deneme_100").exists()
+    assert "Deneme tamam" in capsys.readouterr().out and (root / "drive/deneme_100_isinma").exists()

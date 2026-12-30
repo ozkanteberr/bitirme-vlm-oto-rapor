@@ -255,12 +255,15 @@ def run_name(rate, seed):
 
 
 def smoke(a, cfg, features):
-    """100 örnek, 3 tur: kayıp düşüyor mu, yeniden yüklenen model aynı metni veriyor mu? Sonuç hiçbir seçime girmez."""
-    a.out = a.out / "deneme_100"
-    cfg = {**cfg, "train": {**cfg["train"], "epochs": 3, "warmup_updates": 5}}
+    """100 örnek, 20 tur: kayıp düşüyor mu, model cümleyi bitiriyor mu, yeniden yüklenince aynı metni veriyor mu?
+
+    Isınma asıl eğitimdekiyle aynıdır; kısa ısınma modeli bozuyor (README). Sonuç hiçbir seçime girmez."""
+    a.out = a.out / "deneme_100_isinma"
+    cfg = {**cfg, "train": {**cfg["train"], "patience": cfg["train"]["epochs"]}}
     train, val, shas = load_data(a, features, limit=100)
-    name = run_name(cfg["search"]["learning_rates"][-1], cfg["search"]["seed"])
-    summary = train_run(a, cfg, name, cfg["search"]["learning_rates"][-1], cfg["search"]["seed"], (train, val, shas), features)
+    rate, seed = cfg["search"]["learning_rates"][0], cfg["search"]["seed"]
+    name = run_name(rate, seed)
+    summary = train_run(a, cfg, name, rate, seed, (train, val, shas), features)
     first, second = (write_texts(a, cfg, *load_trained(a, cfg, name, summary), val[:3], features) for _ in range(2))
     model, tokenizer = load_trained(a, cfg, name, summary)
     again = run_epoch(model, [(r, encode(tokenizer, t, cfg["model"]["max_new_tokens"])) for r in val for t in r["refs_tr"]],
@@ -270,6 +273,8 @@ def smoke(a, cfg, features):
     if first != second or abs(again - summary["validation_loss"]) > 1e-3:
         raise RuntimeError("Yeniden yüklenen model aynı sonucu vermedi")
     print(json.dumps(first, ensure_ascii=False, indent=1))
+    if not any(first.values()):
+        raise RuntimeError("Model hiçbir cümleyi bitiremedi; asıl eğitime geçmeyin")
     refs = [normalized(t) for r in train + val for t in r["refs_tr"]]
     lost = [t for t in refs if normalized(tokenizer.decode(encode(tokenizer, t, cfg["model"]["max_new_tokens"])[:-1],
                                                            skip_special_tokens=True)) != t]
