@@ -75,7 +75,7 @@ birbiriyle karşılaştırılmaz.
 | `src/evidence/` | Modül çıktılarını `evidence.json`'da birleştirme | Özkan |
 | `src/report/` | Rapor üreteci (R1 + R2) | Özkan |
 | `src/eval/` | Metrikler (BLEU, ROUGE-L, CIDEr, chrF, BERTScore, mAP, IDF1, MOTA, MAE) | Çağatay + Özkan |
-| `gorevler/` | Güncel görev listeleri: [Özkan](gorevler/OZKAN.md), [Çağatay](gorevler/CAGATAY.md). Eyüp'ün görevleri 30 Aralık 2026'da ikisine [dağıtıldı](gorevler/EYUP.md) | Özkan |
+| `gorevler/` | Güncel görev listeleri: [Özkan](gorevler/OZKAN.md), [Çağatay](gorevler/CAGATAY.md). Uzun eğitimler üç bilgisayara bölündü; [Eyüp](gorevler/EYUP.md)'ün payı ayrı listede | Özkan |
 | `data/subsets/` | Dondurulmuş değerlendirme alt kümelerinin ID listeleri (veri değil, yalnızca liste) | Özkan |
 | `notebooks/` | Colab not defterleri — yalnızca `src/` içindeki kodu çağırır | Herkes |
 | `scripts/` | Tek komutluk yardımcı betikler | Herkes |
@@ -1137,6 +1137,30 @@ Eğitimin kendi içinde en iyi tur da bu karelerle seçildiği için puanlar bir
 5. **Takip ve sayım:** Takip ayarı ve raporun güven sınırı seçilen modelle yeniden bulunur.
 6. **Son test:** Resmî doğrulama bölümünün hiç kullanılmamış 7 dizisinde bir kez; eski YOLO11m, yeni model ve CenterNet
    yan yana. Üç tohumun ortalaması ve her biri verilir. Test puanı hiçbir seçimi değiştirmez.
+
+### Eğitimleri üç bilgisayara bölme
+
+Uzun eğitimler aynı anda üç Colab hesabında çalışır. Bir aşama, önceki aşamanın kararı verilmeden başlamaz.
+
+| Aşama | Özkan | Çağatay | Eyüp |
+|---|---|---|---|
+| 1. Şimdi | Sürüm karşılaştırmasının son eğitimleri | ResNet-50 + Türkçe GPT-2, 6 eğitim (Ç12) | CenterNet, 20 tur (E8) |
+| 2. Ayar araması, tohum 42 (10 eğitim) | Ölçek 0,9 ve mixup 0,1; iki sürümde (4) | MuSGD 0,01; iki sürümde (2) | AdamW 0,00024 ve 0,0021; iki sürümde (4) |
+| 3. Doğrulama, tohum 43 ve 44 (4 eğitim) | Birinci sürüm (2) | – | İkinci sürüm (2) |
+| 4. 1280 piksel (3 eğitim; YOLO26 seçilirse P2 için 3 daha) | Tohum 42 | Tohum 44 | Tohum 43 |
+| 5. Tam eğitim, 20 tur, iki model (6 eğitim) | Tohum 42 (2) | Tohum 44 (2) | Tohum 43 (2) |
+
+Sonuçların karşılaştırılabilir kalması için:
+
+- **Bir eğitimi tek kişi çalıştırır.** İki bilgisayar aynı eğitimi başlatırsa Drive'daki yarım kayıtlar birbirini bozar.
+- Bütün YOLO eğitimleri Colab T4'te, 4'lü yığınla ve `configs/yolo_surum.yaml` içindeki kütüphane sürümüyle yapılır.
+  Başka ekran kartı kullanılacaksa önce Özkan'a sorulur.
+- Kod her aşamanın başında `main`'den alınır, aşama bitene kadar değiştirilmez.
+- Resmî doğrulama zip'i eğitim yapılan oturuma indirilmez; veri "50 / 6" dizi vermeli.
+- Çıktılar ekip klasörüne yazılır. Karar, aşamadaki bütün eğitimler bitince tek tabloyla verilir; ara puana bakıp
+  deneme eklenmez veya çıkarılmaz.
+- `version_trial` şimdiki hâliyle bütün eğitimleri sırayla çalıştırır, payları ayırmaz. Bu yüzden 1. aşamada
+  15 numaralı defteri yalnızca Özkan çalıştırır.
 
 ### Çalıştırma
 

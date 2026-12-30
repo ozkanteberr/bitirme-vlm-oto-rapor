@@ -1,25 +1,70 @@
-# Eyüp: görevler devredildi
+# Eyüp: uzun eğitimler
 
-30 Aralık 2026'da bu listedeki bütün görevler Özkan ve Çağatay'a dağıtıldı. Görev numaraları aynı kaldı. Yeni işe buradan başlanmaz.
+Uzun eğitimler üç bilgisayarda aynı anda çalışacak. Bu listede yalnızca senin payın var; bütün bölüşüm ve ortak kurallar README'de, "Eğitimleri üç bilgisayara bölme" bölümünde. Tarih yok, sıra var.
 
-| No | İş | Şimdi kimde |
+## Görev listesi
+
+| No | İş | Eğitim sayısı | Neyi bekliyor |
+|---|---|---:|---|
+| **Hemen** | | | |
+| E8 | CenterNet'i seçilen hızla eğit | 1 | – |
+| **Sonra** | | | |
+| E1-a | YOLO ayar araması: iki öğrenme hızı, iki sürümde | 4 | Sürüm kararı ve arama kodu (Özkan) |
+| E1-b | İkinci sürümün en iyi ayarını tohum 43 ve 44 ile doğrula | 2 | Bütün ayar araması |
+| E1-c | 1280 piksel, tohum 43 | 1 (P2 denenirse 2) | E1-b ve sürüm seçimi |
+| E1-d | Tam eğitim, 20 tur, tohum 43: seçilen model ve bugünkü ayarlı YOLO11m | 2 | E1-c |
+
+## Başlamadan önce
+
+1. Ekip klasörü `Bitirme_Projesi`nin kısayolunu kendi Drive'ında "Drive'ım" altına ekle. Kod çıktıları oraya yazar; kısayol yoksa sonuçlar oturumla birlikte silinir.
+2. Colab'da çalışma zamanını T4 yap. Ücretli birim satın alma.
+3. Yalnızca `visdrone_train` indir. Defter "50 / 6" yazmıyorsa eğitime başlama.
+4. Oturum kapanırsa defteri baştan çalıştır; eğitim son kayıtlı turdan sürer.
+
+## Hemen
+
+### E8. CenterNet'i seçilen hızla eğit
+
+**Neden:** Projede iki tespit yöntemini karşılaştırıyoruz. İlk CenterNet eğitiminde öğrenme hızı aranmamıştı. Aramada 0,0005 öne geçti: 10 turda 0,0001 → 0,141 ve 0,00025 → 0,144 iken 0,0005 daha 6. turda 0,153'e ulaştı. Seçim en iyi tura göre yapıldığı için kalan 4 tur bu kararı değiştiremez; onları beklemeden başla.
+
+**Nasıl:** `notebooks/14_centernet_egitim.ipynb` defterini aç. Drive'ı bağla, 1–3. bölümleri çalıştır, sonra 4. bölümde asıl eğitimi başlat. Defter doğru hızla hazır, bir şey değiştirme:
+
+```bash
+python -u -m src.detection.centernet_train --lr 0.0005 --name centernet_r18_visdrone_lr0.0005
+```
+
+- 20 tur, T4'te yaklaşık 2 saat. İzleme hücresi eğitim boyunca açık kalsın.
+- Her tur Drive'da `outputs/detection/centernet_r18_visdrone_lr0.0005/` altına kopyalanır. İlk turdan sonra klasörün oluştuğuna bak.
+- Defterin 5. ve 6. bölümlerini (karşılaştırma, takip) çalıştırma; onları Özkan yapacak.
+
+**Bitti sayılması için:** 20 tur tamam; `best.pt` ve `results.csv` Drive'da; en iyi turun mAP50-95 ve mAP50 değerleri Özkan'a yazıldı.
+
+## Sonra: YOLO eğitimleri (E1)
+
+Şu an **15 numaralı YOLO defterini çalıştırma**: bütün eğitimleri baştan sona dolaşır ve Özkan'ın süren eğitimiyle çakışır. Özkan, sürüm karşılaştırması bitince payları ayıran kodu ve çalıştıracağın komutu bu dosyaya yazacak.
+
+- **E1-a:** AdamW, hız 0,00024 ve 0,0021; en iyi iki sürümün ikisinde de; tohum 42, 10 tur. Başka hiçbir ayar değişmez.
+- **E1-b:** İkinci sürümün aramada en iyi çıkan ayarı; tohum 43 ve 44, 10 tur.
+- **E1-c:** Seçilen sürüm ve ayar, 1280 piksel, tohum 43. Seçilen YOLO26 ise küçük nesne katmanı (P2) da aynı tohumla.
+- **E1-d:** Seçilen model ve bugünkü ayarlı YOLO11m; 20 tur, tohum 43.
+
+Ara puana bakıp deneme ekleme, çıkarma veya ayar değiştirme. Bir eğitim yarım kalırsa haber ver; başkası aynı eğitimi senden habersiz başlatmasın.
+
+**Bitti sayılması için:** Payındaki eğitimlerin kayıtları ve ağırlıkları Drive'da, Özkan'a haber verildi.
+
+## Ekip klasörüne kopyalanması istenen iki dosya (E17)
+
+`classifier.joblib` ve `yolo11m_visdrone_p20/weights/best.pt`. Yerleri [Özkan'ın listesinde](OZKAN.md), E17.
+
+## Artık başkasında olan görevler
+
+| No | İş | Kimde |
 |---|---|---|
-| E1 | YOLO sürümleri, ayar araması ve görüntü boyutu | [Özkan](OZKAN.md) |
+| E1 | YOLO sürüm karşılaştırması, kod ve kararlar | [Özkan](OZKAN.md) |
 | E2 | Olay adımı da olan ilk rapor | [Çağatay](CAGATAY.md) |
-| E3 | Takip ayarı, BoT-SORT | Özkan |
-| E4 | Beş nesne sınıfının sonucu | Özkan |
-| E5 | 5 VisDrone dizisi seçme ve videoya çevirme | Özkan |
-| E6 | Uydu görüntüleri için tespit modeli | Çağatay |
-| E7 | SORT ile karşılaştırma | Özkan |
-| E8 | CenterNet eğitimi ve karşılaştırması | Özkan |
-| E9 | Resmî doğrulama dizilerinde son ölçüm | Özkan |
+| E3, E4, E5, E7, E9, E13, E14, E15 | Takip, beş sınıf sonucu, VisDrone dizileri, SORT, son ölçüm, tekrar bildirim, güven sınırları, gerçek videoda deneme | Özkan |
+| E6, E12, E16 | Uydu görüntüsünde tespit, büyük CLIP modeli, hata örnekleri ve şekiller | Çağatay |
+| E8 (kalanı) | CenterNet'in karşılaştırması ve takip ayarı | Özkan |
 | E10 | Kanıt dosyaları | S3 Çağatay; S4 ve S5 Özkan |
 | E11 | Tez bölümleri | 1.2.4, 1.4.3, 1.4.4, 2.4.3 Özkan; 2.4.4 Çağatay |
-| E12 | Olayda daha büyük CLIP modeli | Çağatay |
-| E13 | Takibin tekrar bildirime etkisi | Özkan |
-| E14 | Güven sınırları ve sayım hatası tanımı | Özkan |
-| E15 | Güncellenen raporu gerçek videoda deneme | Özkan |
-| E16 | Hata örnekleri ve şekiller | Çağatay; insan değerlendirmesinde ikisi de |
-| E17 | İki model dosyası | Dosyaları isteme Özkan; olay dosyasını yeniden üretme Çağatay |
-
-**Ekip klasörüne kopyalanması istenen iki dosya** (yerleri [Özkan'ın listesinde](OZKAN.md), E17): `classifier.joblib` ve `yolo11m_visdrone_p20/weights/best.pt`.
+| E17 | Olay dosyasını yeniden üretme | Çağatay |
