@@ -34,6 +34,7 @@ birbiriyle karşılaştırılmaz.
 | VRSBench, 500 görüntü | ResNet-18 + Transformer, donmuş | 7,75 | 0,196 | 0,662 | 0,618 |
 | | ResNet-18 + Transformer, layer4 | 7,94 | 0,176 | 0,665 | 0,632 |
 | | ResNet-50 + Transformer (yeni) | 7,62 | 0,192 | 0,670 | 0,632 |
+| | ResNet-50 + hazır Türkçe GPT-2 | 6,99 | 0,161 | 0,660 | 0,532 |
 | | Qwen3-VL-4B (eğitimsiz) | 0,98 | 0,028 | 0,559 | 0,643 |
 | | **Qwen3-VL-4B (Türkçe ince ayarlı, üç tohum)** | **9,77** | **0,251** | **0,687** | **0,780** |
 | | Qwen3-VL-30B (eğitimsiz) | 1,44 | 0,072 | 0,573 | 0,676 |
@@ -1116,7 +1117,8 @@ ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölü
 
 ## ResNet-50 + hazır Türkçe GPT-2 (Ç12, Çağatay)
 
-**Durum (30 Aralık 2026): 6 eğitim başladı, sonuç yok.** Aşağıdaki kurallar sonuçlardan önce yazıldı.
+**Durum (30 Aralık 2026): bitti. Hazır dil modeli kazandırmadı;** VRSBench'te ana nesne F1, ResNet-50'nin altında kaldı. Aşağıdaki
+kurallar sonuçlardan önce yazıldı.
 
 **100 örneklik deneme:** İlk deneme geçerli sayılmadı. Isınma denemeye özel olarak 5 güncellemeye indirilmişti; doğrulama kaybı 7,0'dan
 25,6'ya çıktı ve model hiçbir cümleyi bitiremedi. Asıl ayardaki 100 güncellemelik ısınmayla kayıp düzgün düştü (7,03 → 2,89) ve 8 metnin
@@ -1146,6 +1148,34 @@ eğitildi. ResNet aynı kalıp metin bölümü hazır bir Türkçe dil modeli ol
    üstündeyse yazılır. Değilse "gösterilemedi" yazılır.
 5. Bitmeyen veya boş yanıt boş metin sayılır. Üç tohum da yazılır, en iyisi seçilmez. Test puanı hiçbir seçimi değiştirmez; S1 değişmez.
 6. **Kazanç çıkarsa tek nedene bağlanmaz:** yeni metin bölümü hem hazır eğitilmiş hem daha büyüktür.
+
+**Hız seçimi (tohum 42, 500 doğrulama örneği):** 0,00001 → 1,999; **0,00003 → 1,989 (seçilen)**; 0,0001 → 2,098. Asıl eğitimlerde (43, 44, 45)
+kayıp 2,002 / 2,013 / 2,007; üçünde de en iyi tur 4.
+
+**Test (iki model de 5 aday, tohum 43, 44, 45; değerler üç tohumun ortalaması):**
+
+| Veri | Model | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore | Ana nesne F1 | F1, tohum tohum |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| VRSBench 500 | ResNet-50 (seçilen) | 7,62 | 0,272 | 0,192 | 37,45 | 0,670 | **0,632** | 0,624 / 0,620 / 0,652 |
+| VRSBench 500 | ResNet-50 + hazır Türkçe GPT-2 | 6,99 | 0,261 | 0,161 | 36,76 | 0,660 | 0,532 | 0,546 / 0,511 / 0,538 |
+| RSICD 300 | ResNet-50 (seçilen) | 0,92 | 0,109 | 0,004 | 25,65 | 0,489 | **0,280** | 0,295 / 0,281 / 0,265 |
+| RSICD 300 | ResNet-50 + hazır Türkçe GPT-2 | 0,69 | 0,107 | 0,002 | 24,64 | 0,486 | 0,254 | 0,263 / 0,241 / 0,257 |
+
+| GPT-2'li model − ResNet-50, ana nesne F1 | Fark | %95 güven aralığı | Sonuç |
+|---|---:|---:|---|
+| VRSBench | −0,101 | −0,122 – −0,079 | daha düşük |
+| RSICD | −0,026 | −0,054 – 0,003 | ayırt edilemedi |
+
+- **Kurala göre "kazandırdı" yazılamaz.** VRSBench'te üç tohumun üçü de ResNet-50'nin en düşük tohumunun altında.
+- **Model görüntüye bakıyor:** yanlış görüntüyle F1 0,532'den 0,115'e iniyor (ResNet-50'de 0,134). Boş yanıt ve eğitim cümlesi kopyası yok.
+- **Daha tekdüze yazıyor:** 500 görüntüde ortalama 360 farklı metin (ResNet-50'de 472). "GoogleEarth" tohum 43'te 500 yanıtın 445'inde
+  geçiyor (ResNet-50'de 447).
+- **Neden düştüğü ölçülmedi.** Karşılaştırma tam eşit de değil: GPT-2 için 3 hız, ResNet-50 için 24 ayar denendi; bağlantı tek doğrusal
+  katman. Sonuç "hazır dil modelleri yararsız" demek değildir, "bu bağlama biçimi 4.500 örnekle kazandırmadı" demektir. Sınır gereği yeni
+  eğitim yapılmaz.
+- **Tez için:** önerideki sözü karşılayan ana sonuç ince ayarlı Qwen3-VL-4B'dir (Ç6). S1'in modeli değişmedi.
+
+Çıktılar Drive'da: `outputs/resnet50_gpt2/` (6 eğitimin ağırlığı ve özeti, `test/` metinleri, `son_test.json`).
 
 `notebooks/18_resnet50_gpt2.ipynb` (T4) ya da:
 

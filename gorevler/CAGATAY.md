@@ -44,6 +44,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | E17 | Olay sınıflandırıcı dosyası | Bitti: asıl dosya ekip klasöründe (`outputs/events/2026-12-16_clip-vit-base-patch16_ayar/`), 1.391 test videosunda 0,817 ve 0,827 aynen çıktı |
 | E2 | Olay adımı da olan ilk rapor | Bitti: `outputs/ilk_rapor/TrafficCollision_034/hat/`. Olay yanlış ve güvenli: kazaya "polis kovalamacası" (0,94). Hata listesi README'de |
 | E10 (S3, 35 örnek) | S3 kanıt dosyaları | Bitti: `outputs/kanit/S3/`, betimlemeler S2 ile aynı. Olay 15 videonun 12'sinde doğru. Betik: `src/evidence/batch.py`. Kalan: 5 VisDrone dizisi (Ç9'dan sonra) |
+| Ç12 | ResNet-50 + hazır Türkçe GPT-2 | Bitti: kazandırmadı. VRSBench ana nesne F1 0,532, ResNet-50'de 0,632 (fark −0,101; −0,122 – −0,079). RSICD'de ayırt edilemedi. 6 eğitim Drive'da: `outputs/resnet50_gpt2/` |
 
 **Ölçülen sonuçlar**
 
@@ -52,12 +53,14 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | ResNet-18 (sabit) | VRSBench 500 | 7,75 | 0,196 | 0,662 | 0,618 |
 | ResNet-18 (son katmanı eğitilen) | VRSBench 500 | 7,94 | 0,176 | 0,665 | 0,632 |
 | ResNet-50 (yeni, seçilen) | VRSBench 500 | 7,62 | 0,192 | 0,670 | 0,632 |
+| ResNet-50 + hazır Türkçe GPT-2 | VRSBench 500 | 6,99 | 0,161 | 0,660 | 0,532 |
 | Qwen3-VL-4B (eğitimsiz) | VRSBench 500 | 0,98 | 0,028 | 0,559 | 0,643 |
 | Qwen3-VL-4B (Türkçe ince ayarlı) | VRSBench 500 | 9,77 | 0,251 | 0,687 | 0,780 |
 | Qwen3-VL-30B (eğitimsiz) | VRSBench 500 | 1,44 | 0,072 | 0,573 | 0,676 |
 | ResNet-18 (sabit) | RSICD 300 | 0,79 | 0,002 | 0,481 | 0,265 |
 | ResNet-18 (son katmanı eğitilen) | RSICD 300 | 0,63 | 0,001 | 0,486 | 0,254 |
 | ResNet-50 (yeni, seçilen) | RSICD 300 | 0,92 | 0,004 | 0,489 | 0,280 |
+| ResNet-50 + hazır Türkçe GPT-2 | RSICD 300 | 0,69 | 0,002 | 0,486 | 0,254 |
 | Qwen3-VL-4B (eğitimsiz) | RSICD 300 | 0,53 | 0,000 | 0,502 | 0,593 |
 | Qwen3-VL-4B (Türkçe ince ayarlı) | RSICD 300 | 0,86 | 0,005 | 0,511 | 0,511 |
 | Qwen3-VL-30B (eğitimsiz) | RSICD 300 | 1,55 | 0,103 | 0,589 | 0,523 |
@@ -66,7 +69,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | ResNet-50 video modeli, sıfırdan (yeni, seçilen) | CapERA 200 video | 8,01 | 0,391 | 0,639 | 0,461 |
 | Qwen3-VL-30B (eğitimsiz) | CapERA 200 video | 0,90 | 0,213 | 0,585 | 0,718 |
 
-ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı 4B üç tohumun ortalaması ve tek adayla, ResNet-18 satırları tek tohum ve tek adayladır.
+ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı 4B üç tohumun ortalaması ve tek adayla, ResNet-18 satırları tek tohum ve tek adayladır.
 
 **Ne anlama geliyor?** ResNet metin benzerliğinde yalnızca eğitildiği veri setinde önde; hiç görmediği RSICD'de büyük model chrF dışında bütün ölçülerde önde. Ana nesneleri bulmada büyük model üç sette de ResNet'lerden önde. Türkçe ince ayarlı 4B, VRSBench'te hepsinden iyi; RSICD'de ise kendi eğitimsiz hâlinden kötü. ResNet-50 ve ayar araması ana nesne F1'i artırmadı: eski ResNet-18'den üç sette de ayırt edilemiyor. VRSBench ağırlıklarından başlamanın belirgin bir faydası testte görülmedi. CapERA'da metinler yanlış videolarla eşleştirilince CIDEr 0,213'ten 0,024'e düşüyor, yani puan gerçekten içerikten geliyor. Farklı veri setlerinin puanları birbiriyle doğrudan karşılaştırılmaz.
 
@@ -75,7 +78,6 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 | No | İş | Neyi bekliyor |
 |---|---|---|
 | **Şimdi** | | |
-| Ç12 | ResNet-50'ye hazır bir Türkçe dil modeli bağla ve ölç (küçük deneme) | – |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | – (Ç6 bitti) |
 | E6 | Uydu görüntüleri için ayrı tespit modeli dene | – (Özkan'ın S4 ve S5 dosyaları bunu bekliyor) |
 | **Bekleyen** | | |
@@ -91,53 +93,11 @@ ResNet-50 satırları üç tohumun ortalaması ve 5 aday cümleyle, ince ayarlı
 | **En son (tez)** | | |
 | Ç10 | Tezde kendi bölümlerini gözden geçir (olay bölümü 2.4.4 de sende) | – |
 
-Ç12 eğitimi sürerken Ç14'ü veya E6'yı yapabilirsin.
+Sıradaki işler Ç14 ve E6.
 
 ---
 
 ## Şimdi
-
-### Ç12. ResNet-50'ye hazır bir Türkçe dil modeli bağla ve ölç
-
-**Karar (Özkan, 30 Aralık):** Ç6 tek başına yeterli değil, bu küçük deneme eklenecek. Ana sonucumuz yine Qwen3-VL-4B.
-
-**Neden:**
-- Öneride "önceden eğitilmiş bir metin üretme bileşeni" sözü, ResNet'in çıkardığı özellikleri kullanan bölüm için verildi. Qwen görüntüyü kendi kodlayıcısıyla okuyor; bizim ResNet modelinde ise metin bölümü sıfırdan eğitildi.
-- 4B ile ResNet-50 arasındaki farkın (ana nesne F1 0,780 ve 0,632) nedeni belli değil: görüntü kodlayıcısı, boyut ve ön eğitim birlikte değişiyor. Bu denemede ResNet aynı kalır, yalnızca metin bölümü değişir.
-
-**Sınırlar (aşma):** Tek dil modeli, tek bağlama yöntemi, üç öğrenme hızı, üç tohum: toplam 6 eğitim. Sonuç kötü çıkarsa yeni model veya ayar ekleme, olduğu gibi yaz.
-
-**Ne sabit kalıyor?**
-
-| Ayar | Değer |
-|---|---|
-| Görüntü kodlayıcısı | ResNet-50, ImageNet ağırlığı, tamamen sabit (`configs/baseline_resnet50.yaml` ile aynı) |
-| Dil modeli | [`ytu-ce-cosmos/turkish-gpt2`](https://huggingface.co/ytu-ce-cosmos/turkish-gpt2): 124 milyon parametre, MIT lisansı |
-| Veri | Aynı 4.500 eğitim ve 500 doğrulama örneği (`<deney>/data`) |
-| Aday cümle | 5 (seçilen ResNet-50 ile aynı, yeniden aranmaz) |
-| Tohum | Hız seçimi 42; asıl ölçüm 43, 44, 45 (ResNet-50'nin test tohumları) |
-
-**Nasıl:**
-1. **Önce kuralı yaz.** Aşağıdaki kuralları ve denenecek hızları eğitime başlamadan README'ye koy.
-2. **Bağla.** ResNet görüntü başına 49 bölge için 2.048'lik özellik verir. Bunları öğrenilen tek bir doğrusal katmanla GPT-2'nin 768'lik girişine çevir ve cümlenin önüne koy. Özellikleri `src/captioning/feature_cache.py` ile bir kez hesapla. GPT-2'nin kendi kelime parçalayıcısını kullan.
-3. **Dikkat:** Bu GPT-2'de başlangıç, bitiş ve dolgu işareti aynı kimlik (0). Dolguyu kayıptan çıkarırken gerçek bitiş işaretini de çıkarma; yoksa model cümleyi bitirmeyi öğrenemez.
-4. **Küçük deneme:** 100 örnekle kısa bir eğitim yap. Kayıp düşüyor mu, model kaydedilip aynı metni verecek biçimde yeniden yükleniyor mu bak.
-5. **Hız seçimi (3 eğitim, tohum 42):** GPT-2 için 0,00001, 0,00003 ve 0,0001; bağlama katmanı hepsinde 0,0003. Doğrulama kaybı en düşük olan seçilir. Doğrulama kaybı artınca eğitimi durdur, en iyi turu sakla.
-6. **Asıl eğitim (3 eğitim):** Seçilen hızla tohum 43, 44 ve 45.
-7. **Son ölçüm, bir kez:** 500 VRSBench ve 300 RSICD görüntüsü. Ana nesne F1, metin puanları ve yanlış görüntüyle eşleştirme denetimi (`src/eval/caption_controls.py`). Fark ve %95 güven aralığı için `src/captioning/final_test.py` içindeki yöntemi kullan: üç tohumun sayımları görüntü başına toplanır.
-
-**Kurallar:**
-- Doğrulama kaybını yalnızca kendi üç hızın arasında karşılaştır. Kelime parçalayıcısı farklı olduğu için eski ResNet modellerinin kaybıyla karşılaştırılamaz; modeller arası ölçü ana nesne F1'dir.
-- "Hazır dil modeli kazandırdı" demek için VRSBench'te yeni model − ResNet-50 farkının güven aralığı tümüyle sıfırın üstünde olmalı. Değilse "gösterilemedi" yazılır.
-- Test puanına bakıp hız, tohum veya aday sayısı değiştirilmez. Üç tohum da yazılır, en iyisi seçilmez.
-- S1 dosyaları değişmez. Yeni model sonuç tablosuna ek satır olarak girer.
-- Kazanç çıkarsa tek nedene bağlama: yeni metin bölümü hem hazır eğitilmiş hem daha büyük. Bunu ayırmak için aynı GPT-2'yi rastgele ağırlıkla da eğitmek gerekir; başlamadan önce Özkan'a yaz.
-
-Kod `src/captioning/` içinde, ayarlar `configs/` içinde ayrı dosyada olsun, test ekle. Model ağırlıkları Drive'da durur, repoya girmez. EVREN kredisi harcamaz, yalnızca Colab ekran kartı ister. Eğitim sürerken Ç14'ü yapabilirsin.
-
-**Durum (30 Aralık):** Kural README'de, kod ve testleri hazır (`src/captioning/gpt2_trial.py`, `configs/gpt2.yaml`, defter 18). 100 örneklik deneme geçti, 6 eğitim 30 Aralık akşamı başladı.
-
-**Bitti sayılması için:** Kural ve sonuç README'de; "Ölçülen sonuçlar" tablosunda VRSBench ve RSICD için "ResNet-50 + hazır Türkçe GPT-2" satırları var; 6 eğitimin çıktıları Drive'da.
 
 ### E1 (payın). YOLO eğitimleri
 
