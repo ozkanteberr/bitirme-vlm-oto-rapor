@@ -22,13 +22,13 @@
 | E17 | İki model dosyasını Eyüp'ten iste | – |
 | **Şimdi** | | |
 | E1 | YOLO sürümleri, ayar araması ve görüntü boyutu | – (eğitim sürüyor) |
-| E3 | Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle | Kodu şimdi yazılabilir; arama E1'i bekler |
+| E3 | Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle | Kod hazır (30 Aralık); arama E1'i bekler |
 | E8 | CenterNet'i YOLO ile karşılaştır, takip ayarını yenile | 20 turluk eğitim (Eyüp) |
 | Ç8 (işaretleme) | Uydurma tablosunu yapay zekânın işaretlerini görmeden doldur | – |
 | – | Referans formu (`gold_40`) | 5 dizinin `gold_40.txt` listesine eklenmesi (aşağıda, E5) |
 | **Sonra** | | |
 | E4 | Beş nesne sınıfının sonucunu ayrıca ver | E1 |
-| E7 | SORT ile karşılaştır | E3 |
+| E7 | SORT ile karşılaştır | Kod hazır, E3 ile aynı komutta; E1 |
 | E14 | Güven sınırlarını ve sayım hatası tanımını birleştir | E1 |
 | E10 (S4, S5) | S4 ve S5 sürümlerinin kanıt dosyalarını üret | E1, E3, E14; Çağatay'dan S3 ve E6 |
 | E9 | Resmî doğrulama dizilerinde son ölçümü yap, bir kez | E1, E3, E7, E8, E14 |
@@ -92,14 +92,13 @@ Kurallar ve sıra README'de, "YOLO sürümleri" bölümünde: sürüm karşıla�
 BoT-SORT da ayarlanmadan ByteTrack'in daha iyi olduğunu söyleyemeyiz.
 
 **Nasıl:**
-1. ByteTrack aramasını yeni modelle çalıştır: `python -m src.tracking.tune --config configs/tracking.yaml`
-2. `src/tracking/tune.py` şu an yalnızca ByteTrack kuruyor (`make_tracker`). BoT-SORT'u ekle. BoT-SORT kamera hareketini hesaplamak için karenin kendisine de ihtiyaç duyar; yalnızca kayıtlı kutular yetmez.
-3. İki takipçide de aynı 3 ayar dizisini ve aynı 3 test dizisini kullan.
-4. Test dizilerine yalnızca en sonda, bir kez bak.
+1. YOLO modeli seçilince `notebooks/11_takip_sayim.ipynb` defterini çalıştır. ByteTrack, BoT-SORT ve SORT aynı kutularla, aynı 3 ayar dizisinde aranır; kullanılacak takipçi de orada seçilir. Kurallar README'de, "Takip ayarı" bölümünde.
+2. Test dizileri aynı çalıştırmanın sonunda bir kez ölçülür. Sonuca bakıp yeniden arama yapma.
+3. Seçilen ayar dosyasını `configs/trackers/` altına koy, `configs/tracking.yaml` değerlerini güncelle, tabloyu README'ye yaz.
 
 **CenterNet'in aynı 3 test dizisindeki sonucu** (ayarlı ByteTrack): MOTA 0,359, IDF1 0,594, kimlik değişimi 180, sayım hatası 7,32. CenterNet ayarı değişirse yenilenecek.
 
-**Bitti sayılması için:** Dört satırlık tablo hazır: iki takipçi, varsayılan ve seçilen ayar, aynı test dizileri. Seçim `configs/tracking.yaml` içinde.
+**Bitti sayılması için:** Tablo hazır: üç takipçi, varsayılan ve seçilen ayar, aynı test dizileri. Seçim `configs/tracking.yaml` içinde.
 
 ### E8. CenterNet'i karşılaştır, takip ayarını yenile
 
@@ -133,7 +132,7 @@ BoT-SORT da ayarlanmadan ByteTrack'in daha iyi olduğunu söyleyemeyiz.
 
 **Neden:** Öneride söz verdiğimiz takip yöntemi SORT. ByteTrack'i ek olarak kullanıyoruz, ama SORT'un sonucu da tezde olmalı.
 
-**Nasıl:** SORT'u aynı tespit kutularıyla çalıştır. Ayarlarını (izin kaç kare bekletileceği, en az kaç karede görülmesi gerektiği, örtüşme sınırı) aynı ayar dizilerinde seç. Aynı test dizilerinde ölç. Kullandığın kodun lisansını kontrol et.
+**Nasıl:** Kod hazır: `src/tracking/sort.py`. Makaledeki tarife göre yazıldı, GPL-3.0 lisanslı özgün kod alınmadı. E3'ün defteri SORT'u da arar (kaç kare bekletileceği, kaç karede görülmesi gerektiği, örtüşme ve güven sınırı) ve aynı test dizilerinde ölçer.
 
 **Bitti sayılması için:** SORT, ByteTrack ve BoT-SORT aynı tabloda: MOTA, IDF1, kimlik değişimi, sayım hatası.
 

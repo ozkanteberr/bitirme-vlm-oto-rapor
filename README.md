@@ -13,7 +13,7 @@ görüntü / video
    ├─ src/captioning   betimleme (VLM ana model, ResNet+Transformer karşılaştırma)
    ├─ src/events       olay sınıflandırma (CapERA, 25 sınıf)
    ├─ src/detection    nesne tespiti (YOLO / RT-DETR / CenterNet)
-   └─ src/tracking     çoklu nesne takibi (SORT / ByteTrack)
+   └─ src/tracking     çoklu nesne takibi (ByteTrack; BoT-SORT ve SORT karşılaştırma için)
    │
    ▼  src/evidence  →  evidence.json   (tüm modüllerin ortak çıktısı, şema: schemas/)
    │
@@ -1363,6 +1363,7 @@ Eğitimin kendi içinde en iyi tur da bu karelerle seçildiği için puanlar bir
    kalır. Sistemde doğrulama puanı en yüksek tohum kullanılır. Mozaik, 10 turdaki gibi son yarıda kapalıdır. Seçilen model
    bugünkü ayarlı YOLO11m'in kendisi çıkarsa yeniden eğitilmez.
 5. **Takip ve sayım:** Takip ayarı ve raporun güven sınırı seçilen modelle yeniden bulunur.
+   Kuralları "Takip ayarı" bölümünde.
 6. **Son test:** Resmî doğrulama bölümünün hiç kullanılmamış 7 dizisinde bir kez; eski YOLO11m, yeni model ve CenterNet
    yan yana. Üç tohumun ortalaması ve her biri verilir. Test puanı hiçbir seçimi değiştirmez.
 
@@ -1426,6 +1427,40 @@ python -m src.detection.final_trial karar       $D                              
 
 Dizi ayrımı 50 / 6 değilse, kütüphane sürümü farklıysa veya kütüphane bellek yetmediği için yığını kendiliğinden küçültürse
 komut durur. Oturum kapanırsa aynı komut son turdan sürer. Çıktılar: `surumler.json`, `surumler.md`, dokuz ağırlık.
+
+## Takip ayarı: ByteTrack, BoT-SORT ve SORT (E3, E7)
+
+**Durum (30 Aralık 2026): kod hazır, arama başlamadı.** YOLO modeli seçilince çalıştırılır. Aşağıdaki kurallar yeni modelin
+hiçbir takip sonucu görülmeden yazıldı. Eski modelle bu 6 dizide alınan sonuçlar biliniyordu.
+
+**Neden yeniden?** Bugünkü ayar eski YOLO11m'in kutularıyla seçildi. O modelle hiç ayarlanmamış BoT-SORT bile ayarlı ByteTrack'e
+çok yakın çıktı (6 dizide IDF1 0,696 ve 0,690). Öneride söz verilen SORT ise hiç ölçülmedi.
+
+1. **Aynı koşullar:** Üç takipçi de aynı modelin aynı kutularıyla, aynı 3 ayar ve 3 test dizisinde ölçülür. Bu 6 diziyi model
+   eğitimde görmedi, ama modelin kendi ayarı bu dizilerle seçildi; puanlar biraz iyimserdir.
+2. **Arama yalnızca ayar dizilerinde yapılır.** Ölçü IDF1, eşitlikte MOTA; sayım süzgeçlerinde sayım hatası. ByteTrack ve BoT-SORT
+   aynı ızgarayla (127'şer deneme), daha az ayarı olan SORT kendi ızgarasıyla (61 deneme) aranır: `configs/tracking.yaml` > `tune`.
+   Izgaranın ucunda kalan değer yazılır, sonuca bakıp ızgara genişletilmez.
+3. **Kullanılacak takipçi de ayar dizilerinde seçilir.** ByteTrack'in yerine öteki ancak IDF1'i hem toplamda hem de 3 dizinin en az
+   2'sinde daha yüksekse geçer. Geçen birden çoksa IDF1'i en yüksek olan alınır, geçen yoksa ByteTrack kalır.
+4. **Test dizileri en sonda ölçülür** ve hiçbir seçimi değiştirmez. Her takipçinin varsayılan ve seçilen ayarı birlikte yazılır.
+5. **Sınırı:** 3 ayar dizisi azdır, küçük farklar "daha iyi" diye yazılmaz. Tarafsız sonuç, resmî 7 dizideki son testtir (E9).
+
+**Takipçiler:**
+- **BoT-SORT** (Ultralytics) kameranın hareketini karelerden hesaplayıp izleri ona göre kaydırır. Bu hesap kutulara bağlı olmadığı
+  için dizi başına bir kez yapılıp saklanır. Görünüm modeli kapalıdır (kütüphanenin varsayılanı); açmak ayrı bir model ister.
+- **SORT** makaledeki tarife göre yazıldı (`src/tracking/sort.py`). Yazarların GPL-3.0 lisanslı kodu alınmadı; yalnızca makalede
+  verilmeyen gürültü değerleri ve varsayılan ayarlar (1 / 3 / 0,3) oradandır.
+
+`notebooks/11_takip_sayim.ipynb` ya da:
+
+```bash
+python -m src.tracking.tune --weights <best.pt> --imgsz <modelin boyutu> --trackers bytetrack botsort sort --tag secilen
+```
+
+Çıktı: `outputs/tracking/<tarih>_ayar_secilen/` (`ozet.csv`, `metrics.json`, her takipçinin arama tablosu ve ayar dosyası). Seçilen ayar
+dosyası `configs/trackers/` altına, öteki değerler `configs/tracking.yaml` içine elle yazılır. `--trackers` verilmezse eskisi gibi
+yalnızca ByteTrack aranır.
 
 ## Ortak tespit / takip / sayım değerlendirmesi
 
