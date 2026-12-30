@@ -17,6 +17,9 @@
 - **İlk gerçek rapor üretildi, olay adımı eksik.** Özkan `TrafficCollision_034` videosunu CenterNet ve ByteTrack ile rapora dönüştürdü: gözle sayılan 9 araç = bulunan 9 iz. Olay adımı, sınıflandırıcı dosyası ekip klasöründe olmadığı için atlandı.
 - **Tek komutluk rapor hattı, S4 komutu ve CenterNet kodu `main`'de** (27 ve 28 numaralı PR). Sonradan video ilerledikçe güncellenen rapor (30), modele ve sınıfa özel güven sınırı (32) ve kamera hareketinin nesne hareketinden ayrılması (33) da eklendi. Çalışmaya başlamadan `main`'i güncelle.
 
+- **YOLO sürümleri eğitiliyor (30 Aralık).** YOLO11m, 12m ve 26m için 9 eğitimin 7'si bitti. Sonuç ve seçim, hepsi bitince README'ye yazılacak.
+- **S1 ve S2 dosyaları hazır (35 örnek).** Çağatay `outputs/kanit/S1/` ve `outputs/kanit/S2/` klasörlerine koydu. S3 artık S2'yi beklemiyor (E10).
+
 **Eksikler:** YOLO sürüm karşılaştırması ve ayar araması, yeni modelle takip ayarı, SORT, beş sınıflık sonuç, uydu görüntüleri için tespit, tarafsız son ölçüm.
 
 ## Görev listesi
@@ -25,16 +28,17 @@
 |---|---|---|
 | **Hemen** | | |
 | E17 | Model dosyalarını ekip klasörüne koy | – |
+| E5 | Referans kümesi için 5 VisDrone dizisi seç, videoya çevir | – |
 | E2 | Olay adımı da olan ilk raporu üret | – (video ve betimleme Drive'da) |
+| E10 (S3) | Hazır 35 örneğin S3 dosyalarını üret | – (S2 dosyaları Drive'da) |
 | **Şimdi** | | |
 | E3 | Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle | Kodu şimdi yazılabilir; arama E1'de seçilecek modeli bekler |
 | E4 | Beş nesne sınıfının sonucunu ayrıca ver | E1'de seçilecek model |
-| E5 | Referans kümesi için 5 VisDrone dizisi seç | – |
 | **Sonra** | | |
 | E6 | Uydu görüntüleri için ayrı tespit modeli dene | – |
 | E7 | SORT ile karşılaştır | E3 |
 | E9 | Resmî doğrulama dizilerinde son ölçümü yap (Özkan ile birlikte, bir kez) | E1, E3, E7, E8 |
-| E10 | S3, S4 ve S5 sürümlerinin kanıt dosyalarını üret | E3, Çağatay'ın S2 dosyaları |
+| E10 (S4, S5) | S4 ve S5 sürümlerinin kanıt dosyalarını üret | E1'de seçilecek model, E3, E6 |
 | **Daha sonra** | | |
 | E12 | Olay sınıflandırmada daha büyük CLIP modelini dene | – |
 | E13 | Takibin tekrar bildirimi ne kadar azalttığını ölç | E10 |
@@ -47,7 +51,7 @@
 | E1 | YOLO sürümleri (11, 12, 26), öğrenme hızı ve görüntü boyutu araması | – |
 | E8 | CenterNet eğitimi ve YOLO11m ile karşılaştırma | E17 |
 
-E5 kısa bir iş, ekran kartı istemez; istediğin zaman yapabilirsin.
+E17 ve E5 kısa işler, ekran kartı istemez; önce onları bitir. Çağatay'ın Ç9 işi E5'i, Özkan'ın YOLO ve CenterNet karşılaştırması E17'yi bekliyor.
 
 ---
 
@@ -55,7 +59,7 @@ E5 kısa bir iş, ekran kartı istemez; istediğin zaman yapabilirsin.
 
 ### E17. Model dosyalarını ekip klasörüne koy
 
-**Neden:** Bu iki dosya senin kendi Drive'ında, ekipten kimse erişemiyor. İlk rapor ve CenterNet karşılaştırması bunları bekliyor. Küçük bir iş ama iki işin önünü açıyor.
+**Neden:** Bu iki dosya senin kendi Drive'ında, ekipten kimse erişemiyor. 30 Aralık'ta ekip klasöründe arandı, ikisi de henüz yok. Olaylı ilk rapor, S3 dosyaları, CenterNet karşılaştırması ve YOLO'nun son testi bunları bekliyor. Küçük bir iş ama iki işin önünü açıyor.
 
 **Nasıl:** Şu iki dosyayı `Bitirme_Projesi/outputs/` altında aynı yola kopyala:
 
@@ -67,6 +71,18 @@ E5 kısa bir iş, ekran kartı istemez; istediğin zaman yapabilirsin.
 Ekip klasörü "Benimle paylaşılanlar" altındaki `Bitirme_Projesi`dir. Kendi Drive'ında aynı adlı başka bir klasör varsa karıştırma.
 
 **Bitti sayılması için:** Özkan iki dosyayı da kendi hesabından görebiliyor.
+
+### E5. Referans kümesi için 5 VisDrone dizisi seç, videoya çevir
+
+**Neden:** İnsanların yazacağı 40 referans rapordan 5'i VisDrone videosu olacak. Şu an 35 örnek var. Çağatay'ın S1 ve S2 dosyalarını tamamlaması bu seçimi bekliyor.
+
+**Nasıl:**
+1. Resmî doğrulama bölümündeki 7 diziden 5'ini seç (`datasets/VisDrone-MOT/VisDrone2019-MOT-val.zip`, ekip klasöründe). Gündüz ve gece, kalabalık ve sakin, alçak ve yüksek çekim gibi farklı durumlar bulunsun. Bu diziler hiçbir eğitimde veya ayar aramasında kullanılmayacak.
+2. Diziler kare klasörü hâlinde; betimleme ve olay kodu ise yalnızca video dosyası okuyor. Seçtiğin her diziyi mp4'e çevir. Kare hızını `configs/tracking.yaml` içindeki `fps_default` ile aynı yap; yoksa rapordaki saniyeler tutmaz. Kare atlama, boyut değiştirme.
+3. Videoları ekip klasöründe `outputs/gold_visdrone/` altına koy. Tespit ve takip yine özgün karelerle çalışsın.
+4. Liste dosyasını değiştirme; dizi adlarını ve seçme nedenini Özkan'a gönder.
+
+**Bitti sayılması için:** 5 dizi adı ve her birinin kısa açıklaması Özkan'da, videolar Drive'da ve kare sayıları özgün dizilerle aynı.
 
 ### E2. Olay adımı da olan ilk raporu üret
 
@@ -98,7 +114,7 @@ Sonra raporu videoyla birlikte izle. Yanlış sayılan, kaçırılan ve gereksiz
 
 ### E1. Öğrenme hızı ve görüntü boyutu araması (Özkan yapıyor)
 
-**Bu göreve başlama.** Danışmanımız YOLO'nun öteki sürümlerinin de denenmesini istedi. Arama genişledi: YOLO11m, YOLO12m ve YOLO26m aynı ayarla ve üçer tohumla karşılaştırılacak, ayar araması en iyi iki sürümde yapılacak, 1280 piksel ondan sonra denenecek. Kurallar ve sıra README'de, "YOLO sürümleri" bölümünde. Eğitimleri Özkan çalıştırıyor.
+**Bu göreve başlama.** Danışmanımız YOLO'nun öteki sürümlerinin de denenmesini istedi. Arama genişledi: YOLO11m, YOLO12m ve YOLO26m aynı ayarla ve üçer tohumla karşılaştırılacak, ayar araması en iyi iki sürümde yapılacak, 1280 piksel ondan sonra denenecek. Kurallar ve sıra README'de, "YOLO sürümleri" bölümünde. Eğitimleri Özkan çalıştırıyor; 30 Aralık'ta 9 eğitimin 7'si bitmişti.
 
 **Senden gereken:**
 - `13_tespit_ayar_arama.ipynb` ile bir eğitim başlattıysan durdurmadan önce Özkan'a yaz; biten sonuçlar varsa `outputs/detection/ayar_*` klasörlerini ekip klasörüne koy. O sonuçlar farklı ayarlarla alındığı için yeni tabloya girmez, bilgi olarak yazılır.
@@ -138,16 +154,6 @@ BoT-SORT da ayarlanmadan ByteTrack'in daha iyi olduğunu söyleyemeyiz.
 
 **Bitti sayılması için:** Beş sınıfın her biri için mAP ve sayım hatası, ayrıca genel ortalama IoU tabloda.
 
-### E5. Referans kümesi için 5 VisDrone dizisi seç
-
-**Neden:** İnsanların yazacağı 40 referans rapordan 5'i VisDrone videosu olacak. Şu an 35 örnek var.
-
-**Nasıl:** Resmî doğrulama bölümündeki 7 diziden 5'ini seç. Gündüz ve gece, kalabalık ve sakin, alçak ve yüksek çekim gibi farklı durumlar bulunsun. Bu diziler hiçbir eğitimde veya ayar aramasında kullanılmayacak. Liste dosyasını değiştirme; dizi adlarını ve seçme nedenini Özkan'a gönder.
-
-Zip artık ekip klasöründe de var: `datasets/VisDrone-MOT/VisDrone2019-MOT-val.zip`.
-
-**Bitti sayılması için:** 5 dizi adı ve her birinin kısa açıklaması Özkan'da.
-
 ---
 
 ## Sonra
@@ -175,7 +181,7 @@ Zip artık ekip klasöründe de var: `datasets/VisDrone-MOT/VisDrone2019-MOT-val
 
 ### E8. CenterNet eğitimi ve YOLO11m ile karşılaştırma (Özkan yapıyor)
 
-**Durum:** Kod `main`'de. İlk 20 turluk eğitim bitti, en iyi tur 9. Öğrenme hızı araması sürüyor; üç değerden 0,0005 şimdilik önde (0,153), ama fark küçük ve son deneme yarım.
+**Durum:** Kod `main`'de. İlk 20 turluk eğitim bitti, en iyi tur 9. Öğrenme hızı aramasında üç değerden 0,0005 şimdilik önde (0,153), ama fark küçük ve son deneme 6/10 turda. YOLO eğitimlerinden sonra tamamlanacak.
 
 **Senden gereken:** Yalnızca E17'deki YOLO dosyası. Özkan iki modeli aynı karelerde ve aynı kodla puanlayacak.
 
@@ -202,11 +208,14 @@ Zip artık ekip klasöründe de var: `datasets/VisDrone-MOT/VisDrone2019-MOT-val
 | S4 | Betimleme + olay + tespit |
 | S5 | Betimleme + olay + tespit + takip |
 
+**Şimdi yapılabilen (S3):** S2'nin 35 dosyası `outputs/kanit/S2/` klasöründe. 15 CapERA videosuna olay sonucunu ekle; 20 uydu görüntüsünde olay yoktur, S3 dosyası S2 ile aynı kalır. S4 ve S5, YOLO seçimini (E1), takip ayarını (E3) ve uydu modeli kararını (E6) bekler.
+
 **Nasıl:**
-1. Çağatay'ın S2 dosyalarını başlangıç al ve betimlemeyi değiştirme.
-2. Komutlar şu an tek video için. Bir listeyi baştan sona işleyen, yarıda kalırsa devam eden küçük bir betik yaz.
+1. Çağatay'ın S2 dosyalarını başlangıç al ve betimlemeyi değiştirme. Denetim: `python -m src.evidence.export_records check --reference <S2 klasörü> <S3 klasörü>`.
+2. Komutlar şu an tek video için: `python -m src.events.predict --video <video> --model <classifier.joblib> --merge <S2 dosyası> --out <S3 dosyası>`. Bir listeyi baştan sona işleyen, yarıda kalırsa devam eden küçük bir betik yaz; S4 ve S5'te de kullanılacak.
 3. **S4 artık belli:** Videoda S4'ü `python -m src.detection.video --source <video> --merge <S3 dosyası> --out <S4 dosyası>` ile üret (`main`'de). S5'i yine S3 dosyasından `src.tracking.track --merge` ile üret. S4'ü S5'ten izleri silerek yapma: takip kütüphanesi ize bağlanamayan tespitleri attığı için karşılaştırma yanlış olur.
 4. Uydu görüntülerinde olay ve takip yoktur, yalnızca tespit eklenir.
+5. `gold_40` sonuçlarına bakarak hiçbir ayarı değiştirme.
 
 **Bitti sayılması için:** Üzerinde anlaşılan bütün örneklerin üç sürümü denetimden geçiyor ve Drive'da.
 
@@ -244,7 +253,7 @@ Kaçırılan küçük nesne, kimlik karışması ve yanlış olay için ikişer 
 
 ### E11. Tezde kendi bölümlerini gözden geçir
 
-**Bölümler:** 1.2.4 (literatür), 1.4.3, 1.4.4 (yöntemler), 2.4.3, 2.4.4 (deneyler). Güncel dosya `TEZ_TASLAK_v07`.
+**Bölümler:** 1.2.4 (literatür), 1.4.3, 1.4.4 (yöntemler), 2.4.3, 2.4.4 (deneyler). Güncel dosya `TEZ_TASLAK_v08`.
 
 **Bak:** Eğitim ayarları doğru mu? Kaynaklar iddiayı destekliyor mu? 2.4.3'e iki eğitimin karşılaştırması eklendi (Tablo 2.10), sayıları sen doğrula. Düzeltmeleri dosyada değil, bölüm numarasıyla mesaj olarak gönder.
 
@@ -267,12 +276,12 @@ Kaçırılan küçük nesne, kimlik karışması ve yanlış olay için ikişer 
 
 | Kimden | Ne |
 |---|---|
-| Çağatay | Bütün örneklerin S2 kanıt dosyaları (E10) |
-| Özkan | Güven sınırları ve sayım tanımı kararları (E10, E14) |
+| Çağatay | S2 dosyaları: 35 örnek hazır; 5 VisDrone dizisi E5'ten sonra (E10) |
+| Özkan | YOLO sürümü seçimi (E3, E4, E10); güven sınırları ve sayım tanımı kararları (E10, E14) |
 
 ## Senden beklenenler
 
 | Kim bekliyor | Ne |
 |---|---|
 | Özkan | `classifier.joblib` ve YOLO `best.pt` (E17) |
-| Özkan | 5 VisDrone dizisinin adı (E5) |
+| Özkan, Çağatay | 5 VisDrone dizisinin adı ve videoları (E5) |
