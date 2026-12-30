@@ -7,11 +7,11 @@ Uzun eğitimler üç bilgisayarda aynı anda çalışacak. Bu listede yalnızca 
 | No | İş | Eğitim sayısı | Neyi bekliyor |
 |---|---|---:|---|
 | **Hemen** | | | |
-| E8 | CenterNet'i seçilen hızla eğit | 1 | – |
+| E8 | CenterNet'i seçilen hızla eğit | 1 | **Bitti** (30 Aralık) |
 | **Sonra** | | | |
-| E1-a | YOLO ayar araması: iki öğrenme hızı, iki sürümde | 4 | E8 (aynı hesapta tek ekran kartı) |
-| E1-ara | Bugünkü ayarlı YOLO11m, 20 tur, tohum 43 | 1 | Hiçbir karar; E1-a bitince hemen |
-| E1-b | YOLO11m'in en iyi ayarını tohum 43 ve 44 ile doğrula | 2 | Bütün ayar araması |
+| E1-a | YOLO ayar araması: iki öğrenme hızı, iki sürümde | 4 | **Bitti** (30 Aralık) |
+| E1-ara | Bugünkü ayarlı YOLO11m, 20 tur, tohum 43 | 1 | E1-b (aynı hesapta tek ekran kartı) |
+| E1-b | YOLO11m'in en iyi ayarını tohum 43 ve 44 ile doğrula | 2 | – (şimdi) |
 | E1-c | 1280 piksel, tohum 43 | 1 (P2 denenirse 2) | E1-b ve sürüm seçimi |
 | E1-d | Seçilen model, 20 tur, tohum 43 | 1 | E1-c ve boyut kararı (Özkan) |
 
@@ -44,20 +44,18 @@ python -u -m src.detection.centernet_train --lr 0.0005 --name centernet_r18_visd
 
 CenterNet biter bitmez başlayabilirsin. `notebooks/16_yolo_ayar_arama.ipynb` defterini aç, T4 seç, ilk hücreye `KISI = 'eyup'` yaz ve hücreleri "Ayar araması" bölümünün sonuna kadar çalıştır. Defter yalnızca senin 4 eğitimini yapar ve sonuçları `outputs/yolo_ayar/` altına yazar.
 
-**Durum (30 Aralık):** 4 denemeden ilki bitti (YOLO26m, düşük hız: doğrulama mAP50-95 0,2603). Kalan 3 deneme: YOLO11m düşük hız, iki sürümde yüksek hız.
+**Durum (30 Aralık):** E1-a bitti, 4 denemenin kayıtları Drive'da. Arama tablosu da hazır; YOLO11m'de en iyi çıkan ayar senin düşük hız denemen (0,2593, bugünkü ayar 0,2423).
 
-**Kaldığın yerden sürdürmek için:** Eski oturumda Drive, yeni yazılan klasörleri göstermedi; program ilk denemeden sonra durdu ve onu baştan başlattı. Düzeltme `main`'de.
-1. "Çalışma zamanı > Bağlantıyı kes ve çalışma zamanını sil" de. Yalnızca hücreyi yeniden çalıştırmak yetmez, Drive'ın yeniden bağlanması gerekir.
-2. Defteri GitHub'dan yeniden aç, `KISI = 'eyup'` yaz, baştan çalıştır. Biten deneme atlanmalı, eğitim `yolo11m_hiz_dusuk_tohum42` ile başlamalı. `yolo26m_hiz_dusuk_tohum42` yeniden başlarsa durdur ve Özkan'a yaz.
-3. `yolo_ayar/suren/` içindeki aynı adlı klasörleri şimdilik silme.
+**Sıradaki işin E1-b:** Açık olan 16 numaralı defterde "Doğrulama" bölümünün `dogrula` hücresini çalıştır. YOLO11m'i düşük hızla tohum 43 ve 44 için eğitir (2 eğitim). `tablo` ve `karar` hücreleri Özkan'ın. Sonraki aşama bu iki eğitimi beklediği için E1-ara'dan önce gelir. E1-ara'yı (20 tur) çoktan başlattıysan durdurma, önce onu bitir.
+
+`yolo_ayar/suren/` içindeki aynı adlı eski klasörleri şimdilik silme.
 
 - Oturum kapanırsa defteri yeniden aç, `KISI` değerini yine yaz, baştan çalıştır. "Başka bir oturumda sürüyor olabilir" derse eski oturumun kapandığından emin ol, sonra `DEVRAL = True` yap.
 - **15 numaralı defteri çalıştırma:** payları ayırmaz, Özkan'ın süren eğitimiyle çakışır.
-- E1-b için "Doğrulama" bölümünü, Özkan arama tablosunun hazır olduğunu yazınca çalıştır.
 
 - **E1-a:** AdamW, hız 0,00024 ve 0,0021; YOLO26m ve YOLO11m; tohum 42, 10 tur. Başka hiçbir ayar değişmez.
-- **E1-ara:** `notebooks/17_yolo_boyut_tam.ipynb` defterini aç, T4 seç, `KISI = 'eyup'` yaz, 2. bölümün sonuna kadar çalıştır. Yaklaşık 2 saat. E1-b hazır olduğunda bu eğitim sürüyorsa önce bunu bitir.
-- **E1-b:** YOLO11m'in aramada en iyi çıkan ayarı; tohum 43 ve 44, 10 tur.
+- **E1-ara:** `notebooks/17_yolo_boyut_tam.ipynb` defterini aç, T4 seç, `KISI = 'eyup'` yaz, 2. bölümün sonuna kadar çalıştır. Yaklaşık 2 saat. E1-b bitince başlat.
+- **E1-b:** YOLO11m'in aramada en iyi çıkan ayarı (AdamW, hız 0,00024); tohum 43 ve 44, 10 tur.
 - **E1-c:** 17 numaralı defterin 3. bölümü. Seçilen sürüm ve ayar, 1280 piksel, tohum 43. Seçilen YOLO26 ise küçük nesne katmanı (P2) da aynı tohumla.
 - **E1-d:** 17 numaralı defterin 4. bölümü. Seçilen model, 20 tur, tohum 43.
 

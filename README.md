@@ -1276,7 +1276,8 @@ görmediği görüntülerle seçildi (839 soru): **512 piksel, 0,55**. Adaylar b
 
 ## YOLO sürümleri: YOLO11, YOLO12 ve YOLO26
 
-**Durum (30 Aralık 2026):** Sürüm karşılaştırması bitti, YOLO26m ve YOLO11m ayar aramasına geçti. Arama sürüyor.
+**Durum (30 Aralık 2026):** Sürüm karşılaştırması bitti, ayar aramasının 10 denemesi de bitti. En iyi ayarların
+üç tohumla doğrulaması sürüyor.
 Sistemde hâlâ eski YOLO11m var; değişiklik kararı 20 turluk tam eğitimden sonra verilir.
 
 Bu bölümdeki kurallar sonuçlar görülmeden yazıldı. 8'li yığınla YOLO12m T4'ün
@@ -1341,6 +1342,24 @@ görüntü boyutu ve eğitim süresi farklı olduğu için bizim sayılarla doğ
   bisiklet, üç tekerlekli ve motosiklette ilerleme yok. Kare başına süre neredeyse aynı.
 - **YOLO12m elendi:** YOLO11m'e göre fark −0,0017, daha iyi olduğu gösterilemedi; üstelik daha yavaş ve daha çok bellek istiyor.
 - **Sınırı:** Sonuç bu ayarlar, 10 tur ve 6 dizi için geçerlidir. İki sürüm kendi en iyi ayarıyla henüz yarışmadı.
+
+### Ayar aramasının sonucu
+
+10 eğitim, tohum 42, 10 tur, 960 piksel. mAP50-95, ayrılan 6 dizi (152 kare); **test sonucu değildir.**
+
+| Deneme | Değişen | YOLO26m | YOLO11m |
+|---|---|---:|---:|
+| Bugünkü ayar | – | 0,2614 | 0,2423 |
+| Düşük hız | AdamW 0,00024 | 0,2603 | **0,2593** |
+| Yüksek hız | AdamW 0,0021 | 0,2324 | 0,2349 |
+| MuSGD | hız 0,01 | **0,2683** | 0,2441 |
+| Ölçek | 0,5 yerine 0,9 | 0,2583 | 0,2310 |
+| Mixup | 0,1 | 0,2563 | 0,2170 |
+
+- **Doğrulamaya geçen:** YOLO26m'de MuSGD (+0,0069), YOLO11m'de düşük hız (+0,0170).
+- **Henüz karar değil:** Tek tohumun sonucu. Bugünkü ayarda tohumlar arasındaki oynama YOLO26m'de 0,0152, YOLO11m'de 0,0115;
+  YOLO26m'deki kazanç bunun altında. Kararı tohum 43 ve 44 verir.
+- **İki sürümde de işe yaramayanlar:** Yüksek hız, ölçek 0,9 ve mixup puanı düşürdü.
 
 ### Seçim kuralları
 
