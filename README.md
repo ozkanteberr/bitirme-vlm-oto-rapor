@@ -328,7 +328,18 @@ ResNet-50 (tohum 44, 5 aday); 35 metnin hepsi "Son test"teki metinlerle birebir 
 S2 de aynı 35 örnekle hazır: `outputs/kanit/S2/`. Görüntüler 500'lük koşudan (`caption_tr_kisa_e_v1`), videolar yeni koşudan
 (`caption_tr_rapor_b_v1`, `outputs/s2_kosular/video/`; 15 istek, 39.720 giriş + 1.239 çıkış token) gelir. İki sürüm de
 `src.eval.systems` girdi denetiminden geçti. S3–S5 bu betimlemeleri değiştirmeden kullanır; `export_records check` bunu denetler.
-Beş VisDrone dizisi henüz seçilmedi.
+Beş VisDrone dizisi seçildi (yukarıda), `gold_40.txt` listesine henüz eklenmedi.
+
+**S3 (30 Aralık 2026):** 35 örnek hazır, Drive `outputs/kanit/S3/`. 15 CapERA videosuna olay sonucu eklendi, 20 görüntü S2'den aynen
+kopyalandı; `export_records check` geçti, betimlemeler S2 ile birebir aynı. Olay 15 videonun 12'sinde dosya adındaki sınıfla aynıdır;
+farklı olanlar: CarRacing_013 → tarla sürme (0,45), Mudslide_036 → sel (0,52), Swimming_008 → parti (0,46). Bu sonuçlara bakılarak hiçbir
+ayar değiştirilmedi. Listeyi `src.evidence.batch` işler; yarıda kalırsa biten örnekleri atlar. S4 ve S5'te de kullanılabilir:
+
+```bash
+python -m src.evidence.batch --reference <kanit>/S2 --out <kanit>/S3 --media <ERA klasörü>/Videos/Test \
+    --video-cmd "python -m src.events.predict --video {media} --model '<classifier.joblib>' --merge {in} --out {out}"
+# S5: girdi S3 ise --input <kanit>/S3; görüntüler de işlenecekse --image-cmd "..."
+```
 
 `tablo.md` sonuçları ve sürümler arası farkları, `nesneler.csv` hangi örnekte ne olduğunu verir.
 `raporlar/<sürüm>/` klasörleri `src.eval.human_eval hazirla` komutuna doğrudan verilebilir.
@@ -1102,6 +1113,29 @@ ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölü
 - **RSICD'de zayıflık sürüyor:** Hiç görmediği veri setinde yeni model de Qwen'in çok gerisinde.
 
 Çıktılar: Drive `outputs/resnet_son_test/` (`son_test.json`, `son_test.md`, 12 denemenin metinleri).
+
+## Olay sınıflandırıcısı ve olaylı ilk rapor (Çağatay)
+
+**Sınıflandırıcı (E17, 30 Aralık 2026):** Asıl dosya ekip klasöründe: `outputs/events/2026-12-16_clip-vit-base-patch16_ayar/classifier.joblib`
+(16 kare, ortalama, C=300, ağırlıksız). Yanında sonuç dosyası olmadığı için 1.391 test videosunun özellikleri yeniden çıkarılıp ölçüldü:
+doğruluk 0,8167 (1.136 doğru), makro-F1 0,8275, ilk üçte 0,9432. Tezdeki değerlerle aynıdır; ayar araması yinelenmedi. En zayıf sınıflar
+koşu (F1 0,483) ve trafik kazası (0,630). Kare başı özellikler `outputs/events/features/` içinde, E12'de yeniden kullanılabilir.
+Dosya scikit-learn 1.10.0 ile yazıldı; Colab'da hazır gelen 1.6.1 ile açılınca hata verir, bu yüzden `requirements.txt` en az 1.10 ister.
+
+**İlk rapor (E2):** `TrafficCollision_034`, hazır betimleme + olay + YOLO11m (tohum 42) + ByteTrack; bütün adımlar tamamlandı. Drive
+`outputs/ilk_rapor/TrafficCollision_034/hat/`. Tek videodur, başarım ölçüsü değildir. Karşılaştırmayı yapay zekâ (Claude) altı kareye
+bakarak yaptı:
+
+| Bilgi | Raporda | Videoda | Sonuç |
+|---|---|---|---|
+| Olay | Polis kovalamacası (0,94) | Trafik kazası | **Yanlış ve güveni yüksek.** Trafik kazası üçüncü sırada (0,01) |
+| Araç | 8 otomobil + 1 kamyon | 9 araç | Toplam doğru. Beyaz pikap kamyon, gri pikap otomobil sayıldı |
+| Yaya | 3 | 3 kişi | Sayı doğru görünür, içeriği yanlıştır: biri trafik ışığı, siyah otomobilin yanındaki iki kişiden biri kaçırıldı |
+| Kamyonet | "BELİRSİZ, nesne takibi yapılmadı" | Koyu renkli bir minivan | Takip yapıldı. Tek karede kamyonet denen araç, otomobil sayılan `t4` izidir; iki sınıfta birden geçer |
+| Betimleme | Kavşak, araçlar, siyah otomobilin yanında birkaç kişi | – | Genel olarak doğru, kazadan söz etmez |
+
+- **CenterNet'li ilk rapora göre:** Üç kişiden ikisi artık bulunuyor. Trafik ışığının yaya sanılması ve pikapların sınıfı düzelmedi.
+- **Olay hatası güven sınırıyla elenemez:** yanlış sonucun skoru 0,94. Rapor olayı kesin bilgi gibi yazıyor.
 
 ## YOLO sürümleri: YOLO11, YOLO12 ve YOLO26
 
