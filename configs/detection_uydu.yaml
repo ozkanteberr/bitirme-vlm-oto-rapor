@@ -1,0 +1,33 @@
+# Uydu görüntülerinde nesne tespiti (E6). İHA videolarında configs/detection.yaml kullanılır.
+#   python -m src.detection.infer --config configs/detection_uydu.yaml --source <görüntü> --out <kanıt>
+#
+# Hazır model: Ultralytics'in DOTA v1 ile eğitilmiş yolo11m-obb.pt dosyası (AGPL-3.0), biz eğitmedik.
+# Ağırlığı ultralytics ilk çalıştırmada kendisi indirir.
+# sha256 41832a4349c08190335bbc11a8e64726750702eb49cf09abb262bc394a13498c
+
+# Sıra modelin sınıf numarasıdır, değiştirilemez (kod modelin kendi adlarıyla karşılaştırır).
+classes:
+  - {name: plane,              name_tr: uçak}
+  - {name: ship,               name_tr: gemi}
+  - {name: storage tank,       name_tr: depolama tankı}
+  - {name: baseball diamond,   name_tr: beyzbol sahası}
+  - {name: tennis court,       name_tr: tenis kortu}
+  - {name: basketball court,   name_tr: basketbol sahası}
+  - {name: ground track field, name_tr: atletizm pisti}
+  - {name: harbor,             name_tr: liman}
+  - {name: bridge,             name_tr: köprü}
+  - {name: large vehicle,      name_tr: büyük taşıt}
+  - {name: small vehicle,      name_tr: küçük taşıt}
+  - {name: helicopter,         name_tr: helikopter}
+  - {name: roundabout,         name_tr: döner kavşak}
+  - {name: soccer ball field,  name_tr: futbol sahası}
+  - {name: swimming pool,      name_tr: yüzme havuzu}
+
+infer:
+  weights: yolo11m-obb.pt
+  model_name: yolo11m-dota       # configs/report.yaml > detector_classes ile aynı
+  oriented: true                 # eğik kutu üretir; kanıta onu çevreleyen düz kutu yazılır
+  conf: 0.25
+  iou: 0.6
+  imgsz: 1024
+  count_score_threshold: 0.5
