@@ -29,5 +29,6 @@ infer:
   oriented: true                 # eğik kutu üretir; kanıta onu çevreleyen düz kutu yazılır
   conf: 0.25
   iou: 0.6
-  imgsz: 1024
-  count_score_threshold: 0.5
+  # VRSBench'in ayar yarısında seçildi (839 soru, vrs_eval_500 dışı): src.detection.satellite_eval, README > E6
+  imgsz: 512
+  count_score_threshold: 0.55

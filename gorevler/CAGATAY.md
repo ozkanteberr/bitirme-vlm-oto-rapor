@@ -45,6 +45,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | E2 | Olay adımı da olan ilk rapor | Bitti: `outputs/ilk_rapor/TrafficCollision_034/hat/`. Olay yanlış ve güvenli: kazaya "polis kovalamacası" (0,94). Hata listesi README'de |
 | E10 (S3, 35 örnek) | S3 kanıt dosyaları | Bitti: `outputs/kanit/S3/`, betimlemeler S2 ile aynı. Olay 15 videonun 12'sinde doğru. Betik: `src/evidence/batch.py`. Kalan: 5 VisDrone dizisi (Ç9'dan sonra) |
 | Ç12 | ResNet-50 + hazır Türkçe GPT-2 | Bitti: kazandırmadı. VRSBench ana nesne F1 0,532, ResNet-50'de 0,632 (fark −0,101; −0,122 – −0,079). RSICD'de ayırt edilemedi. 6 eğitim Drive'da: `outputs/resnet50_gpt2/` |
+| E6 | Uydu görüntüleri için tespit modeli | Bitti: hazır DOTA modeli (`configs/detection_uydu.yaml`) kullanılacak. Görmediği DIOR görüntülerinde sayı %56 tam doğru. Uçak, gemi, depolama tankı, beyzbol sahası ve tenis kortu kesin yazılır; küçük taşıt ve köprüde zayıf. Drive: `outputs/uydu_tespit/` |
 
 **Ölçülen sonuçlar**
 
@@ -79,7 +80,6 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 |---|---|---|
 | **Şimdi** | | |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | – (Ç6 bitti) |
-| E6 | Uydu görüntüleri için ayrı tespit modeli dene | – (Özkan'ın S4 ve S5 dosyaları bunu bekliyor) |
 | **Bekleyen** | | |
 | Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | 5 dizinin `gold_40.txt` listesine eklenmesi (Özkan); videolar hazır |
 | E1 (payın) | YOLO eğitimlerinden sana düşenler (5 veya 6 eğitim) | İlk 3 eğitim bitti (30 Aralık); kalanlar ayar kararını bekliyor |
@@ -93,7 +93,7 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 | **En son (tez)** | | |
 | Ç10 | Tezde kendi bölümlerini gözden geçir (olay bölümü 2.4.4 de sende) | – |
 
-Sıradaki işler Ç14 ve E6.
+Sıradaki iş Ç14.
 
 ---
 
@@ -121,6 +121,8 @@ Birinci (büyük model ile ResNet), ikinci (Türkçe ince ayar) ve beşinci (RSI
 **Bitti sayılması için:** Üç sorunun yanıtı sayılarla yazıldı, altı örnek seçildi.
 
 ### E6. Uydu görüntüleri için ayrı tespit modeli dene
+
+**Bitti (30 Aralık).** Karar, sayılar ve sınırlar README'de ("Uydu görüntülerinde nesne tespiti").
 
 **Neden:** Modelimiz yalnızca VisDrone sınıflarını biliyor. VRSBench görüntülerindeki uçak, gemi, saha ve depolama tankını bulamıyor. Nesne sayısı geçen 142 VRSBench referansının 123'ünde modelin tanımadığı bir nesne var. S4 sürümünün uydu görüntülerinde anlamlı olması buna bağlı.
 

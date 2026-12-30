@@ -164,6 +164,7 @@ python -m src.pipeline --video v.mp4 --dataset capera --out outputs/ilk_rapor --
 - Çalışmayan adım raporu durdurmaz: o bilgi BELİRSİZ kalır, nedeni `adimlar.json` içine yazılır.
 - Aynı komut yeniden verilince biten adımlar tekrarlanmaz. Kredi harcanmış betimlemenin üzerine yazılmaz.
 - `--caption hazir.json` verilirse API çağrılmaz. `--weights` yolunda "centernet" geçiyorsa CenterNet, yoksa YOLO kullanılır.
+- Uydu görüntüsünde (`--image ... --dataset vrsbench` ya da `rsicd`) `--weights` gerekmez: hazır DOTA modeli çalışır (E6).
 
 ### Tespit modeline göre güven sınırı
 
@@ -175,6 +176,7 @@ python -m src.detection.reliability --gt <klasör>/gercek.json --pred <klasör>/
 ```
 
 Çıktı `configs/report.yaml` > `detector_min_score` içine yazılır. Yeni bir ağırlık kullanılınca yeniden ölçülmelidir.
+Uydu modelinin sınırları `src.detection.satellite_eval` ile ölçüldü (E6).
 
 ### Betimlemenin cümle cümle denetimi
 
@@ -1209,6 +1211,64 @@ bakarak yaptı:
 
 - **CenterNet'li ilk rapora göre:** Üç kişiden ikisi artık bulunuyor. Trafik ışığının yaya sanılması ve pikapların sınıfı düzelmedi.
 - **Olay hatası güven sınırıyla elenemez:** yanlış sonucun skoru 0,94. Rapor olayı kesin bilgi gibi yazıyor.
+
+## Uydu görüntülerinde nesne tespiti (E6, Çağatay)
+
+**Karar (30 Aralık 2026): kullanıyoruz.** Uydu görüntülerinde Ultralytics'in DOTA v1 ile eğitilmiş hazır `yolo11m-obb.pt` modeli
+(15 sınıf, AGPL-3.0, biz eğitmedik), İHA videolarında bizim YOLO11m çalışır. Kanıt dosyasında `yolo11m-dota` yazar. Model eğik kutu
+üretir, kanıta onu çevreleyen düz kutu yazılır. Rapor yalnızca **uçak, gemi, depolama tankı, beyzbol sahası ve tenis kortu**
+sayısını kesin bildirir; öteki on sınıf bulunur ama sayısı BELİRSİZ kalır.
+
+```bash
+python -m src.detection.infer --config configs/detection_uydu.yaml --source g.png --dataset vrsbench --out kanit.json
+# S4, uydu görüntüleri (src.evidence.batch içinde):
+#   --image-cmd "python -m src.detection.infer --config configs/detection_uydu.yaml --source {media} --merge {in} --out {out}"
+python -m src.detection.satellite_eval --annotations Annotations_val.zip --images Images_val.zip --out outputs/uydu_tespit --visdrone <best.pt>
+```
+
+**Nasıl ölçüldü?** VRSBench'in kendi etiketleriyle; `vrs_eval_500` (ve içindeki `gold_40` görüntüleri) hiç kullanılmadı. Kutular
+eksik olduğu için doğru sayı "How many ... are visible?" sorularının cevabından alındı: 3.990 görüntü, 4.103 soru. Görüntüler ikiye
+bölündü, aynı büyük görüntünün parçaları aynı yarıda kaldı. Boyut (512 / 768 / 1024) ve sayım eşiği, ayar yarısında modelin
+görmediği görüntülerle seçildi (839 soru): **512 piksel, 0,55**. Adaylar birbirine yakındı (ilk altısı 0,464–0,474).
+
+Ölçüm yarısı. "En sık sayı": görüntüye bakmadan her sınıf için hep aynı sayıyı söylemek.
+
+| Görüntüler | Soru | Tam sayı | En çok 1 fark | En sık sayı | Varsa bulma | Kutuların bulunanı |
+|---|---:|---:|---:|---:|---:|---:|
+| DIOR (model görmedi) | 651 | %56 | %81 | %44 | %79 | %76 |
+| DOTA v2'de eklenenler (görmedi) | 118 | %4 | %28 | %28 | %19 | %37 |
+| DOTA v1, `P0000`–`P2805` (görmüş olabilir) | 1.155 | %42 | %76 | %37 | %70 | %77 |
+
+| Sınıf (modelin görmediği görüntüler) | Soru | Tam sayı | En sık sayı | Varsa bulma | Raporda kesin yazılan | Bunların doğrusu |
+|---|---:|---:|---:|---:|---:|---:|
+| Uçak | 47 | %83 | %51 | %96 | 45 | %87 |
+| Depolama tankı | 49 | %78 | %41 | %96 | 47 | %81 |
+| Beyzbol sahası | 41 | %76 | %56 | %88 | 36 | %86 |
+| Tenis kortu | 121 | %58 | %46 | %98 | 114 | %60 |
+| Gemi | 85 | %44 | %42 | %79 | 67 | %55 |
+| Taşıt (büyük + küçük) | 224 | %50 | %33 | %67 | – | – |
+| – aynı sorularda bizim İHA modeli | 224 | %19 | %33 | %45 | – | – |
+| Basketbol sahası | 35 | %69 | %60 | %74 | – | – |
+| Köprü | 53 | %15 | %55 | %27 | – | – |
+| Küçük taşıt | 84 | %1 | %27 | %18 | – | – |
+
+- **Veri karışması:** Modelin görmüş olabileceği DOTA v1 görüntülerinde sonuç, hiç görmediği DIOR'dan iyi değil. Ezber belirtisi yok;
+  gruplardaki sınıflar farklı olduğu için bu kesin bir kanıt da değildir.
+- **Asıl zayıflık küçük nesneler:** küçük taşıt sorularında model taşıtların çoğunu kaçırır; DOTA v2 grubunun düşük sonucu da büyük ölçüde bundan görünüyor.
+- **Tam sayı oranı bazı sınıflarda olduğundan düşük görünür.** Sayısı tutmayan 8 tenis kortu örneğinin 7'sinde kenarda yarım kalan ya da
+  cevapta sayılmayan kortlar da var ve model onları buluyor. Bu yüzden VRSBench'in cevabı da tam doğru kabul edilmemeli.
+- **Gözle bakış (24 görüntü, bakan yapay zekâ: Claude; insan değerlendirmesi değildir):** 9'unda sayı cevapla aynı, 1'inde model daha
+  doğru, 1'inde soru sorunlu (iki otomobile "large vehicle" denmiş), 13'ünde model eksik. Kaçırılanlar: büyük savaş
+  gemisi, uzun köprü, basketbol sahaları, küçük taşıtlar.
+- **Ölçülemeyen:** Olmayan nesneyi "var" deme oranı. "Hiç yok" cevaplı uygun soru yalnızca birkaç tane.
+- **İlk sonuçtan sonra eklenen iki kural** (boyutu ve sayım eşiğini değiştirmedi): kutu eşleşmesinde merkez koşulu ve kesin yazmak için
+  "ayar yarısındaki en az 20 sayının yarısı doğru" koşulu. Kesin yazılanların doğruluğu bu yüzden tamamen tarafsız bir ölçüm değildir.
+- **S4 için dikkat (Özkan):** Rapor, betimlemedeki sayı tespitle çelişince cümleyi BELİRSİZ yapar ve bunu güven sınırı `null` olan
+  sınıflarda da yapar. Model köprüyü ve küçük taşıtı sık kaçırdığı için doğru bir "iki köprü" cümlesi de BELİRSİZ olabilir.
+  `src/report/r1.py` içinde `null` sınıfların çelişki sayılmaması önerilir; karar Özkan'ın.
+
+Çıktılar Drive `outputs/uydu_tespit/`: `sonuc.json`, her boyutun tahminleri, bakılan görüntüler (`goz_*.jpg`) ve örnek kanıt
+(`ornek_08262/kanit.json`: iki uçak, rapor "Uçak: 2 adet").
 
 ## YOLO sürümleri: YOLO11, YOLO12 ve YOLO26
 

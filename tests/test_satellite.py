@@ -6,7 +6,7 @@ import pytest
 from src import pipeline
 from src.common.config import load_config
 from src.detection.infer import run_detector
-from src.detection.satellite_eval import CONFIG, boxes, group, limits, reported, select, split_sources, summary, truth
+from src.detection.satellite_eval import CONFIG, boxes, group, limits, match, reported, select, split_sources, summary, truth
 from src.report.lexicon import load_lexicon
 
 CFG = load_config(CONFIG)
@@ -91,7 +91,21 @@ def test_selection_limits_and_reporting():
     bad = {i: [] for i, _, _ in pairs}
     assert select(pairs, {512: bad, 768: good, 1024: good})[:2] == (768, .6)
     lab = {i: {"plane": [box]} for i, _, _ in pairs}
-    assert limits(pairs, good, lab)["plane"][0] == .2
+    assert limits(pairs, good, lab, .55)["plane"][0] == .2
     none = [(i, c, 0) for i, c, _ in pairs]  # hiç uçak olmayan görüntülerde bulunan uçaklar yanlış sayılır
-    assert limits(none, good, {i: {} for i, _, _ in none})["plane"][0] is None
+    assert limits(none, good, {i: {} for i, _, _ in none}, .55)["plane"][0] is None
     assert reported([.9, .6, .3], .5, .5) == 2 and reported([.9], .5, None) is None and reported([.55, .55], .5, .6) is None
+
+
+def test_loose_box_around_rotated_object_still_matches():
+    small, big, far = [.4, .4, .2, .2], [.3, .3, .4, .4], [.8, .8, .1, .1]
+    assert match([small], [(.9, big), (.8, far)]) == [(.9, True), (.8, False)]
+    assert match([small], [(.9, small), (.8, big)]) == [(.9, True), (.8, False)]  # bir nesne iki kez sayılmaz
+
+
+def test_class_with_missing_objects_is_not_reported_as_certain():
+    a, b = [0, 0, .1, .1], [.5, .5, .1, .1]
+    pairs = [(f"i{k}", "ship", 2) for k in range(25)]
+    preds = {i: [["ship", .9, a]] for i, _, _ in pairs}  # her görüntüde iki gemiden biri bulunuyor
+    t, note = limits(pairs, preds, {i: {"ship": [a, b]} for i, _, _ in pairs}, .55)["ship"]
+    assert t is None and "0/25" in note
