@@ -10,9 +10,10 @@ Uzun eğitimler üç bilgisayarda aynı anda çalışacak. Bu listede yalnızca 
 | E8 | CenterNet'i seçilen hızla eğit | 1 | – |
 | **Sonra** | | | |
 | E1-a | YOLO ayar araması: iki öğrenme hızı, iki sürümde | 4 | E8 (aynı hesapta tek ekran kartı) |
+| E1-ara | Bugünkü ayarlı YOLO11m, 20 tur, tohum 43 | 1 | Hiçbir karar; E1-a bitince hemen |
 | E1-b | YOLO11m'in en iyi ayarını tohum 43 ve 44 ile doğrula | 2 | Bütün ayar araması |
 | E1-c | 1280 piksel, tohum 43 | 1 (P2 denenirse 2) | E1-b ve sürüm seçimi |
-| E1-d | Tam eğitim, 20 tur, tohum 43: seçilen model ve bugünkü ayarlı YOLO11m | 2 | E1-c |
+| E1-d | Seçilen model, 20 tur, tohum 43 | 1 | E1-c ve boyut kararı (Özkan) |
 
 ## Başlamadan önce
 
@@ -48,9 +49,10 @@ CenterNet biter bitmez başlayabilirsin. `notebooks/16_yolo_ayar_arama.ipynb` de
 - E1-b için "Doğrulama" bölümünü, Özkan arama tablosunun hazır olduğunu yazınca çalıştır.
 
 - **E1-a:** AdamW, hız 0,00024 ve 0,0021; YOLO26m ve YOLO11m; tohum 42, 10 tur. Başka hiçbir ayar değişmez.
+- **E1-ara:** `notebooks/17_yolo_boyut_tam.ipynb` defterini aç, T4 seç, `KISI = 'eyup'` yaz, 2. bölümün sonuna kadar çalıştır. Yaklaşık 2 saat. E1-b hazır olduğunda bu eğitim sürüyorsa önce bunu bitir.
 - **E1-b:** YOLO11m'in aramada en iyi çıkan ayarı; tohum 43 ve 44, 10 tur.
-- **E1-c:** Seçilen sürüm ve ayar, 1280 piksel, tohum 43. Seçilen YOLO26 ise küçük nesne katmanı (P2) da aynı tohumla.
-- **E1-d:** Seçilen model ve bugünkü ayarlı YOLO11m; 20 tur, tohum 43.
+- **E1-c:** 17 numaralı defterin 3. bölümü. Seçilen sürüm ve ayar, 1280 piksel, tohum 43. Seçilen YOLO26 ise küçük nesne katmanı (P2) da aynı tohumla.
+- **E1-d:** 17 numaralı defterin 4. bölümü. Seçilen model, 20 tur, tohum 43.
 
 Ara puana bakıp deneme ekleme, çıkarma veya ayar değiştirme. Bir eğitim yarım kalırsa haber ver; başkası aynı eğitimi senden habersiz başlatmasın.
 

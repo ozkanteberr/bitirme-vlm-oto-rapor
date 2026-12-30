@@ -1161,8 +1161,14 @@ Eğitimin kendi içinde en iyi tur da bu karelerle seçildiği için puanlar bir
    yerine öteki ancak "daha iyi" kuralını geçerse konur.
 3. **Küçük nesneler:** Seçilen sürüm ve ayarla 1280 piksel, üç tohum. YOLO26 seçilirse küçük nesneler için ek çıktı katmanı
    (P2) da denenir; kütüphanede hazır tanımı var ama eğitilmiş ağırlığı yok. 1280 kazansa bile kare başına süresi yazılır.
+   Ayrıntılar (30 Aralık, bu aşamanın hiçbir eğitimi başlamadan yazıldı): P2 960 pikselde denenir, 1280 ile birleştirilmez.
+   İkisi de seçilen ayarın 960 pikseldeki üç tohumuyla karşılaştırılır; "daha iyi" kuralını geçenlerden ortalaması yüksek
+   olan alınır, geçen yoksa 960 kalır. T4'e 4'lü yığınla sığmayan aday denenmez ve bu yazılır. P2'de COCO ağırlığının
+   yalnızca bir bölümü aktarılabilir (m boyda 21,1 milyon parametrenin 12,6 milyonu), kalanı baştan öğrenilir. 10 turda
+   geçememesi, P2'nin uzun eğitimde de işe yaramayacağını göstermez.
 4. **Tam eğitim:** Seçilen model ve bugünkü ayarlı YOLO11m, 20 turla ve üçer tohumla eğitilir. Kazanç gösterilemezse YOLO11m
-   kalır. Sistemde doğrulama puanı en yüksek tohum kullanılır.
+   kalır. Sistemde doğrulama puanı en yüksek tohum kullanılır. Mozaik, 10 turdaki gibi son yarıda kapalıdır. Seçilen model
+   bugünkü ayarlı YOLO11m'in kendisi çıkarsa yeniden eğitilmez.
 5. **Takip ve sayım:** Takip ayarı ve raporun güven sınırı seçilen modelle yeniden bulunur.
 6. **Son test:** Resmî doğrulama bölümünün hiç kullanılmamış 7 dizisinde bir kez; eski YOLO11m, yeni model ve CenterNet
    yan yana. Üç tohumun ortalaması ve her biri verilir. Test puanı hiçbir seçimi değiştirmez.
@@ -1170,14 +1176,17 @@ Eğitimin kendi içinde en iyi tur da bu karelerle seçildiği için puanlar bir
 ### Eğitimleri üç bilgisayara bölme
 
 Uzun eğitimler aynı anda üç Colab hesabında çalışır. Bir aşama, önceki aşamanın kararı verilmeden başlamaz.
+Tek istisna bugünkü ayarlı YOLO11m'in 20 turluk eğitimidir (tablodaki "ara iş"): hiçbir karara bağlı değildir, ayar
+aramasındaki payı biten hemen ona geçer.
 
 | Aşama | Özkan | Çağatay | Eyüp |
 |---|---|---|---|
 | 1. Şimdi | Sürüm karşılaştırmasının son eğitimleri | ResNet-50 + Türkçe GPT-2, 6 eğitim (Ç12) | CenterNet, 20 tur (E8) |
 | 2. Ayar araması, YOLO26m ve YOLO11m, tohum 42 (10 eğitim) | Ölçek 0,9 ve mixup 0,1; iki sürümde (4) | MuSGD 0,01; iki sürümde (2) | AdamW 0,00024 ve 0,0021; iki sürümde (4) |
+| Ara iş: bugünkü ayarlı YOLO11m, 20 tur (3 eğitim) | Tohum 42 | Tohum 44 | Tohum 43 |
 | 3. Doğrulama, tohum 43 ve 44 (4 eğitim) | YOLO26m (2) | – | YOLO11m (2) |
 | 4. 1280 piksel (3 eğitim; YOLO26 seçilirse P2 için 3 daha) | Tohum 42 | Tohum 44 | Tohum 43 |
-| 5. Tam eğitim, 20 tur, iki model (6 eğitim) | Tohum 42 (2) | Tohum 44 (2) | Tohum 43 (2) |
+| 5. Seçilen model, 20 tur (3 eğitim) | Tohum 42 | Tohum 44 | Tohum 43 |
 
 Sonuçların karşılaştırılabilir kalması için:
 
@@ -1209,6 +1218,17 @@ python -m src.detection.hyper_trial ara     --kisi eyup --work /content/yolo_aya
 python -m src.detection.hyper_trial tablo   $D                                         # 10 eğitim bitince
 python -m src.detection.hyper_trial dogrula --kisi eyup --work /content/yolo_ayar $D   # tohum 43 ve 44
 python -m src.detection.hyper_trial karar   $D                                         # 4 eğitim bitince
+```
+
+20 turluk eğitimler, 1280 piksel ve P2 `notebooks/17_yolo_boyut_tam.ipynb` ile (`D="--out <Drive>/yolo_tam --search-out <Drive>/yolo_ayar --base-out <Drive>/yolo_surum"`):
+
+```bash
+python -m src.detection.final_trial bellek      --work /content/yolo_bellek $D            # adaylar T4'e sığıyor mu
+python -m src.detection.final_trial temel       --kisi eyup --work /content/yolo_tam $D   # YOLO11m, 20 tur; karar beklemez
+python -m src.detection.final_trial boyut       --kisi eyup --work /content/yolo_tam $D   # 1280 piksel ve P2
+python -m src.detection.final_trial boyut-karar $D
+python -m src.detection.final_trial secilen     --kisi eyup --work /content/yolo_tam $D   # seçilen model, 20 tur
+python -m src.detection.final_trial karar       $D                                        # sistemde kalacak ağırlık
 ```
 
 Dizi ayrımı 50 / 6 değilse, kütüphane sürümü farklıysa veya kütüphane bellek yetmediği için yığını kendiliğinden küçültürse
