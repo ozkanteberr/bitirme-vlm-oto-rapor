@@ -159,7 +159,7 @@ Tek sınır ve tek tanım seç.
 1. Çağatay'ın S3 dosyalarını başlangıç al ve betimlemeyi değiştirme. Denetim: `python -m src.evidence.export_records check --reference <S3 klasörü> <S4 klasörü>`. Liste işleyen betiği Çağatay S3 için yazıyor, onu kullan.
 2. Videoda S4'ü `python -m src.detection.video --source <video> --merge <S3 dosyası> --out <S4 dosyası>` ile üret. S5'i yine S3 dosyasından `src.tracking.track --merge` ile üret. S4'ü S5'ten izleri silerek yapma: takip kütüphanesi ize bağlanamayan tespitleri attığı için karşılaştırma yanlış olur.
 3. `uav0000305_00000_v` videosu 1072, özgün kareleri 1071 piksel yüksekliğinde. S3 dosyasındaki yükseklik videodan gelir; S4 ve S5'i karelerle üretmeden önce iki yüksekliği eşitle, yoksa bölge sınırındaki bir kutu denetimde hata verebilir.
-4. Uydu görüntülerinde olay ve takip yoktur, yalnızca tespit eklenir (model kararı Çağatay'dan, E6).
+4. Uydu görüntülerinde olay ve takip yoktur, yalnızca tespit eklenir (E6 bitti: `configs/detection_uydu.yaml`, komut README'de "Uydu görüntülerinde nesne tespiti"). Aynı bölümdeki "S4 için dikkat" notuna bak: güven sınırı `null` olan sınıflarda çelişki kuralı.
 5. `gold_40` sonuçlarına bakarak hiçbir ayarı değiştirme.
 
 **Bitti sayılması için:** Bütün örneklerin iki sürümü denetimden geçiyor ve Drive'da.

@@ -34,6 +34,7 @@ birbiriyle karşılaştırılmaz.
 | VRSBench, 500 görüntü | ResNet-18 + Transformer, donmuş | 7,75 | 0,196 | 0,662 | 0,618 |
 | | ResNet-18 + Transformer, layer4 | 7,94 | 0,176 | 0,665 | 0,632 |
 | | ResNet-50 + Transformer (yeni) | 7,62 | 0,192 | 0,670 | 0,632 |
+| | ResNet-50 + hazır Türkçe GPT-2 | 6,99 | 0,161 | 0,660 | 0,532 |
 | | Qwen3-VL-4B (eğitimsiz) | 0,98 | 0,028 | 0,559 | 0,643 |
 | | **Qwen3-VL-4B (Türkçe ince ayarlı, üç tohum)** | **9,77** | **0,251** | **0,687** | **0,780** |
 | | Qwen3-VL-30B (eğitimsiz) | 1,44 | 0,072 | 0,573 | 0,676 |
@@ -163,6 +164,7 @@ python -m src.pipeline --video v.mp4 --dataset capera --out outputs/ilk_rapor --
 - Çalışmayan adım raporu durdurmaz: o bilgi BELİRSİZ kalır, nedeni `adimlar.json` içine yazılır.
 - Aynı komut yeniden verilince biten adımlar tekrarlanmaz. Kredi harcanmış betimlemenin üzerine yazılmaz.
 - `--caption hazir.json` verilirse API çağrılmaz. `--weights` yolunda "centernet" geçiyorsa CenterNet, yoksa YOLO kullanılır.
+- Uydu görüntüsünde (`--image ... --dataset vrsbench` ya da `rsicd`) `--weights` gerekmez: hazır DOTA modeli çalışır (E6).
 
 ### Tespit modeline göre güven sınırı
 
@@ -174,6 +176,7 @@ python -m src.detection.reliability --gt <klasör>/gercek.json --pred <klasör>/
 ```
 
 Çıktı `configs/report.yaml` > `detector_min_score` içine yazılır. Yeni bir ağırlık kullanılınca yeniden ölçülmelidir.
+Uydu modelinin sınırları `src.detection.satellite_eval` ile ölçüldü (E6).
 
 ### Betimlemenin cümle cümle denetimi
 
@@ -1116,7 +1119,13 @@ ortalamasıdır. Eski modellerin yeniden hesaplanan puanları yukarıdaki bölü
 
 ## ResNet-50 + hazır Türkçe GPT-2 (Ç12, Çağatay)
 
-**Durum (30 Aralık 2026): kod hazır, hiçbir eğitim başlamadı.** Aşağıdaki kurallar sonuçlardan önce yazıldı.
+**Durum (30 Aralık 2026): bitti. Hazır dil modeli kazandırmadı;** VRSBench'te ana nesne F1, ResNet-50'nin altında kaldı. Aşağıdaki
+kurallar sonuçlardan önce yazıldı.
+
+**100 örneklik deneme:** İlk deneme geçerli sayılmadı. Isınma denemeye özel olarak 5 güncellemeye indirilmişti; doğrulama kaybı 7,0'dan
+25,6'ya çıktı ve model hiçbir cümleyi bitiremedi. Asıl ayardaki 100 güncellemelik ısınmayla kayıp düzgün düştü (7,03 → 2,89) ve 8 metnin
+sekizi de tamamlandı. Asıl eğitimin ayarları değişmedi; yalnızca küçük deneme düzeltildi ve bütün metinler boşsa hata verir. Bu denemeler
+6 eğitimlik sınıra sayılmaz, seçime girmez.
 
 **Soru:** Öneride ResNet'in özelliklerini kullanan "önceden eğitilmiş bir metin üretme bileşeni" sözü var; bizim metin bölümümüz sıfırdan
 eğitildi. ResNet aynı kalıp metin bölümü hazır bir Türkçe dil modeli olunca sonuç değişiyor mu? Ana sonucumuz yine ince ayarlı Qwen3-VL-4B'dir.
@@ -1141,6 +1150,34 @@ eğitildi. ResNet aynı kalıp metin bölümü hazır bir Türkçe dil modeli ol
    üstündeyse yazılır. Değilse "gösterilemedi" yazılır.
 5. Bitmeyen veya boş yanıt boş metin sayılır. Üç tohum da yazılır, en iyisi seçilmez. Test puanı hiçbir seçimi değiştirmez; S1 değişmez.
 6. **Kazanç çıkarsa tek nedene bağlanmaz:** yeni metin bölümü hem hazır eğitilmiş hem daha büyüktür.
+
+**Hız seçimi (tohum 42, 500 doğrulama örneği):** 0,00001 → 1,999; **0,00003 → 1,989 (seçilen)**; 0,0001 → 2,098. Asıl eğitimlerde (43, 44, 45)
+kayıp 2,002 / 2,013 / 2,007; üçünde de en iyi tur 4.
+
+**Test (iki model de 5 aday, tohum 43, 44, 45; değerler üç tohumun ortalaması):**
+
+| Veri | Model | BLEU-4 | ROUGE-L | CIDEr | chrF | BERTScore | Ana nesne F1 | F1, tohum tohum |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| VRSBench 500 | ResNet-50 (seçilen) | 7,62 | 0,272 | 0,192 | 37,45 | 0,670 | **0,632** | 0,624 / 0,620 / 0,652 |
+| VRSBench 500 | ResNet-50 + hazır Türkçe GPT-2 | 6,99 | 0,261 | 0,161 | 36,76 | 0,660 | 0,532 | 0,546 / 0,511 / 0,538 |
+| RSICD 300 | ResNet-50 (seçilen) | 0,92 | 0,109 | 0,004 | 25,65 | 0,489 | **0,280** | 0,295 / 0,281 / 0,265 |
+| RSICD 300 | ResNet-50 + hazır Türkçe GPT-2 | 0,69 | 0,107 | 0,002 | 24,64 | 0,486 | 0,254 | 0,263 / 0,241 / 0,257 |
+
+| GPT-2'li model − ResNet-50, ana nesne F1 | Fark | %95 güven aralığı | Sonuç |
+|---|---:|---:|---|
+| VRSBench | −0,101 | −0,122 – −0,079 | daha düşük |
+| RSICD | −0,026 | −0,054 – 0,003 | ayırt edilemedi |
+
+- **Kurala göre "kazandırdı" yazılamaz.** VRSBench'te üç tohumun üçü de ResNet-50'nin en düşük tohumunun altında.
+- **Model görüntüye bakıyor:** yanlış görüntüyle F1 0,532'den 0,115'e iniyor (ResNet-50'de 0,134). Boş yanıt ve eğitim cümlesi kopyası yok.
+- **Daha tekdüze yazıyor:** 500 görüntüde ortalama 360 farklı metin (ResNet-50'de 472). "GoogleEarth" tohum 43'te 500 yanıtın 445'inde
+  geçiyor (ResNet-50'de 447).
+- **Neden düştüğü ölçülmedi.** Karşılaştırma tam eşit de değil: GPT-2 için 3 hız, ResNet-50 için 24 ayar denendi; bağlantı tek doğrusal
+  katman. Sonuç "hazır dil modelleri yararsız" demek değildir, "bu bağlama biçimi 4.500 örnekle kazandırmadı" demektir. Sınır gereği yeni
+  eğitim yapılmaz.
+- **Tez için:** önerideki sözü karşılayan ana sonuç ince ayarlı Qwen3-VL-4B'dir (Ç6). S1'in modeli değişmedi.
+
+Çıktılar Drive'da: `outputs/resnet50_gpt2/` (6 eğitimin ağırlığı ve özeti, `test/` metinleri, `son_test.json`).
 
 `notebooks/18_resnet50_gpt2.ipynb` (T4) ya da:
 
@@ -1174,6 +1211,64 @@ bakarak yaptı:
 
 - **CenterNet'li ilk rapora göre:** Üç kişiden ikisi artık bulunuyor. Trafik ışığının yaya sanılması ve pikapların sınıfı düzelmedi.
 - **Olay hatası güven sınırıyla elenemez:** yanlış sonucun skoru 0,94. Rapor olayı kesin bilgi gibi yazıyor.
+
+## Uydu görüntülerinde nesne tespiti (E6, Çağatay)
+
+**Karar (30 Aralık 2026): kullanıyoruz.** Uydu görüntülerinde Ultralytics'in DOTA v1 ile eğitilmiş hazır `yolo11m-obb.pt` modeli
+(15 sınıf, AGPL-3.0, biz eğitmedik), İHA videolarında bizim YOLO11m çalışır. Kanıt dosyasında `yolo11m-dota` yazar. Model eğik kutu
+üretir, kanıta onu çevreleyen düz kutu yazılır. Rapor yalnızca **uçak, gemi, depolama tankı, beyzbol sahası ve tenis kortu**
+sayısını kesin bildirir; öteki on sınıf bulunur ama sayısı BELİRSİZ kalır.
+
+```bash
+python -m src.detection.infer --config configs/detection_uydu.yaml --source g.png --dataset vrsbench --out kanit.json
+# S4, uydu görüntüleri (src.evidence.batch içinde):
+#   --image-cmd "python -m src.detection.infer --config configs/detection_uydu.yaml --source {media} --merge {in} --out {out}"
+python -m src.detection.satellite_eval --annotations Annotations_val.zip --images Images_val.zip --out outputs/uydu_tespit --visdrone <best.pt>
+```
+
+**Nasıl ölçüldü?** VRSBench'in kendi etiketleriyle; `vrs_eval_500` (ve içindeki `gold_40` görüntüleri) hiç kullanılmadı. Kutular
+eksik olduğu için doğru sayı "How many ... are visible?" sorularının cevabından alındı: 3.990 görüntü, 4.103 soru. Görüntüler ikiye
+bölündü, aynı büyük görüntünün parçaları aynı yarıda kaldı. Boyut (512 / 768 / 1024) ve sayım eşiği, ayar yarısında modelin
+görmediği görüntülerle seçildi (839 soru): **512 piksel, 0,55**. Adaylar birbirine yakındı (ilk altısı 0,464–0,474).
+
+Ölçüm yarısı. "En sık sayı": görüntüye bakmadan her sınıf için hep aynı sayıyı söylemek.
+
+| Görüntüler | Soru | Tam sayı | En çok 1 fark | En sık sayı | Varsa bulma | Kutuların bulunanı |
+|---|---:|---:|---:|---:|---:|---:|
+| DIOR (model görmedi) | 651 | %56 | %81 | %44 | %79 | %76 |
+| DOTA v2'de eklenenler (görmedi) | 118 | %4 | %28 | %28 | %19 | %37 |
+| DOTA v1, `P0000`–`P2805` (görmüş olabilir) | 1.155 | %42 | %76 | %37 | %70 | %77 |
+
+| Sınıf (modelin görmediği görüntüler) | Soru | Tam sayı | En sık sayı | Varsa bulma | Raporda kesin yazılan | Bunların doğrusu |
+|---|---:|---:|---:|---:|---:|---:|
+| Uçak | 47 | %83 | %51 | %96 | 45 | %87 |
+| Depolama tankı | 49 | %78 | %41 | %96 | 47 | %81 |
+| Beyzbol sahası | 41 | %76 | %56 | %88 | 36 | %86 |
+| Tenis kortu | 121 | %58 | %46 | %98 | 114 | %60 |
+| Gemi | 85 | %44 | %42 | %79 | 67 | %55 |
+| Taşıt (büyük + küçük) | 224 | %50 | %33 | %67 | – | – |
+| – aynı sorularda bizim İHA modeli | 224 | %19 | %33 | %45 | – | – |
+| Basketbol sahası | 35 | %69 | %60 | %74 | – | – |
+| Köprü | 53 | %15 | %55 | %27 | – | – |
+| Küçük taşıt | 84 | %1 | %27 | %18 | – | – |
+
+- **Veri karışması:** Modelin görmüş olabileceği DOTA v1 görüntülerinde sonuç, hiç görmediği DIOR'dan iyi değil. Ezber belirtisi yok;
+  gruplardaki sınıflar farklı olduğu için bu kesin bir kanıt da değildir.
+- **Asıl zayıflık küçük nesneler:** küçük taşıt sorularında model taşıtların çoğunu kaçırır; DOTA v2 grubunun düşük sonucu da büyük ölçüde bundan görünüyor.
+- **Tam sayı oranı bazı sınıflarda olduğundan düşük görünür.** Sayısı tutmayan 8 tenis kortu örneğinin 7'sinde kenarda yarım kalan ya da
+  cevapta sayılmayan kortlar da var ve model onları buluyor. Bu yüzden VRSBench'in cevabı da tam doğru kabul edilmemeli.
+- **Gözle bakış (24 görüntü, bakan yapay zekâ: Claude; insan değerlendirmesi değildir):** 9'unda sayı cevapla aynı, 1'inde model daha
+  doğru, 1'inde soru sorunlu (iki otomobile "large vehicle" denmiş), 13'ünde model eksik. Kaçırılanlar: büyük savaş
+  gemisi, uzun köprü, basketbol sahaları, küçük taşıtlar.
+- **Ölçülemeyen:** Olmayan nesneyi "var" deme oranı. "Hiç yok" cevaplı uygun soru yalnızca birkaç tane.
+- **İlk sonuçtan sonra eklenen iki kural** (boyutu ve sayım eşiğini değiştirmedi): kutu eşleşmesinde merkez koşulu ve kesin yazmak için
+  "ayar yarısındaki en az 20 sayının yarısı doğru" koşulu. Kesin yazılanların doğruluğu bu yüzden tamamen tarafsız bir ölçüm değildir.
+- **S4 için dikkat (Özkan):** Rapor, betimlemedeki sayı tespitle çelişince cümleyi BELİRSİZ yapar ve bunu güven sınırı `null` olan
+  sınıflarda da yapar. Model köprüyü ve küçük taşıtı sık kaçırdığı için doğru bir "iki köprü" cümlesi de BELİRSİZ olabilir.
+  `src/report/r1.py` içinde `null` sınıfların çelişki sayılmaması önerilir; karar Özkan'ın.
+
+Çıktılar Drive `outputs/uydu_tespit/`: `sonuc.json`, her boyutun tahminleri, bakılan görüntüler (`goz_*.jpg`) ve örnek kanıt
+(`ornek_08262/kanit.json`: iki uçak, rapor "Uçak: 2 adet").
 
 ## YOLO sürümleri: YOLO11, YOLO12 ve YOLO26
 
