@@ -173,7 +173,10 @@ def run_one(a, cfg: dict, name: str, version: str, seed: int, data: dict) -> dic
               "device": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"}
     record.parent.mkdir(parents=True, exist_ok=True)
     atomic_json(record, result)
-    shutil.rmtree(mirror)  # yarım eğitimin kopyası; kalıcı ağırlık agirliklar/ altında
+    try:
+        shutil.rmtree(mirror)  # yarım eğitimin kopyası; kalıcı ağırlık agirliklar/ altında
+    except OSError as error:  # Drive klasörü göstermeyebilir; puan yazıldı, sıradaki eğitim beklemesin
+        print(f"Uyarı: {mirror} silinemedi ({error}). Sonuç kaydedildi, sıradaki eğitime geçiliyor.", flush=True)
     print(f"{name}: mAP50-95 {result['map50_95']:.4f}, en iyi tur {result['best_epoch']}", flush=True)
     return result
 
