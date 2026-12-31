@@ -80,7 +80,7 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 | No | İş | Neyi bekliyor |
 |---|---|---|
 | **Şimdi** | | |
-| Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | – (Ç6 bitti) |
+| Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | Metinler hazır (31 Aralık): AS1, AS2, AS5 yanıtları, altı örnek ve demo. Şekil, demo raporları: Drive `outputs/tez_ornekler/`. Kalan: Çağatay'ın altı örneğin değerlendirmesini görüntülere bakarak onaylaması, Özkan'ın teze eklemesi |
 | E1 (payın) | 1280 piksel ve P2, tohum 44 (2 eğitim, yaklaşık 3,5 saat) | **Sürüyor** (31 Aralık akşamı başladı) |
 | **Bekleyen** | | |
 | E1 (payın, son) | Seçilen model, 20 tur, tohum 44 | Boyut kararı (Özkan) |
@@ -94,7 +94,7 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 | **En son (tez)** | | |
 | Ç10 | Tezde kendi bölümlerini gözden geçir (olay bölümü 2.4.4 de sende) | – |
 
-S3 yeniden üretildi, YOLO payı sürüyor. Sıradaki iş Ç14.
+S3 yeniden üretildi, YOLO payı sürüyor, Ç14'ün metinleri onay bekliyor.
 
 ---
 

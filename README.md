@@ -1252,6 +1252,16 @@ python -m src.events.compare_clip --current <mevcut classifier.joblib> --out <Dr
 Çıktılar Drive `outputs/events/buyuk_clip/`: `sonuc.json`, arama tabloları, test olasılıkları, `classifier_clip-vit-large-patch14.joblib`
 (`src.events.predict --model` ile doğrudan çalışır).
 
+### Tez ve demo örnekleri (Ç14, 31 Aralık 2026)
+
+`gold_40` dışından altı örnek: iyi 10483_0000, 09577_0000 (VRSBench), Fire_003 (CapERA); hatalı P0019_0004 (VRSBench), park_66 (RSICD),
+TrafficCollision_034 (CapERA). Aday listesi sabit tohumla ve ana nesne F1'iyle çıkarıldı, son seçimi ve değerlendirmeyi görüntülere bakarak
+yapay zekâ (Claude) yaptı; başarı oranını temsil etmezler. Şekil ve demo raporları Drive `outputs/tez_ornekler/`.
+
+- **Ölçünün sınırı:** 09577_0000'da model soğutma kulesini doğru gördü, referans "baca" dediği için ana nesne F1 sıfır.
+- **Raporda kalan hatalar:** Uydu modeli aynı soğutma kulesini "depolama tankı" saydı (0,55) ve rapor kesin yazdı. 06891_0000'da betimleme
+  üç yapının her birinde "birer tekne" diyor, tespit 6 gemi buluyor; çelişki kuralı "birer" ifadesini yakalamadı.
+
 ## Uydu görüntülerinde nesne tespiti (E6, Çağatay)
 
 **Karar (30 Aralık 2026): kullanıyoruz.** Uydu görüntülerinde Ultralytics'in DOTA v1 ile eğitilmiş hazır `yolo11m-obb.pt` modeli
