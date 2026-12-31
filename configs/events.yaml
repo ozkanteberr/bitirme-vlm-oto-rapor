@@ -12,7 +12,7 @@ paths: configs/paths.yaml
 extract_dir: /content/data/capera          # ERA_Dataset.zip buraya açılır
 out_dir: /content/drive/MyDrive/Bitirme_Projesi/outputs/events
 
-clip_model: openai/clip-vit-base-patch16   # E12: openai/clip-vit-large-patch14 daha iyi çıktı; geçiş kararı bekleniyor (README)
+clip_model: openai/clip-vit-large-patch14  # E12, 31 Aralık 2026: clip-vit-base-patch16 yerine (README, "Daha büyük CLIP")
 n_frames: 8
 batch_size: 64
 
@@ -25,9 +25,11 @@ classifier:
 # doğrusal sınıflandırıcı train içinde 5 katlı CV makro-F1 ile, sıfır-atış istemi train makro-F1 ile seçilir;
 # test yalnızca seçilen ayarla bir kez ölçülür. Kare başı özellikler tek sefer n_frames_max kareyle çıkarılır
 # (features.py --per-frame), daha az kare bu örneklemden eşit aralıkla alınır.
-# Seçilen (2026-12-16, thesis/figures/data/olay_ayar_*): LR 16 kare, ortalama, C=300, ağırlıksız
+# Eski model, ViT-B/16 (2026-12-16, thesis/figures/data/olay_ayar_*): LR 16 kare, ortalama, C=300, ağırlıksız
 #   (CV makro-F1 0.927); sıfır-atış 16 kare, "an aerial drone video frame of {}".
-#   Rapor hattında tune.py'nin classifier.joblib'i kullanılır (kare sayısı ve birleştirme içinde).
+# Kullanılan model, ViT-L/14 (E12, src/events/compare_clip.py): aynı ayar seçildi (CV makro-F1 0.953).
+#   Rapor hattında outputs/events/buyuk_clip/classifier_clip-vit-large-patch14.joblib kullanılır
+#   (CLIP adı, kare sayısı ve birleştirme dosyanın içinde).
 tune:
   n_frames_max: 16
   n_frames: [2, 4, 8, 16]

@@ -338,7 +338,7 @@ S2 de aynı 35 örnekle hazır: `outputs/kanit/S2/`. Görüntüler 500'lük koş
 `src.eval.systems` girdi denetiminden geçti. S3–S5 bu betimlemeleri değiştirmeden kullanır; `export_records check` bunu denetler.
 Beş VisDrone dizisi seçildi (yukarıda), `gold_40.txt` listesine henüz eklenmedi.
 
-**S3 (30 Aralık 2026):** 35 örnek hazır, Drive `outputs/kanit/S3/`. 15 CapERA videosuna olay sonucu eklendi, 20 görüntü S2'den aynen
+**S3 (30 Aralık 2026, eski olay modeliyle; büyük CLIP'le yeniden üretilecek):** 35 örnek hazır, Drive `outputs/kanit/S3/`. 15 CapERA videosuna olay sonucu eklendi, 20 görüntü S2'den aynen
 kopyalandı; `export_records check` geçti, betimlemeler S2 ile birebir aynı. Olay 15 videonun 12'sinde dosya adındaki sınıfla aynıdır;
 farklı olanlar: CarRacing_013 → tarla sürme (0,45), Mudslide_036 → sel (0,52), Swimming_008 → parti (0,46). Bu sonuçlara bakılarak hiçbir
 ayar değiştirilmedi. Listeyi `src.evidence.batch` işler; yarıda kalırsa biten örnekleri atlar. S4 ve S5'te de kullanılabilir:
@@ -1196,7 +1196,7 @@ python -m src.captioning.gpt2_trial olc  $G --outputs <Drive>/outputs
 
 ## Olay sınıflandırıcısı ve olaylı ilk rapor (Çağatay)
 
-**Sınıflandırıcı (E17, 30 Aralık 2026):** Asıl dosya ekip klasöründe: `outputs/events/2026-12-16_clip-vit-base-patch16_ayar/classifier.joblib`
+**Sınıflandırıcı (E17, 30 Aralık 2026; 31 Aralık'ta yerine büyük CLIP geçti, aşağıda):** Asıl dosya ekip klasöründe: `outputs/events/2026-12-16_clip-vit-base-patch16_ayar/classifier.joblib`
 (16 kare, ortalama, C=300, ağırlıksız). Yanında sonuç dosyası olmadığı için 1.391 test videosunun özellikleri yeniden çıkarılıp ölçüldü:
 doğruluk 0,8167 (1.136 doğru), makro-F1 0,8275, ilk üçte 0,9432. Tezdeki değerlerle aynıdır; ayar araması yinelenmedi. En zayıf sınıflar
 koşu (F1 0,483) ve trafik kazası (0,630). Kare başı özellikler `outputs/events/features/` içinde, E12'de yeniden kullanılabilir.
@@ -1219,17 +1219,19 @@ bakarak yaptı:
 
 ### Daha büyük CLIP (E12, 31 Aralık 2026)
 
-**Sonuç: büyük model belirgin olarak daha iyi, önerilir.** Kullanıma geçiş Özkan'ın onayını bekliyor; S3 dosyaları henüz eski modelledir.
+**Sonuç: büyük model belirgin olarak daha iyi; sistemde artık o kullanılıyor (Özkan'ın kararı, 31 Aralık).** Dosyası:
+`outputs/events/buyuk_clip/classifier_clip-vit-large-patch14.joblib`. Eğitim videolarındaki çapraz doğrulamada da öndeydi (0,9526 ve 0,9266).
+Drive'daki S3 dosyaları henüz eski modelledir, yeniden üretilecek; S4 ve S5 yeni S3'ten başlar.
 Kurallar sonuçlardan önce yazıldı: ayarlar yalnızca eğitim videolarında (1.473) 5 katlı çapraz doğrulamayla seçildi, 1.391 test videosu
 bir kez ölçüldü. Deneme sayısı iki modelde aynı (312 ayar). Büyük model `openai/clip-vit-large-patch14`.
 
 | Model | Çapraz doğrulama makro-F1 | Test doğruluğu | Test makro-F1 | İlk üçte | Koşu F1 | Trafik kazası F1 | CLIP süresi (16 kare, T4) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Kullandığımız (ViT-B/16) | – | 0,8167 | 0,8275 | 0,9432 | 0,483 | 0,630 | 0,12 sn |
+| Önceki (ViT-B/16) | – | 0,8167 | 0,8275 | 0,9432 | 0,483 | 0,630 | 0,12 sn |
 | ViT-B/16, yeniden aranan | 0,9266 | 0,8174 | 0,8284 | 0,9432 | 0,467 | 0,645 | 0,12 sn |
 | **ViT-L/14** | **0,9526** | **0,8555** | **0,8625** | **0,9662** | **0,553** | **0,703** | 0,22 sn |
 
-- **Fark (ViT-L/14 − kullandığımız, aynı videolar):** makro-F1 +0,035 (%95 aralık 0,017–0,053), doğruluk +0,039 (0,022–0,056). Büyük
+- **Fark (ViT-L/14 − önceki, aynı videolar):** makro-F1 +0,035 (%95 aralık 0,017–0,053), doğruluk +0,039 (0,022–0,056). Büyük
   model 97 videoda tek başına doğru, eski model 43 videoda.
 - **Hareket özelliği işe yaramadı:** Art arda gelen kareler arasındaki fark (`mean_diff`) iki modelde de düz ortalamayı geçmedi
   (0,9238 ve 0,9266; 0,9495 ve 0,9526). İkisinde de seçilen: 16 kare, ortalama, C=300, ağırlıksız.
