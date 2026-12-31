@@ -43,10 +43,10 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | Ç8 (ön inceleme) | Uydurma bilgilerin sayılması | 50 görüntünün 27'sinde, 25 videonun 5'inde en az bir hata. İşaretlemeyi yapay zekâ yaptı; insan işaretlemesi bekleniyor |
 | E17 | Olay sınıflandırıcı dosyası | Bitti: asıl dosya ekip klasöründe (`outputs/events/2026-12-16_clip-vit-base-patch16_ayar/`), 1.391 test videosunda 0,817 ve 0,827 aynen çıktı |
 | E2 | Olay adımı da olan ilk rapor | Bitti: `outputs/ilk_rapor/TrafficCollision_034/hat/`. Olay yanlış ve güvenli: kazaya "polis kovalamacası" (0,94). Hata listesi README'de |
-| E10 (S3, 35 örnek) | S3 kanıt dosyaları | Bitti: `outputs/kanit/S3/`, betimlemeler S2 ile aynı. Olay 15 videonun 12'sinde doğru. Betik: `src/evidence/batch.py`. Kalan: büyük CLIP'le yeniden üretim (aşağıda), 5 VisDrone dizisi (Ç9'dan sonra) |
+| E10 (S3, 35 örnek) | S3 kanıt dosyaları | Bitti: `outputs/kanit/S3/`, betimlemeler S2 ile aynı. 31 Aralık'ta büyük CLIP'le yeniden üretildi: olay 15 videonun 14'ünde doğru (eskisi 12). Betik: `src/evidence/batch.py`. Kalan: 5 VisDrone dizisi (Ç9'dan sonra) |
 | Ç12 | ResNet-50 + hazır Türkçe GPT-2 | Bitti: kazandırmadı. VRSBench ana nesne F1 0,532, ResNet-50'de 0,632 (fark −0,101; −0,122 – −0,079). RSICD'de ayırt edilemedi. 6 eğitim Drive'da: `outputs/resnet50_gpt2/` |
 | E6 | Uydu görüntüleri için tespit modeli | Bitti: hazır DOTA modeli (`configs/detection_uydu.yaml`) kullanılacak. Görmediği DIOR görüntülerinde sayı %56 tam doğru. Uçak, gemi, depolama tankı, beyzbol sahası ve tenis kortu kesin yazılır; küçük taşıt ve köprüde zayıf. Drive: `outputs/uydu_tespit/` |
-| E12 | Olay için daha büyük CLIP modeli | Bitti: ViT-L/14 daha iyi. 1.391 test videosunda makro-F1 0,828 → 0,863 (fark 0,035; 0,017–0,053), doğruluk 0,817 → 0,856. Kareler arası fark özelliği kazandırmadı. **Karar (31 Aralık): büyük modele geçildi** |
+| E12 | Olay için daha büyük CLIP modeli | Bitti: ViT-L/14 daha iyi. 1.391 test videosunda makro-F1 0,828 → 0,863 (fark 0,035; 0,017–0,053), doğruluk 0,817 → 0,855. Kareler arası fark özelliği kazandırmadı. **Karar (31 Aralık): büyük modele geçildi** |
 
 **Ölçülen sonuçlar**
 
@@ -80,9 +80,8 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 | No | İş | Neyi bekliyor |
 |---|---|---|
 | **Şimdi** | | |
-| E10 (S3, yeni olay modeli) | 35 örneğin S3 dosyalarını büyük CLIP'le yeniden üret | – (karar verildi, 31 Aralık) |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | – (Ç6 bitti) |
-| E1 (payın) | 1280 piksel ve P2, tohum 44 (2 eğitim, yaklaşık 3,5 saat) | – (karar verildi: YOLO26m, bugünkü ayar) |
+| E1 (payın) | 1280 piksel ve P2, tohum 44 (2 eğitim, yaklaşık 3,5 saat) | **Sürüyor** (31 Aralık akşamı başladı) |
 | **Bekleyen** | | |
 | E1 (payın, son) | Seçilen model, 20 tur, tohum 44 | Boyut kararı (Özkan) |
 | Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | 5 dizinin `gold_40.txt` listesine eklenmesi (Özkan); videolar hazır |
@@ -95,7 +94,7 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 | **En son (tez)** | | |
 | Ç10 | Tezde kendi bölümlerini gözden geçir (olay bölümü 2.4.4 de sende) | – |
 
-Sıradaki iş S3'ün yeniden üretimi (kısa sürer, S4 ve S5 onu bekliyor). Hemen ardından YOLO payını başlat; eğitim sürerken Ç14'ü yazabilirsin.
+S3 yeniden üretildi, YOLO payı sürüyor. Sıradaki iş Ç14.
 
 ---
 
@@ -195,7 +194,7 @@ Aynı 200 CapERA videosunu `--video-mode frames` ile, **ayrı bir klasöre** ça
 
 **Bitti (31 Aralık).** Sonuç README'de ("Daha büyük CLIP"). Özkan 31 Aralık'ta büyük modele geçmeyi onayladı; `configs/events.yaml` güncellendi.
 
-**Sana kalan: S3'ü yeniden üret (E10).** Betimlemeler değişmez.
+**S3 yeniden üretildi (31 Aralık).** Betimlemeler değişmedi, denetim geçti. İzlenen adımlar:
 1. Drive'da `outputs/kanit/S3/` klasörünün adını `S3_eski_clip` yap; silme.
 2. README'deki S3 komutunu ("S3" bölümü) boş `S3` klasörüne çalıştır; `<classifier.joblib>` yerine `outputs/events/buyuk_clip/classifier_clip-vit-large-patch14.joblib` yaz.
 3. `src.evidence.export_records check` ile betimlemelerin S2'yle aynı kaldığını denetle.

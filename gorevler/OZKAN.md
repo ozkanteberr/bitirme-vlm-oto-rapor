@@ -214,5 +214,5 @@ Kod `main`'de (`src/report/stream.py`), nesne kimlikleri ara raporlarda korunuyo
 
 | Bekleyen | Kimden | Ne |
 |---|---|---|
-| Özkan | Çağatay | Büyük CLIP'le yeniden üretilen S3 dosyaları (E10); S4 ve S5 onlardan başlar. Liste işleyen betik ve uydu tespit modeli (E6) hazır |
+| Özkan | Çağatay | Büyük CLIP'le yeniden üretilen S3 dosyaları (E10): **hazır (31 Aralık)**, `outputs/kanit/S3/`; S4 ve S5 onlardan başlar. Liste işleyen betik ve uydu tespit modeli (E6) hazır |
 | Çağatay | Özkan | 5 VisDrone dizisi ve videoları (E5), uydurma işaretlemesi (Ç8), S4 ve S5 dosyaları (E16) |

@@ -338,10 +338,12 @@ S2 de aynı 35 örnekle hazır: `outputs/kanit/S2/`. Görüntüler 500'lük koş
 `src.eval.systems` girdi denetiminden geçti. S3–S5 bu betimlemeleri değiştirmeden kullanır; `export_records check` bunu denetler.
 Beş VisDrone dizisi seçildi (yukarıda), `gold_40.txt` listesine henüz eklenmedi.
 
-**S3 (30 Aralık 2026, eski olay modeliyle; büyük CLIP'le yeniden üretilecek):** 35 örnek hazır, Drive `outputs/kanit/S3/`. 15 CapERA videosuna olay sonucu eklendi, 20 görüntü S2'den aynen
-kopyalandı; `export_records check` geçti, betimlemeler S2 ile birebir aynı. Olay 15 videonun 12'sinde dosya adındaki sınıfla aynıdır;
-farklı olanlar: CarRacing_013 → tarla sürme (0,45), Mudslide_036 → sel (0,52), Swimming_008 → parti (0,46). Bu sonuçlara bakılarak hiçbir
-ayar değiştirilmedi. Listeyi `src.evidence.batch` işler; yarıda kalırsa biten örnekleri atlar. S4 ve S5'te de kullanılabilir:
+**S3 (31 Aralık 2026, büyük CLIP'le):** 35 örnek hazır, Drive `outputs/kanit/S3/`. 15 CapERA videosuna olay sonucu eklendi, 20 görüntü
+S2'den aynen kopyalandı; `export_records check` geçti, betimlemeler S2 ile birebir aynı. Olay 15 videonun 14'ünde dosya adındaki
+sınıfla aynıdır (eski modelde 12). Farklı olan tek video Swimming_008 → olay yok (0,46); güveni 0,50'nin altında olduğu için raporda
+BELİRSİZ kalır. 15 video azdır, bu sayı başarı ölçüsü değildir; ölçü 1.391 test videosudur (E12). Bu sonuçlara bakılarak hiçbir ayar
+değiştirilmedi. Eski dosyalar `outputs/kanit/S3_eski_clip/` içinde duruyor. Listeyi `src.evidence.batch` işler; yarıda kalırsa biten
+örnekleri atlar. S4 ve S5'te de kullanılabilir:
 
 ```bash
 python -m src.evidence.batch --reference <kanit>/S2 --out <kanit>/S3 --media <ERA klasörü>/Videos/Test \
@@ -1221,7 +1223,7 @@ bakarak yaptı:
 
 **Sonuç: büyük model belirgin olarak daha iyi; sistemde artık o kullanılıyor (Özkan'ın kararı, 31 Aralık).** Dosyası:
 `outputs/events/buyuk_clip/classifier_clip-vit-large-patch14.joblib`. Eğitim videolarındaki çapraz doğrulamada da öndeydi (0,9526 ve 0,9266).
-Drive'daki S3 dosyaları henüz eski modelledir, yeniden üretilecek; S4 ve S5 yeni S3'ten başlar.
+S3 dosyaları 31 Aralık'ta bu modelle yeniden üretildi; S4 ve S5 onlardan başlar.
 Kurallar sonuçlardan önce yazıldı: ayarlar yalnızca eğitim videolarında (1.473) 5 katlı çapraz doğrulamayla seçildi, 1.391 test videosu
 bir kez ölçüldü. Deneme sayısı iki modelde aynı (312 ayar). Büyük model `openai/clip-vit-large-patch14`.
 
