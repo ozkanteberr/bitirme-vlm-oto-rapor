@@ -11,9 +11,9 @@ Uzun eğitimler üç bilgisayarda aynı anda çalışacak. Bu listede yalnızca 
 | **Sonra** | | | |
 | E1-a | YOLO ayar araması: iki öğrenme hızı, iki sürümde | 4 | **Bitti** (30 Aralık) |
 | E1-b | YOLO11m'in en iyi ayarını tohum 43 ve 44 ile doğrula | 2 | **Bitti** (31 Aralık, Özkan'ın oturumunda) |
-| E1-c | 1280 piksel ve P2, tohum 43 | 2 | – (**şimdi**; sürüm kararı verildi) |
-| E1-ara | Bugünkü ayarlı YOLO11m, 20 tur, tohum 43 | 1 | E1-c'den sonra, karar beklemez |
-| E1-d | Seçilen model, 20 tur, tohum 43 | 1 | E1-c ve boyut kararı (Özkan) |
+| E1-c | 1280 piksel ve P2, tohum 43 | 2 | **Özkan'ın oturumunda sürüyor** (31 Aralık); çalıştırma |
+| E1-ara | Bugünkü ayarlı YOLO11m, 20 tur, tohum 43 | 1 | – (**şimdi**; karar beklemez) |
+| E1-d | Seçilen model, 20 tur, tohum 43 | 1 | Boyut kararı (Özkan) |
 
 ## Başlamadan önce
 
@@ -48,7 +48,9 @@ CenterNet biter bitmez başlayabilirsin. `notebooks/16_yolo_ayar_arama.ipynb` de
 
 **E1-b bitti (31 Aralık), Özkan'ın oturumunda yapıldı.** 16 numaralı defterde yapacak işin kalmadı; `dogrula` hücresini çalıştırma. Karar: **YOLO26m, bugünkü ayar**.
 
-**Sıradaki işin E1-c:** 17 numaralı defterde 1280 piksel ve P2, tohum 43 (2 eğitim, toplam yaklaşık 3,5 saat). Boyut kararı üç kişinin eğitimini bekliyor, bu yüzden E1-ara'dan önce yap. E1-ara'ya zaten başladıysan bölme, bitince E1-c'ye geç.
+**E1-c Özkan'ın oturumunda sürüyor (31 Aralık).** 17 numaralı defterin 3. bölümündeki `egit('boyut')` hücresini çalıştırma; aynı eğitim iki yerde sürerse Drive'daki yarım kayıt bozulur.
+
+**Sıradaki işin E1-ara:** 17 numaralı defterde bugünkü ayarlı YOLO11m, 20 tur, tohum 43 (1 eğitim, yaklaşık 2 saat). Boyut kararını beklemez. Eğitim boyunca bilgisayar uyumasın; uyursa Colab oturumu kapanıyor.
 
 `yolo_ayar/suren/` içindeki aynı adlı eski klasörleri şimdilik silme.
 
@@ -58,7 +60,7 @@ CenterNet biter bitmez başlayabilirsin. `notebooks/16_yolo_ayar_arama.ipynb` de
 - **E1-a:** AdamW, hız 0,00024 ve 0,0021; YOLO26m ve YOLO11m; tohum 42, 10 tur. Başka hiçbir ayar değişmez.
 - **E1-ara:** `notebooks/17_yolo_boyut_tam.ipynb` defterini aç, T4 seç, `KISI = 'eyup'` yaz, 2. bölümün sonuna kadar çalıştır. Yaklaşık 2 saat.
 - **E1-b (bitti):** YOLO11m'in aramada en iyi çıkan ayarı (AdamW, hız 0,00024); tohum 43 ve 44, 10 tur.
-- **E1-c:** `notebooks/17_yolo_boyut_tam.ipynb`, T4, `KISI = 'eyup'`. Kurulum ve 1. bölümü (veri) çalıştır, 2. bölümü atla, 3. bölümdeki `egit('boyut')` hücresini çalıştır. YOLO26m, 1280 piksel ve küçük nesne katmanı (P2), tohum 43; ikisini art arda yapar.
+- **E1-c (Özkan'da):** YOLO26m, 1280 piksel ve küçük nesne katmanı (P2), tohum 43.
 - **E1-d:** 17 numaralı defterin 4. bölümü. Seçilen model, 20 tur, tohum 43.
 
 Ara puana bakıp deneme ekleme, çıkarma veya ayar değiştirme. Bir eğitim yarım kalırsa haber ver; başkası aynı eğitimi senden habersiz başlatmasın.
