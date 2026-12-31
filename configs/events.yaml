@@ -12,7 +12,7 @@ paths: configs/paths.yaml
 extract_dir: /content/data/capera          # ERA_Dataset.zip buraya açılır
 out_dir: /content/drive/MyDrive/Bitirme_Projesi/outputs/events
 
-clip_model: openai/clip-vit-base-patch16   # büyük model denemesi: openai/clip-vit-large-patch14
+clip_model: openai/clip-vit-base-patch16   # E12: openai/clip-vit-large-patch14 daha iyi çıktı; geçiş kararı bekleniyor (README)
 n_frames: 8
 batch_size: 64
 

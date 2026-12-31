@@ -1217,6 +1217,37 @@ bakarak yaptı:
 - **CenterNet'li ilk rapora göre:** Üç kişiden ikisi artık bulunuyor. Trafik ışığının yaya sanılması ve pikapların sınıfı düzelmedi.
 - **Olay hatası güven sınırıyla elenemez:** yanlış sonucun skoru 0,94. Rapor olayı kesin bilgi gibi yazıyor.
 
+### Daha büyük CLIP (E12, 31 Aralık 2026)
+
+**Sonuç: büyük model belirgin olarak daha iyi, önerilir.** Kullanıma geçiş Özkan'ın onayını bekliyor; S3 dosyaları henüz eski modelledir.
+Kurallar sonuçlardan önce yazıldı: ayarlar yalnızca eğitim videolarında (1.473) 5 katlı çapraz doğrulamayla seçildi, 1.391 test videosu
+bir kez ölçüldü. Deneme sayısı iki modelde aynı (312 ayar). Büyük model `openai/clip-vit-large-patch14`.
+
+| Model | Çapraz doğrulama makro-F1 | Test doğruluğu | Test makro-F1 | İlk üçte | Koşu F1 | Trafik kazası F1 | CLIP süresi (16 kare, T4) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Kullandığımız (ViT-B/16) | – | 0,8167 | 0,8275 | 0,9432 | 0,483 | 0,630 | 0,12 sn |
+| ViT-B/16, yeniden aranan | 0,9266 | 0,8174 | 0,8284 | 0,9432 | 0,467 | 0,645 | 0,12 sn |
+| **ViT-L/14** | **0,9526** | **0,8555** | **0,8625** | **0,9662** | **0,553** | **0,703** | 0,22 sn |
+
+- **Fark (ViT-L/14 − kullandığımız, aynı videolar):** makro-F1 +0,035 (%95 aralık 0,017–0,053), doğruluk +0,039 (0,022–0,056). Büyük
+  model 97 videoda tek başına doğru, eski model 43 videoda.
+- **Hareket özelliği işe yaramadı:** Art arda gelen kareler arasındaki fark (`mean_diff`) iki modelde de düz ortalamayı geçmedi
+  (0,9238 ve 0,9266; 0,9495 ve 0,9526). İkisinde de seçilen: 16 kare, ortalama, C=300, ağırlıksız.
+- **25 sınıfın 22'sinde F1 arttı.** Gerileyenler: araba yarışı (0,810 → 0,757), parti, deprem sonrası hasar.
+- **Koşu hâlâ en zayıf sınıf:** 86 koşu videosunun 34'ü doğru; 19'u geçit töreni, 15'i "olay yok" sanılıyor.
+- **Güvenli hatalar bitmedi:** Yanlış sayısı 255'ten 201'e indi, ama güveni 0,90 ve üstü olan yanlışlar 43'ten 52'ye çıktı. Olay hatası
+  bu modelde de yalnızca güven sınırıyla elenemez.
+- **Süre:** Video başına asıl zaman kareleri okumaktır (yaklaşık 1,4 sn), büyük modelin eklediği 0,1 sn'dir.
+
+```bash
+for m in openai/clip-vit-base-patch16 openai/clip-vit-large-patch14; do for s in train test; do
+  python -m src.events.features --per-frame --clip-model $m --split $s; done; done
+python -m src.events.compare_clip --current <mevcut classifier.joblib> --out <Drive>/outputs/events/buyuk_clip
+```
+
+Çıktılar Drive `outputs/events/buyuk_clip/`: `sonuc.json`, arama tabloları, test olasılıkları, `classifier_clip-vit-large-patch14.joblib`
+(`src.events.predict --model` ile doğrudan çalışır).
+
 ## Uydu görüntülerinde nesne tespiti (E6, Çağatay)
 
 **Karar (30 Aralık 2026): kullanıyoruz.** Uydu görüntülerinde Ultralytics'in DOTA v1 ile eğitilmiş hazır `yolo11m-obb.pt` modeli
