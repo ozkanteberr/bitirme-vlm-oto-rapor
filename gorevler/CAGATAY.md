@@ -46,6 +46,7 @@ README'deki karar bölümünü düzeltmişsin, tamam.
 | E10 (S3, 35 örnek) | S3 kanıt dosyaları | Bitti: `outputs/kanit/S3/`, betimlemeler S2 ile aynı. Olay 15 videonun 12'sinde doğru. Betik: `src/evidence/batch.py`. Kalan: 5 VisDrone dizisi (Ç9'dan sonra) |
 | Ç12 | ResNet-50 + hazır Türkçe GPT-2 | Bitti: kazandırmadı. VRSBench ana nesne F1 0,532, ResNet-50'de 0,632 (fark −0,101; −0,122 – −0,079). RSICD'de ayırt edilemedi. 6 eğitim Drive'da: `outputs/resnet50_gpt2/` |
 | E6 | Uydu görüntüleri için tespit modeli | Bitti: hazır DOTA modeli (`configs/detection_uydu.yaml`) kullanılacak. Görmediği DIOR görüntülerinde sayı %56 tam doğru. Uçak, gemi, depolama tankı, beyzbol sahası ve tenis kortu kesin yazılır; küçük taşıt ve köprüde zayıf. Drive: `outputs/uydu_tespit/` |
+| E12 | Olay için daha büyük CLIP modeli | Bitti: ViT-L/14 daha iyi. 1.391 test videosunda makro-F1 0,828 → 0,863 (fark 0,035; 0,017–0,053), doğruluk 0,817 → 0,856. Kareler arası fark özelliği kazandırmadı. S3'te kullanılması Özkan'ın kararını bekliyor |
 
 **Ölçülen sonuçlar**
 
@@ -87,7 +88,6 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 | Ç8 | Uydurma incelemesini ve `rapor_b` işaretlemesini insan kontrolüyle tamamla | Özkan'ın işaretlemesi |
 | **Daha sonra** | | |
 | Ç11 | Videoyu bütün göndermekle 8 kare göndermeyi karşılaştır | Kredi harcar, önce ekibe sor |
-| E12 | Olay sınıflandırmada daha büyük CLIP modelini dene | – |
 | E16 | Hata örneklerini ve şekilleri hazırla | E9 ve E10 (Özkan) |
 | Ç13 | İnsan değerlendirmesine katıl | Beş sürümün çıktıları |
 | **En son (tez)** | | |
@@ -188,6 +188,9 @@ Aynı 200 CapERA videosunu `--video-mode frames` ile, **ayrı bir klasöre** ça
 **Bitti sayılması için:** İki yöntemin puanı ve harcadığı token yan yana.
 
 ### E12. Olay sınıflandırmada daha büyük CLIP modelini dene
+
+**Bitti (31 Aralık).** Sonuç README'de ("Daha büyük CLIP"). Özkan onaylarsa S3 dosyaları yeni sınıflandırıcıyla yeniden üretilir; betimlemeler değişmez.
+
 `configs/events.yaml` içinde `openai/clip-vit-large-patch14` seçeneği yazılı ama denenmedi. Seçimi yine yalnızca eğitim videolarıyla yap, testte bir kez ölç. Özellikle zayıf sınıflara bak: koşu (F1 0,48) ve trafik kazası (0,63). Karelerin ortalaması hareketi kaybediyor olabilir; art arda gelen kareler arasındaki farkı da özellik olarak dene. Büyük model daha iyi çıkarsa S3 dosyalarını değiştirmeden önce Özkan'a yaz.
 **Bitti sayılması için:** İki CLIP modelinin doğruluk ve makro-F1 değerleri, süreleriyle birlikte tabloda.
 

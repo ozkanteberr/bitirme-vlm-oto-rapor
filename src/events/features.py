@@ -62,9 +62,11 @@ def main(argv=None) -> int:
     ap.add_argument("--limit", type=int, help="yalnızca ilk N video (hızlı deneme)")
     ap.add_argument("--per-frame", action="store_true",
                     help="kare başı özellikleri tune.n_frames_max kareyle kaydet (tune.py için)")
+    ap.add_argument("--clip-model", help="config'teki clip_model yerine (ör. openai/clip-vit-large-patch14)")
     args = ap.parse_args(argv)
 
     cfg = load_config(args.config)
+    cfg["clip_model"] = args.clip_model or cfg["clip_model"]
     paths = load_config(cfg["paths"])
     out = feature_path(cfg, args.split, args.per_frame)
     if out.exists() and not args.limit:
