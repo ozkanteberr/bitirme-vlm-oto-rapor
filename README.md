@@ -1455,7 +1455,7 @@ aramasındaki payı biten hemen ona geçer.
 | 2. Ayar araması, YOLO26m ve YOLO11m, tohum 42 (10 eğitim) | Ölçek 0,9 ve mixup 0,1; iki sürümde (4) | MuSGD 0,01; iki sürümde (2) | AdamW 0,00024 ve 0,0021; iki sürümde (4) |
 | Ara iş: bugünkü ayarlı YOLO11m, 20 tur (3 eğitim) | Tohum 42 | Tohum 44 | Tohum 43 |
 | 3. Doğrulama, tohum 43 ve 44 (4 eğitim) | YOLO26m (2), YOLO11m (2; 31 Aralık'ta Eyüp'ten geçti) | – | – |
-| 4. 1280 piksel (3 eğitim; YOLO26 seçilirse P2 için 3 daha) | Tohum 42 | Tohum 44 | Tohum 43 |
+| 4. 1280 piksel ve P2 (6 eğitim) | Tohum 42 (2), tohum 43 (2; 31 Aralık'ta Eyüp'ten geçti) | Tohum 44 (2) | – |
 | 5. Seçilen model, 20 tur (3 eğitim) | Tohum 42 | Tohum 44 | Tohum 43 |
 
 Sonuçların karşılaştırılabilir kalması için:
