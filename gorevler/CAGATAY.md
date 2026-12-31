@@ -82,9 +82,10 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 | **Şimdi** | | |
 | E10 (S3, yeni olay modeli) | 35 örneğin S3 dosyalarını büyük CLIP'le yeniden üret | – (karar verildi, 31 Aralık) |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | – (Ç6 bitti) |
+| E1 (payın) | 1280 piksel ve P2, tohum 44 (2 eğitim, yaklaşık 3,5 saat) | – (karar verildi: YOLO26m, bugünkü ayar) |
 | **Bekleyen** | | |
+| E1 (payın, son) | Seçilen model, 20 tur, tohum 44 | Boyut kararı (Özkan) |
 | Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | 5 dizinin `gold_40.txt` listesine eklenmesi (Özkan); videolar hazır |
-| E1 (payın) | YOLO eğitimlerinden sana düşenler (5 veya 6 eğitim) | İlk 3 eğitim bitti (30 Aralık); kalanlar ayar kararını bekliyor |
 | E10 (S3, kalan) | 5 VisDrone dizisinin S3 dosyaları | Ç9 |
 | Ç8 | Uydurma incelemesini ve `rapor_b` işaretlemesini insan kontrolüyle tamamla | Özkan'ın işaretlemesi |
 | **Daha sonra** | | |
@@ -94,7 +95,7 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 | **En son (tez)** | | |
 | Ç10 | Tezde kendi bölümlerini gözden geçir (olay bölümü 2.4.4 de sende) | – |
 
-Sıradaki iş S3'ün yeniden üretimi (kısa sürer, S4 ve S5 onu bekliyor), sonra Ç14.
+Sıradaki iş S3'ün yeniden üretimi (kısa sürer, S4 ve S5 onu bekliyor). Hemen ardından YOLO payını başlat; eğitim sürerken Ç14'ü yazabilirsin.
 
 ---
 
@@ -111,7 +112,9 @@ Sıradaki iş S3'ün yeniden üretimi (kısa sürer, S4 ve S5 onu bekliyor), son
 
 **Durum (30 Aralık):** İlk 3 eğitim bitti, kayıtlar ve ağırlıklar Drive'da (`yolo_ayar/`, `yolo_tam/`). Doğrulama mAP50-95: MuSGD, tohum 42:
 YOLO26m 0,2683, YOLO11m 0,2441; bugünkü ayarlı YOLO11m, 20 tur, tohum 44: 0,2519. Bunlar ara puandır, tek başına karar verdirmez.
-Kalan: 1280 piksel (ayar kararından sonra; YOLO26 seçilirse P2 de) ve seçilen modelin 20 turu.
+
+**Karar (31 Aralık): YOLO26m, bugünkü ayar.** Şimdi: 17 numaralı defterde `KISI = 'cagatay'`; kurulum ve veri hücreleri, 2. bölümü atla, 3. bölümdeki
+`egit('boyut')` hücresi. 1280 piksel ve P2'yi tohum 44 ile art arda eğitir. Sonra kalan: boyut kararının ardından seçilen modelin 20 turu.
 
 **Bitti sayılması için:** Payındaki eğitimlerin kayıtları ve ağırlıkları Drive'da, Özkan'a haber verildi.
 

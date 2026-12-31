@@ -1394,15 +1394,25 @@ görüntü boyutu ve eğitim süresi farklı olduğu için bizim sayılarla doğ
   YOLO26m'deki kazanç bunun altında. Kararı tohum 43 ve 44 verir.
 - **İki sürümde de işe yaramayanlar:** Yüksek hız, ölçek 0,9 ve mixup puanı düşürdü.
 
-**YOLO26m doğrulaması (31 Aralık): bugünkü ayar kalıyor.** YOLO11m'in doğrulaması sürüyor.
+### Doğrulama ve sürüm kararı (31 Aralık)
 
-| YOLO26m | Tohum 43 | Tohum 44 | Ortalama |
-|---|---:|---:|---:|
-| Bugünkü ayar | 0,2635 | 0,2483 | 0,2559 |
-| MuSGD, hız 0,01 | 0,2611 | 0,2623 | 0,2617 |
+**Seçilen: YOLO26m, bugünkü ayar** (AdamW, hız 0,000714). 1280 piksel, P2 ve 20 turluk eğitim bununla yapılır.
+mAP50-95, ayrılan 6 dizi, 10 tur, 960 piksel; test sonucu değildir.
 
-Ortalama kazanç 0,0058, tohumlar arasındaki en büyük oynama 0,0152; "daha iyi" kuralını geçmedi. Tohum 44'ün eğitimi 5. turdan
-sonra bağlantı kopunca yeni oturumda kaldığı turdan sürdürüldü.
+| Sürüm | Ayar | Tohum 43 | Tohum 44 | Ortalama |
+|---|---|---:|---:|---:|
+| YOLO26m | **Bugünkü** | 0,2635 | 0,2483 | 0,2559 |
+| YOLO26m | MuSGD, hız 0,01 | 0,2611 | 0,2623 | 0,2617 |
+| YOLO11m | Bugünkü | 0,2308 | 0,2395 | 0,2352 |
+| YOLO11m | Düşük hız, 0,00024 | 0,2640 | 0,2404 | 0,2522 |
+
+- **Yeni ayarlar kuralı geçmedi:** YOLO26m'de kazanç 0,0058, tohum oynaması 0,0152. YOLO11m'de kazanç 0,0170, oynama 0,0236.
+  İki sürümde de bugünkü ayar kaldı.
+- **Sürüm kuralı geçti:** YOLO26m, YOLO11m'den 0,0208 yüksek; tohum oynaması 0,0152.
+- **Sınırı:** YOLO11m'in düşük hızı üç tohumun üçünde de bugünkü ayardan yüksekti ve YOLO26m ile arasındaki fark yalnızca 0,0037.
+  Kazanç tohumdan tohuma çok değiştiği için kural gereği alınmadı. Bu yüzden "YOLO26m, YOLO11m'in her ayarından belirgin iyidir"
+  denemez; karşılaştırma iki sürümün bugünkü ayarı içindir. Kural sonuçlardan önce yazıldı, değiştirilmedi.
+- YOLO26m MuSGD, tohum 44'ün eğitimi 5. turdan sonra bağlantı kopunca yeni oturumda kaldığı turdan sürdürüldü.
 
 ### Seçim kuralları
 

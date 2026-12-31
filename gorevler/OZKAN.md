@@ -75,8 +75,8 @@ Kurallar ve sıra README'de, "YOLO sürümleri" bölümünde: sürüm karşıla�
 **Eğitimler üç bilgisayara bölündü.** Sıra:
 1. ~~Sürüm karşılaştırmasını bitir, iki sürümü kurala göre seç, tabloyu README'ye yaz.~~ Bitti: YOLO26m ve YOLO11m.
 2. Sürüm karşılaştırması bitince kendi arama payını çalıştır (`notebooks/16_yolo_ayar_arama.ipynb`, `KISI = 'ozkan'`): ölçek 0,9 ve mixup 0,1, iki sürümde, 4 eğitim. [Eyüp](EYUP.md) ve [Çağatay](CAGATAY.md) aynı defteri kendi adıyla çalıştırır.
-3. ~~10 eğitim bitince `tablo` hücresini çalıştır.~~ Bitti. Şimdi: tohum 43 ve 44 ile doğrulama. YOLO26m bitti: MuSGD yeterli kazanç göstermedi, bugünkü ayar kalıyor. YOLO11m'in 2 eğitimi Eyüp'ten Özkan'a geçti (31 Aralık), sürüyor. Bitince `karar`.
-4. `notebooks/17_yolo_boyut_tam.ipynb`, `KISI = 'ozkan'`, tohum 42. Arama payın bitince beklemeden 2. bölüm (YOLO11m, 20 tur) ve bellek denemesi; ayar kararından sonra 1280 piksel ve P2, üç kişi bitince `boyut-karar`; ardından seçilen model, 20 tur ve `karar`. Her karardan sonra Eyüp ve Çağatay'a haber ver.
+3. ~~10 eğitim bitince `tablo` hücresini çalıştır.~~ Bitti. ~~Tohum 43 ve 44 ile doğrulama ve `karar`.~~ Bitti (31 Aralık): **YOLO26m, bugünkü ayar**.
+4. `notebooks/17_yolo_boyut_tam.ipynb`, `KISI = 'ozkan'`, tohum 42. 2. bölüm (YOLO11m, 20 tur) ve bellek denemesi bitti. 1280 piksel ve P2 sürüyor (31 Aralık); üç kişi bitince `boyut-karar`; ardından seçilen model, 20 tur ve `karar`. Her karardan sonra Eyüp ve Çağatay'a haber ver.
 
 **Bitti sayılması için:** Seçilen model, ayarı ve bütün denemelerin tablosu README'de; ağırlık Drive'da.
 
