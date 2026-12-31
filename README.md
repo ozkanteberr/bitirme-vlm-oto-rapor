@@ -1394,6 +1394,26 @@ görüntü boyutu ve eğitim süresi farklı olduğu için bizim sayılarla doğ
   YOLO26m'deki kazanç bunun altında. Kararı tohum 43 ve 44 verir.
 - **İki sürümde de işe yaramayanlar:** Yüksek hız, ölçek 0,9 ve mixup puanı düşürdü.
 
+### Doğrulama ve sürüm kararı (31 Aralık)
+
+**Seçilen: YOLO26m, bugünkü ayar** (AdamW, hız 0,000714). 1280 piksel, P2 ve 20 turluk eğitim bununla yapılır.
+mAP50-95, ayrılan 6 dizi, 10 tur, 960 piksel; test sonucu değildir.
+
+| Sürüm | Ayar | Tohum 43 | Tohum 44 | Ortalama |
+|---|---|---:|---:|---:|
+| YOLO26m | **Bugünkü** | 0,2635 | 0,2483 | 0,2559 |
+| YOLO26m | MuSGD, hız 0,01 | 0,2611 | 0,2623 | 0,2617 |
+| YOLO11m | Bugünkü | 0,2308 | 0,2395 | 0,2352 |
+| YOLO11m | Düşük hız, 0,00024 | 0,2640 | 0,2404 | 0,2522 |
+
+- **Yeni ayarlar kuralı geçmedi:** YOLO26m'de kazanç 0,0058, tohum oynaması 0,0152. YOLO11m'de kazanç 0,0170, oynama 0,0236.
+  İki sürümde de bugünkü ayar kaldı.
+- **Sürüm kuralı geçti:** YOLO26m, YOLO11m'den 0,0208 yüksek; tohum oynaması 0,0152.
+- **Sınırı:** YOLO11m'in düşük hızı üç tohumun üçünde de bugünkü ayardan yüksekti ve YOLO26m ile arasındaki fark yalnızca 0,0037.
+  Kazanç tohumdan tohuma çok değiştiği için kural gereği alınmadı. Bu yüzden "YOLO26m, YOLO11m'in her ayarından belirgin iyidir"
+  denemez; karşılaştırma iki sürümün bugünkü ayarı içindir. Kural sonuçlardan önce yazıldı, değiştirilmedi.
+- YOLO26m MuSGD, tohum 44'ün eğitimi 5. turdan sonra bağlantı kopunca yeni oturumda kaldığı turdan sürdürüldü.
+
 ### Seçim kuralları
 
 **Ortak kurallar:** Ölçü, ayrılan 6 dizide bütün sınıfların mAP50-95 ortalamasıdır; CenterNet ile aynı kodla hesaplanır.
@@ -1434,7 +1454,7 @@ aramasındaki payı biten hemen ona geçer.
 | 1. Şimdi | Sürüm karşılaştırmasının son eğitimleri | ResNet-50 + Türkçe GPT-2, 6 eğitim (Ç12) | CenterNet, 20 tur (E8) |
 | 2. Ayar araması, YOLO26m ve YOLO11m, tohum 42 (10 eğitim) | Ölçek 0,9 ve mixup 0,1; iki sürümde (4) | MuSGD 0,01; iki sürümde (2) | AdamW 0,00024 ve 0,0021; iki sürümde (4) |
 | Ara iş: bugünkü ayarlı YOLO11m, 20 tur (3 eğitim) | Tohum 42 | Tohum 44 | Tohum 43 |
-| 3. Doğrulama, tohum 43 ve 44 (4 eğitim) | YOLO26m (2) | – | YOLO11m (2) |
+| 3. Doğrulama, tohum 43 ve 44 (4 eğitim) | YOLO26m (2), YOLO11m (2; 31 Aralık'ta Eyüp'ten geçti) | – | – |
 | 4. 1280 piksel (3 eğitim; YOLO26 seçilirse P2 için 3 daha) | Tohum 42 | Tohum 44 | Tohum 43 |
 | 5. Seçilen model, 20 tur (3 eğitim) | Tohum 42 | Tohum 44 | Tohum 43 |
 
