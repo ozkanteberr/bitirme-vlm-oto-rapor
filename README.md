@@ -1254,9 +1254,10 @@ python -m src.events.compare_clip --current <mevcut classifier.joblib> --out <Dr
 
 ### Tez ve demo örnekleri (Ç14, 31 Aralık 2026)
 
-`gold_40` dışından altı örnek: iyi 10483_0000, 09577_0000 (VRSBench), Fire_003 (CapERA); hatalı P0019_0004 (VRSBench), park_66 (RSICD),
+`gold_40` dışından altı örnek: iyi 10483_0000, 09577_0000 (VRSBench), Fire_003 (CapERA); hatalı 06891_0000 (VRSBench), desert_55 (RSICD),
 TrafficCollision_034 (CapERA). Aday listesi sabit tohumla ve ana nesne F1'iyle çıkarıldı, son seçimi ve değerlendirmeyi görüntülere bakarak
-yapay zekâ (Claude) yaptı; başarı oranını temsil etmezler. Şekil ve demo raporları Drive `outputs/tez_ornekler/`.
+yapay zekâ (Claude) yaptı; başarı oranını temsil etmezler. Çağatay 1 Ocak'ta
+görüntülere baktı; ayırt edilmesi zor iki örnek (P0019_0004, park_66) değiştirildi, son altısını onayladı. Şekil ve demo raporları Drive `outputs/tez_ornekler/`.
 
 - **Ölçünün sınırı:** 09577_0000'da model soğutma kulesini doğru gördü, referans "baca" dediği için ana nesne F1 sıfır.
 - **Raporda kalan hatalar:** Uydu modeli aynı soğutma kulesini "depolama tankı" saydı (0,55) ve rapor kesin yazdı. 06891_0000'da betimleme
