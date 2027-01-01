@@ -338,10 +338,12 @@ S2 de aynı 35 örnekle hazır: `outputs/kanit/S2/`. Görüntüler 500'lük koş
 `src.eval.systems` girdi denetiminden geçti. S3–S5 bu betimlemeleri değiştirmeden kullanır; `export_records check` bunu denetler.
 Beş VisDrone dizisi seçildi (yukarıda), `gold_40.txt` listesine henüz eklenmedi.
 
-**S3 (30 Aralık 2026, eski olay modeliyle; büyük CLIP'le yeniden üretilecek):** 35 örnek hazır, Drive `outputs/kanit/S3/`. 15 CapERA videosuna olay sonucu eklendi, 20 görüntü S2'den aynen
-kopyalandı; `export_records check` geçti, betimlemeler S2 ile birebir aynı. Olay 15 videonun 12'sinde dosya adındaki sınıfla aynıdır;
-farklı olanlar: CarRacing_013 → tarla sürme (0,45), Mudslide_036 → sel (0,52), Swimming_008 → parti (0,46). Bu sonuçlara bakılarak hiçbir
-ayar değiştirilmedi. Listeyi `src.evidence.batch` işler; yarıda kalırsa biten örnekleri atlar. S4 ve S5'te de kullanılabilir:
+**S3 (31 Aralık 2026, büyük CLIP'le):** 35 örnek hazır, Drive `outputs/kanit/S3/`. 15 CapERA videosuna olay sonucu eklendi, 20 görüntü
+S2'den aynen kopyalandı; `export_records check` geçti, betimlemeler S2 ile birebir aynı. Olay 15 videonun 14'ünde dosya adındaki
+sınıfla aynıdır (eski modelde 12). Farklı olan tek video Swimming_008 → olay yok (0,46); güveni 0,50'nin altında olduğu için raporda
+BELİRSİZ kalır. 15 video azdır, bu sayı başarı ölçüsü değildir; ölçü 1.391 test videosudur (E12). Bu sonuçlara bakılarak hiçbir ayar
+değiştirilmedi. Eski dosyalar `outputs/kanit/S3_eski_clip/` içinde duruyor. Listeyi `src.evidence.batch` işler; yarıda kalırsa biten
+örnekleri atlar. S4 ve S5'te de kullanılabilir:
 
 ```bash
 python -m src.evidence.batch --reference <kanit>/S2 --out <kanit>/S3 --media <ERA klasörü>/Videos/Test \
@@ -1221,7 +1223,7 @@ bakarak yaptı:
 
 **Sonuç: büyük model belirgin olarak daha iyi; sistemde artık o kullanılıyor (Özkan'ın kararı, 31 Aralık).** Dosyası:
 `outputs/events/buyuk_clip/classifier_clip-vit-large-patch14.joblib`. Eğitim videolarındaki çapraz doğrulamada da öndeydi (0,9526 ve 0,9266).
-Drive'daki S3 dosyaları henüz eski modelledir, yeniden üretilecek; S4 ve S5 yeni S3'ten başlar.
+S3 dosyaları 31 Aralık'ta bu modelle yeniden üretildi; S4 ve S5 onlardan başlar.
 Kurallar sonuçlardan önce yazıldı: ayarlar yalnızca eğitim videolarında (1.473) 5 katlı çapraz doğrulamayla seçildi, 1.391 test videosu
 bir kez ölçüldü. Deneme sayısı iki modelde aynı (312 ayar). Büyük model `openai/clip-vit-large-patch14`.
 
@@ -1249,6 +1251,17 @@ python -m src.events.compare_clip --current <mevcut classifier.joblib> --out <Dr
 
 Çıktılar Drive `outputs/events/buyuk_clip/`: `sonuc.json`, arama tabloları, test olasılıkları, `classifier_clip-vit-large-patch14.joblib`
 (`src.events.predict --model` ile doğrudan çalışır).
+
+### Tez ve demo örnekleri (Ç14, 31 Aralık 2026)
+
+`gold_40` dışından altı örnek: iyi 10483_0000, 09577_0000 (VRSBench), Fire_003 (CapERA); hatalı 06891_0000 (VRSBench), desert_55 (RSICD),
+TrafficCollision_034 (CapERA). Aday listesi sabit tohumla ve ana nesne F1'iyle çıkarıldı, son seçimi ve değerlendirmeyi görüntülere bakarak
+yapay zekâ (Claude) yaptı; başarı oranını temsil etmezler. Çağatay 1 Ocak'ta
+görüntülere baktı; ayırt edilmesi zor iki örnek (P0019_0004, park_66) değiştirildi, son altısını onayladı. Şekil ve demo raporları Drive `outputs/tez_ornekler/`.
+
+- **Ölçünün sınırı:** 09577_0000'da model soğutma kulesini doğru gördü, referans "baca" dediği için ana nesne F1 sıfır.
+- **Raporda kalan hatalar:** Uydu modeli aynı soğutma kulesini "depolama tankı" saydı (0,55) ve rapor kesin yazdı. 06891_0000'da betimleme
+  üç yapının her birinde "birer tekne" diyor, tespit 6 gemi buluyor; çelişki kuralı "birer" ifadesini yakalamadı.
 
 ## Uydu görüntülerinde nesne tespiti (E6, Çağatay)
 
@@ -1445,6 +1458,8 @@ Sınıflara göre mAP50-95, üç tohumun ortalaması:
 - **P2 üç tohumda da düşük:** Ortalama fark −0,0221. Ağırlığının yalnızca bir bölümü hazır geldiği için sonuç 10 turluk eğitimle
   sınırlıdır; uzun eğitimde ne olacağını göstermez.
 - P2, tohum 42'nin eğitimi 2. turdan sonra bağlantı kopunca yeni oturumda 3. turdan sürdürüldü.
+- **En iyi turlar (tohum 42, 43, 44):** 1280 pikselde 7, 8, 1; P2'de 7, 8, 9. Tohum 44'ün 1280 eğitiminde sonraki dokuz tur ilk turu
+  geçemedi; o satırdaki ağırlık tek turluktur ve 1280'in sınıf puanlarını da etkiler. Kayıtlar Drive `outputs/yolo_tam/` içinde.
 
 ### Seçim kuralları
 
