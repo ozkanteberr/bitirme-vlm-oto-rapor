@@ -129,8 +129,10 @@ def build(cfg_subsets: dict, paths: dict) -> tuple[dict[str, list[str]], dict]:
         by_cls[capera_class(v)].append(v)
     classes = rng.sample(sorted(by_cls), g["capera_eval_200"])
     gold_cap = sorted(rng.choice(sorted(by_cls[k])) for k in classes)
-    out["gold_40"] = [f"vrsbench/{i}" for i in gold_vrs] + [f"capera/{i}" for i in gold_cap]
-    info["gold_40"] = {"note": f"VisDrone val'den {g.get('visdrone_val', 0)} dizi, val zip'i açıldığında eklenecek",
+    visdrone = g.get("visdrone_val", [])  # elle seçilen dizilerin adları
+    out["gold_40"] = ([f"vrsbench/{i}" for i in gold_vrs] + [f"capera/{i}" for i in gold_cap]
+                      + [f"visdrone_mot/{i}.mp4" for i in visdrone])
+    info["gold_40"] = {"note": f"VisDrone val'den {len(visdrone)} dizi elle seçildi (README, 1 Ocak 2027'de eklendi)",
                        "capera_classes": sorted(classes)}
 
     if c := S.get("vrs_train_5000"):

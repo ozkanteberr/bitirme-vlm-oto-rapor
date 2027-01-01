@@ -33,3 +33,8 @@ capera/Ploughing_017.mp4
 capera/PostEarthquake_032.mp4
 capera/ReligiousActivity_044.mp4
 capera/Swimming_008.mp4
+visdrone_mot/uav0000086_00000_v.mp4
+visdrone_mot/uav0000117_02622_v.mp4
+visdrone_mot/uav0000137_00458_v.mp4
+visdrone_mot/uav0000268_05773_v.mp4
+visdrone_mot/uav0000305_00000_v.mp4

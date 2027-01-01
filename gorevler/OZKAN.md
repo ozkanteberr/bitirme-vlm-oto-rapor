@@ -25,7 +25,7 @@
 | E3 | Takip ayarlarını yeni modelle yeniden ara, BoT-SORT'u da ekle | Kod hazır (30 Aralık); arama E1'i bekler |
 | E8 | CenterNet'i YOLO ile karşılaştır, takip ayarını yenile | 20 turluk eğitim (Eyüp) |
 | Ç8 (işaretleme) | Uydurma tablosunu yapay zekânın işaretlerini görmeden doldur | – |
-| – | Referans formu (`gold_40`) | 5 dizinin `gold_40.txt` listesine eklenmesi (aşağıda, E5) |
+| – | Referans formu (`gold_40`): 40 örnek | – (5 VisDrone videosu listeye eklendi, G36–G40) |
 | **Sonra** | | |
 | E4 | Beş nesne sınıfının sonucunu ayrıca ver | E1 |
 | E7 | SORT ile karşılaştır | Kod hazır, E3 ile aynı komutta; E1 |
@@ -47,7 +47,9 @@
 
 **Bitti (30 Aralık).** Seçilenler: `uav0000086_00000_v`, `uav0000117_02622_v`, `uav0000137_00458_v`, `uav0000268_05773_v`, `uav0000305_00000_v`. Nedenleri README'de ("Referans kümesindeki 5 VisDrone dizisi"). Videolar ekip klasöründe `outputs/gold_visdrone/`; kare sayıları özgün dizilerle aynı. Betik: `src/data/visdrone_videos.py`.
 
-**Kalan:** Beş kimliği `data/subsets/gold_40.txt` sonuna eklemek (`visdrone_mot/<dizi>.mp4`). Liste baştan 40 örnek için planlandı, şimdi 35 satır. Formdaki eski G01–G35 kodları değişmez. Liste dosyası olduğu için Özkan'ın ayrı onayıyla yapılır.
+**Listeye eklendi (1 Ocak 2027, Özkan'ın onayıyla):** `data/subsets/gold_40.txt` artık 40 satır. Formdaki eski G01–G35 kodları değişmedi, yeniler G36–G40.
+
+**Formu dolduran herkes için:** `gold_form form` komutuyla `form.html` yeniden üretilir; 5 video ekip klasöründeki `outputs/gold_visdrone/` içinden formun `medya` klasörüne kendi koduyla (`G36.mp4` … `G40.mp4`) kopyalanır. Hangi videonun hangi koda gittiğini `gold_form medya` komutu yazar. Formda doldurulanlar silinmez, yine de önce yedek al.
 
 ### E17. İki model dosyasını Eyüp'ten iste
 

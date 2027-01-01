@@ -1,11 +1,13 @@
 """make_subsets'i küçük sahte veriyle sınar: doğru sayılar, tabakalama, tekrarlanabilirlik."""
 import collections
 import json
+from pathlib import Path
 
 import yaml
 
 from src.data.make_subsets import build, capera_class, main, vrsbench_source
 
+ROOT = Path(__file__).resolve().parents[1]
 CLASSES = ["Baseball", "Fire", "Flood", "NonEvent", "Soccer"]
 
 
@@ -27,7 +29,7 @@ def fake_data(tmp_path):
         "rsicd": {"captions": str(tmp_path / "RSICD/dataset_rsicd.json")}}}
     cfg = {"seed": 42, "subsets": {
         "vrs_eval_500": {"n": 20}, "capera_eval_200": {"n": 10}, "rsicd_eval_300": {"split": "test", "n": 15},
-        "gold_40": {"from": {"vrs_eval_500": 4, "capera_eval_200": 3, "visdrone_val": 5}}}}
+        "gold_40": {"from": {"vrs_eval_500": 4, "capera_eval_200": 3, "visdrone_val": ["uav1_v", "uav2_v"]}}}}
     return cfg, paths
 
 
@@ -41,6 +43,15 @@ def test_counts_and_strata(tmp_path):
     gold_cap = [g for g in out["gold_40"] if g.startswith("capera/")]
     assert len(gold_cap) == 3 and len({capera_class(g[7:]) for g in gold_cap}) == 3  # farklı sınıflar
     assert all(g[9:] in out["vrs_eval_500"] for g in out["gold_40"] if g.startswith("vrsbench/"))
+    assert out["gold_40"][-2:] == ["visdrone_mot/uav1_v.mp4", "visdrone_mot/uav2_v.mp4"] and len(out["gold_40"]) == 9
+
+
+def test_frozen_gold_matches_config():
+    cfg = yaml.safe_load((ROOT / "configs/subsets.yaml").read_text(encoding="utf-8"))["subsets"]["gold_40"]["from"]
+    gold = (ROOT / "data/subsets/gold_40.txt").read_text(encoding="utf-8").split()
+    n = collections.Counter(g.split("/")[0] for g in gold)
+    assert n == {"vrsbench": cfg["vrs_eval_500"], "capera": cfg["capera_eval_200"], "visdrone_mot": 5}
+    assert gold[-5:] == [f"visdrone_mot/{v}.mp4" for v in cfg["visdrone_val"]] and len(set(gold)) == 40
 
 
 def test_reproducible(tmp_path):

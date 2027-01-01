@@ -80,11 +80,11 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 | No | İş | Neyi bekliyor |
 |---|---|---|
 | **Şimdi** | | |
+| Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | – (başlayabilirsin: liste 1 Ocak'ta 40 örnek oldu, videolar hazır) |
 | E1 (payın, son) | Seçilen model (YOLO26m, 960 piksel), 20 tur, tohum 44 (1 eğitim, yaklaşık 2 saat) | – (boyut kararı verildi, 1 Ocak) |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | **Bitti (1 Ocak):** AS1, AS2, AS5 yanıtları, altı örnek ve demo. Şekil, demo raporları: Drive `outputs/tez_ornekler/`. Çağatay altı örneği görüntülere bakarak onayladı (1 Ocak). Kalan: Özkan'ın teze eklemesi |
 | E1 (payın) | 1280 piksel ve P2, tohum 44 (2 eğitim) | **Bitti** (1 Ocak): 1280 piksel 0,2599, P2 0,2326; aynı tohumun 960 piksel puanı 0,2483. Boyut kararı: 960 piksel kalıyor |
 | **Bekleyen** | | |
-| Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | 5 dizinin `gold_40.txt` listesine eklenmesi (Özkan); videolar hazır |
 | E10 (S3, kalan) | 5 VisDrone dizisinin S3 dosyaları | Ç9 |
 | Ç8 | Uydurma incelemesini ve `rapor_b` işaretlemesini insan kontrolüyle tamamla | Özkan'ın işaretlemesi |
 | **Daha sonra** | | |
@@ -99,6 +99,38 @@ S3 yeniden üretildi, 1280 ve P2 eğitimleri bitti. Ç14 bitti. Boyut kararı ve
 ---
 
 ## Şimdi
+
+### Ç9. S1 ve S2 dosyalarına 5 VisDrone dizisini ekle
+
+**Neden:** Tezin ana deneyi beş sistem sürümünü karşılaştırıyor. S1 yalnızca ResNet modeli, S2 yalnızca büyük model. S3, S4 ve S5, S2'nin betimlemesinin üstüne kuruluyor.
+
+**Durum (29 Aralık 2026): S1 ve S2, hazır 35 örnek için bitti.**
+- S2: görüntüler `kisa_e`, videolar `rapor_b`; `outputs/kanit/S2/`. S3–S5 bu dosyaların betimlemesini aynen kullanır.
+- `gold_40` listesindeki 35 örneğin S1 dosyaları `outputs/kanit/S1/` klasöründe ve denetimden geçti. Koşular `outputs/s1_kosular/`, günlük `outputs/c9_gunluk.txt`.
+- Aynı ağırlık ve 5 adayla üretilen 35 metnin 35'i de son testteki metinlerle aynı.
+- `export` artık birden çok koşuyu tek klasöre yazıyor ve `gold_40` kimliklerini doğrudan kabul ediyor (aşağıdaki 4. adımın eksiği giderildi).
+- **Kalan:** 5 VisDrone dizisinin S1 ve S2'ye eklenmesi. Diziler 1 Ocak'ta `gold_40.txt` listesine girdi (`visdrone_mot/<dizi>.mp4`); artık başlayabilirsin. `export` var olan klasöre yazmaz, o zaman 40 örnek birlikte yeni klasöre çıkarılır.
+
+**S1 için ağırlıklar** (Drive `outputs/` altında, her ikisi de `--beams 5` ile):
+
+| Örnek | Ağırlık |
+|---|---|
+| Görüntüler | `resnet_bolumler/sabit_agirliklar/resnet50_sabit_tohum44/best.pt` |
+| Videolar | `resnet_capera/egitimler/resnet50_sifirdan_ikinci_tohum44/best.pt` |
+
+Üç tohumdan 44 seçildi, çünkü doğrulama kaybı en düşük olan o. Bu kural test puanları görülmeden yazıldı; başka tohuma veya `goruntu` modeline geçme.
+
+**Nasıl:**
+1. Videolar hazır: `outputs/gold_visdrone/` içindeki 5 mp4 (seçim ve nedenleri README'de). Bunları kullan, kendin ayrıca çevirme: S1, S2 ve olay adımı aynı videoyu görmeli.
+2. S1'i yukarıdaki video ağırlığıyla, S2'yi `rapor_b` ile ve **`--video-mode frames`** seçeneğiyle üret (8 kare). Büyük model videoyu bütün hâlde en çok 16 saniye, 15 MB ve 1280×720 kabul ediyor; bu beş videonun hepsi en az bir sınırı aşıyor. Beşinde de aynı yöntemi kullan. 15 CapERA videosu bütün hâlde gönderilmişti; bu farkı sonuçla birlikte yaz. Modeller CapERA videolarıyla eğitildi veya seçildi; VisDrone'da zayıf kalabilir. Bu yüzden ayar değiştirme, gördüğünü yaz.
+3. 40 örneği birlikte yeni klasöre çıkar (`src.evidence.export_records export`) ve `src.eval.systems` girdi denetiminden geçir. Kimlikler S3, S4 ve S5 dosyalarıyla aynı olmalı.
+4. Hazır 35 örneğin betimlemesini yeniden üretme.
+
+**Dikkat:** Betimleme S2'den S5'e kadar **birebir aynı** kalmalı. Yeniden üretilirse, farkın olay ve tespit bilgisinden geldiğini söyleyemeyiz. `gold_40` çıktılarına bakarak hiçbir ayarı değiştirme.
+
+**Bitti sayılması için:** 40 örneğin S1 ve S2 dosyaları denetimden geçiyor ve Drive'da.
+
+---
 
 ### E1 (payın). YOLO eğitimleri
 
@@ -153,38 +185,6 @@ Birinci (büyük model ile ResNet), ikinci (Türkçe ince ayar) ve beşinci (RSI
 Ç17'deki `rapor_b` işaretlemesini de yapay zekâ yaptı. Çağatay 10 metnin işaretlerini görerek gözden geçirdi (30 Aralık), bu bağımsız işaretleme sayılmaz. Aynı kişi 20 metnin bir bölümünü videolara bakarak işaretlesin; istem seçimi bu kontrolle değişmez, yalnızca işaretlemenin ne kadar güvenilir olduğu yazılır.
 
 **Bitti sayılması için:** İki işaretlemenin uyumu ve üzerinde anlaşılan hata tablosu README'de. Yapay zekânın payı açıkça yazıyor.
-
-### Ç9. S1 ve S2 dosyalarına 5 VisDrone dizisini ekle
-
-**Neden:** Tezin ana deneyi beş sistem sürümünü karşılaştırıyor. S1 yalnızca ResNet modeli, S2 yalnızca büyük model. S3, S4 ve S5, S2'nin betimlemesinin üstüne kuruluyor.
-
-**Durum (29 Aralık 2026): S1 ve S2, hazır 35 örnek için bitti.**
-- S2: görüntüler `kisa_e`, videolar `rapor_b`; `outputs/kanit/S2/`. S3–S5 bu dosyaların betimlemesini aynen kullanır.
-- `gold_40` listesindeki 35 örneğin S1 dosyaları `outputs/kanit/S1/` klasöründe ve denetimden geçti. Koşular `outputs/s1_kosular/`, günlük `outputs/c9_gunluk.txt`.
-- Aynı ağırlık ve 5 adayla üretilen 35 metnin 35'i de son testteki metinlerle aynı.
-- `export` artık birden çok koşuyu tek klasöre yazıyor ve `gold_40` kimliklerini doğrudan kabul ediyor (aşağıdaki 4. adımın eksiği giderildi).
-- **Kalan:** 5 VisDrone dizisi (E5) `gold_40.txt` listesine girince S1 ve S2'ye eklenmesi. `export` var olan klasöre yazmaz, o zaman 40 örnek birlikte yeni klasöre çıkarılır.
-
-**S1 için ağırlıklar** (Drive `outputs/` altında, her ikisi de `--beams 5` ile):
-
-| Örnek | Ağırlık |
-|---|---|
-| Görüntüler | `resnet_bolumler/sabit_agirliklar/resnet50_sabit_tohum44/best.pt` |
-| Videolar | `resnet_capera/egitimler/resnet50_sifirdan_ikinci_tohum44/best.pt` |
-
-Üç tohumdan 44 seçildi, çünkü doğrulama kaybı en düşük olan o. Bu kural test puanları görülmeden yazıldı; başka tohuma veya `goruntu` modeline geçme.
-
-**Nasıl:**
-1. Videolar hazır: `outputs/gold_visdrone/` içindeki 5 mp4 (seçim ve nedenleri README'de). Bunları kullan, kendin ayrıca çevirme: S1, S2 ve olay adımı aynı videoyu görmeli.
-2. S1'i yukarıdaki video ağırlığıyla, S2'yi `rapor_b` ile ve **`--video-mode frames`** seçeneğiyle üret (8 kare). Büyük model videoyu bütün hâlde en çok 16 saniye, 15 MB ve 1280×720 kabul ediyor; bu beş videonun hepsi en az bir sınırı aşıyor. Beşinde de aynı yöntemi kullan. 15 CapERA videosu bütün hâlde gönderilmişti; bu farkı sonuçla birlikte yaz. Modeller CapERA videolarıyla eğitildi veya seçildi; VisDrone'da zayıf kalabilir. Bu yüzden ayar değiştirme, gördüğünü yaz.
-3. 40 örneği birlikte yeni klasöre çıkar (`src.evidence.export_records export`) ve `src.eval.systems` girdi denetiminden geçir. Kimlikler S3, S4 ve S5 dosyalarıyla aynı olmalı.
-4. Hazır 35 örneğin betimlemesini yeniden üretme.
-
-**Dikkat:** Betimleme S2'den S5'e kadar **birebir aynı** kalmalı. Yeniden üretilirse, farkın olay ve tespit bilgisinden geldiğini söyleyemeyiz. `gold_40` çıktılarına bakarak hiçbir ayarı değiştirme.
-
-**Bitti sayılması için:** 40 örneğin S1 ve S2 dosyaları denetimden geçiyor ve Drive'da.
-
----
 
 ## Daha sonra
 
@@ -245,4 +245,4 @@ Sistem adlarını görmeden raporları doğruluk, kapsam ve anlaşılırlık aç
 
 ## Başkalarından beklediklerin
 
-Özkan'dan 5 VisDrone dizisinin `gold_40.txt` listesine eklenmesi (Ç9 için; videolar hazır), uydurma işaretlemesi (Ç8). Düzeltilmiş `vrs_eval_500.jsonl` (`outputs/translations/refs_tr/`) ve `capera.jsonl` (`outputs/train_translations/`) Drive'da.
+Özkan'dan uydurma işaretlemesi (Ç8). Düzeltilmiş `vrs_eval_500.jsonl` (`outputs/translations/refs_tr/`) ve `capera.jsonl` (`outputs/train_translations/`) Drive'da.

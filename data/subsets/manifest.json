@@ -55,7 +55,7 @@
       "source": "dataset_rsicd.json"
     },
     "gold_40": {
-      "note": "VisDrone val'den 5 dizi, val zip'i açıldığında eklenecek",
+      "note": "VisDrone val'den 5 dizi elle seçildi (README, 1 Ocak 2027'de eklendi)",
       "capera_classes": [
         "Basketball",
         "CarRacing",
@@ -73,7 +73,7 @@
         "ReligiousActivity",
         "Swimming"
       ],
-      "n": 35
+      "n": 40
     },
     "vrs_train_5000": {
       "population": 20262,
