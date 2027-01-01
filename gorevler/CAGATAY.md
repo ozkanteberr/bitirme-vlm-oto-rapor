@@ -81,7 +81,7 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 |---|---|---|
 | **Şimdi** | | |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | Metinler hazır (31 Aralık): AS1, AS2, AS5 yanıtları, altı örnek ve demo. Şekil, demo raporları: Drive `outputs/tez_ornekler/`. Kalan: Çağatay'ın altı örneğin değerlendirmesini görüntülere bakarak onaylaması, Özkan'ın teze eklemesi |
-| E1 (payın) | 1280 piksel ve P2, tohum 44 (2 eğitim, yaklaşık 3,5 saat) | **Sürüyor** (31 Aralık akşamı başladı) |
+| E1 (payın) | 1280 piksel ve P2, tohum 44 (2 eğitim) | **Bitti** (1 Ocak): 1280 piksel 0,2599, P2 0,2326; aynı tohumun 960 piksel puanı 0,2483. Karar Özkan'da |
 | **Bekleyen** | | |
 | E1 (payın, son) | Seçilen model, 20 tur, tohum 44 | Boyut kararı (Özkan) |
 | Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | 5 dizinin `gold_40.txt` listesine eklenmesi (Özkan); videolar hazır |
@@ -94,7 +94,7 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 | **En son (tez)** | | |
 | Ç10 | Tezde kendi bölümlerini gözden geçir (olay bölümü 2.4.4 de sende) | – |
 
-S3 yeniden üretildi, YOLO payı sürüyor, Ç14'ün metinleri onay bekliyor.
+S3 yeniden üretildi, 1280 ve P2 eğitimleri bitti. Ç14'ün metinleri onay bekliyor; son YOLO eğitimi boyut kararını bekliyor.
 
 ---
 

@@ -1426,6 +1426,17 @@ mAP50-95, ayrılan 6 dizi, 10 tur, 960 piksel; test sonucu değildir.
   denemez; karşılaştırma iki sürümün bugünkü ayarı içindir. Kural sonuçlardan önce yazıldı, değiştirilmedi.
 - YOLO26m MuSGD, tohum 44'ün eğitimi 5. turdan sonra bağlantı kopunca yeni oturumda kaldığı turdan sürdürüldü.
 
+### 1280 piksel ve P2, tohum 44 (Çağatay, 1 Ocak 2027)
+
+YOLO26m, bugünkü ayar, 10 tur, ayrılan 6 dizi. **Ara sonuçtur:** boyut kararı üç tohum birlikte bakılarak verilir (Özkan, `boyut-karar`).
+
+| Aday | mAP50-95 | 960 piksele göre (aynı tohum, 0,2483) | En iyi tur |
+|---|---:|---:|---:|
+| 1280 piksel | 0,2599 | +0,0116 | 1 |
+| 960 piksel + küçük nesne katmanı (P2) | 0,2326 | −0,0157 | 9 |
+
+Kayıtlar Drive `outputs/yolo_tam/`: `yolo26m_1280_tohum44`, `yolo26m_p2_tohum44`. 1280'in en iyi turu ilk turdur; sonraki dokuz tur onu geçemedi.
+
 ### Seçim kuralları
 
 **Ortak kurallar:** Ölçü, ayrılan 6 dizide bütün sınıfların mAP50-95 ortalamasıdır; CenterNet ile aynı kodla hesaplanır.

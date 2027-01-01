@@ -76,7 +76,7 @@ Kurallar ve sıra README'de, "YOLO sürümleri" bölümünde: sürüm karşıla�
 1. ~~Sürüm karşılaştırmasını bitir, iki sürümü kurala göre seç, tabloyu README'ye yaz.~~ Bitti: YOLO26m ve YOLO11m.
 2. Sürüm karşılaştırması bitince kendi arama payını çalıştır (`notebooks/16_yolo_ayar_arama.ipynb`, `KISI = 'ozkan'`): ölçek 0,9 ve mixup 0,1, iki sürümde, 4 eğitim. [Eyüp](EYUP.md) ve [Çağatay](CAGATAY.md) aynı defteri kendi adıyla çalıştırır.
 3. ~~10 eğitim bitince `tablo` hücresini çalıştır.~~ Bitti. ~~Tohum 43 ve 44 ile doğrulama ve `karar`.~~ Bitti (31 Aralık): **YOLO26m, bugünkü ayar**.
-4. `notebooks/17_yolo_boyut_tam.ipynb`, `KISI = 'ozkan'`, tohum 42. 2. bölüm (YOLO11m, 20 tur) ve bellek denemesi bitti. 1280 piksel ve P2, tohum 42 bitti (31 Aralık); Eyüp'ten geçen tohum 43 sürüyor, tohum 44 Çağatay'da. Üç tohum bitince `boyut-karar`; ardından seçilen model, 20 tur ve `karar`. Her karardan sonra Eyüp ve Çağatay'a haber ver.
+4. `notebooks/17_yolo_boyut_tam.ipynb`, `KISI = 'ozkan'`, tohum 42. 2. bölüm (YOLO11m, 20 tur) ve bellek denemesi bitti. 1280 piksel ve P2, tohum 42 bitti (31 Aralık); Eyüp'ten geçen tohum 43 sürüyor, tohum 44 Çağatay'da bitti (1 Ocak). Üç tohum bitince `boyut-karar`; ardından seçilen model, 20 tur ve `karar`. Her karardan sonra Eyüp ve Çağatay'a haber ver.
 
 **Bitti sayılması için:** Seçilen model, ayarı ve bütün denemelerin tablosu README'de; ağırlık Drive'da.
 
