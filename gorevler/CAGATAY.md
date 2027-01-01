@@ -82,9 +82,8 @@ ResNet-50 satırları (GPT-2'li olan da) üç tohumun ortalaması ve 5 aday cüm
 | **Şimdi** | | |
 | E10 (S3, yeni olay modeli) | 35 örneğin S3 dosyalarını büyük CLIP'le yeniden üret | – (karar verildi, 31 Aralık) |
 | Ç14 | Tezin sonuç bölümünü ve demo metinlerini tamamla | – (Ç6 bitti) |
-| E1 (payın) | 1280 piksel ve P2, tohum 44 (2 eğitim, yaklaşık 3,5 saat) | – (karar verildi: YOLO26m, bugünkü ayar) |
+| E1 (payın, son) | Seçilen model (YOLO26m, 960 piksel), 20 tur, tohum 44 (1 eğitim, yaklaşık 2 saat) | – (boyut kararı verildi, 1 Ocak) |
 | **Bekleyen** | | |
-| E1 (payın, son) | Seçilen model, 20 tur, tohum 44 | Boyut kararı (Özkan) |
 | Ç9 | S1 ve S2 dosyalarına 5 VisDrone dizisini ekle | 5 dizinin `gold_40.txt` listesine eklenmesi (Özkan); videolar hazır |
 | E10 (S3, kalan) | 5 VisDrone dizisinin S3 dosyaları | Ç9 |
 | Ç8 | Uydurma incelemesini ve `rapor_b` işaretlemesini insan kontrolüyle tamamla | Özkan'ın işaretlemesi |
@@ -107,14 +106,16 @@ Sıradaki iş S3'ün yeniden üretimi (kısa sürer, S4 ve S5 onu bekliyor). Hem
 
 - Ayar araması: MuSGD, hız 0,01; YOLO26m ve YOLO11m, tohum 42 (2 eğitim, 10'ar tur).
 - Aramadaki 2 eğitimin bitince beklemeden: bugünkü ayarlı YOLO11m, 20 tur, tohum 44 (1 eğitim, yaklaşık 2 saat). `notebooks/17_yolo_boyut_tam.ipynb`, `KISI = 'cagatay'`, 2. bölümün sonuna kadar.
-- 17 numaralı defterin 3. bölümü, ayar kararından sonra: 1280 piksel, tohum 44 (1 eğitim; YOLO26 seçilirse P2 için 1 daha).
-- 17 numaralı defterin 4. bölümü, boyut kararından sonra: seçilen model, 20 tur, tohum 44 (1 eğitim).
+- 17 numaralı defterin 3. bölümü (**bitti**): 1280 piksel ve P2, tohum 44 (2 eğitim).
+- 17 numaralı defterin 4. bölümü (**şimdi**): seçilen model, 20 tur, tohum 44 (1 eğitim).
 
 **Durum (30 Aralık):** İlk 3 eğitim bitti, kayıtlar ve ağırlıklar Drive'da (`yolo_ayar/`, `yolo_tam/`). Doğrulama mAP50-95: MuSGD, tohum 42:
 YOLO26m 0,2683, YOLO11m 0,2441; bugünkü ayarlı YOLO11m, 20 tur, tohum 44: 0,2519. Bunlar ara puandır, tek başına karar verdirmez.
 
-**Karar (31 Aralık): YOLO26m, bugünkü ayar.** Şimdi: 17 numaralı defterde `KISI = 'cagatay'`; kurulum ve veri hücreleri, 2. bölümü atla, 3. bölümdeki
-`egit('boyut')` hücresi. 1280 piksel ve P2'yi tohum 44 ile art arda eğitir. Sonra kalan: boyut kararının ardından seçilen modelin 20 turu.
+**Karar (31 Aralık): YOLO26m, bugünkü ayar.** 1280 piksel ve P2, tohum 44 de bitti.
+
+**Boyut kararı (1 Ocak): 960 piksel kalıyor.** Şimdi: 17 numaralı defterde `KISI = 'cagatay'`; kurulum ve veri hücreleri, 2. ve 3. bölümü atla,
+4. bölümdeki `egit('secilen')` hücresi (tohum 44, yaklaşık 2 saat). YOLO'daki son eğitimin bu. Eğitim boyunca bilgisayar uyumasın.
 
 **Bitti sayılması için:** Payındaki eğitimlerin kayıtları ve ağırlıkları Drive'da, Özkan'a haber verildi.
 

@@ -1309,8 +1309,8 @@ görmediği görüntülerle seçildi (839 soru): **512 piksel, 0,55**. Adaylar b
 
 ## YOLO sürümleri: YOLO11, YOLO12 ve YOLO26
 
-**Durum (30 Aralık 2026):** Sürüm karşılaştırması bitti, ayar aramasının 10 denemesi de bitti. En iyi ayarların
-üç tohumla doğrulaması sürüyor.
+**Durum (1 Ocak 2027):** Sürüm karşılaştırması, ayar araması, doğrulama ve görüntü boyutu denemeleri bitti. Seçilen model
+YOLO26m, bugünkü ayar, 960 piksel. 20 turluk tam eğitimler sürüyor.
 Sistemde hâlâ eski YOLO11m var; değişiklik kararı 20 turluk tam eğitimden sonra verilir.
 
 Bu bölümdeki kurallar sonuçlar görülmeden yazıldı. 8'li yığınla YOLO12m T4'ün
@@ -1345,7 +1345,7 @@ görüntü boyutu ve eğitim süresi farklı olduğu için bizim sayılarla doğ
 - **Sürüm farkları küçük:** Yayımlanmış iki karşılaştırmada fark 0,4 ve 0,7 puan. Bizim iki YOLO11m eğitimimiz de
   birbirinden 0,8 puan ayrı. Tek eğitimle sürüm seçilemez; her sürüm üç tohumla eğitilir.
 - **Ayar araması yok:** Öğrenme hızı ve veri çoğaltma ayarları kütüphanenin varsayılanında kaldı.
-- **Küçük nesneler zayıf:** Seçilen modelde yaya 0,179, bisiklet 0,037; otomobil 0,591. 1280 piksel denenmedi.
+- **Küçük nesneler zayıf:** Seçilen modelde yaya 0,179, bisiklet 0,037; otomobil 0,591. 1280 piksel o sırada denenmemişti; sonucu aşağıda.
 - **Doğrulama verisi az:** 6 dizi, 152 kare. Tenteli üç tekerlekli araç bu karelerde hiç yok, puanı hesaplanamaz.
 
 ### Sürüm karşılaştırmasının sonucu
@@ -1413,6 +1413,38 @@ mAP50-95, ayrılan 6 dizi, 10 tur, 960 piksel; test sonucu değildir.
   Kazanç tohumdan tohuma çok değiştiği için kural gereği alınmadı. Bu yüzden "YOLO26m, YOLO11m'in her ayarından belirgin iyidir"
   denemez; karşılaştırma iki sürümün bugünkü ayarı içindir. Kural sonuçlardan önce yazıldı, değiştirilmedi.
 - YOLO26m MuSGD, tohum 44'ün eğitimi 5. turdan sonra bağlantı kopunca yeni oturumda kaldığı turdan sürdürüldü.
+
+### Görüntü boyutu ve küçük nesne katmanı kararı (1 Ocak)
+
+**Seçilen: YOLO26m, 960 piksel.** 1280 piksel ve P2 "daha iyi" kuralını geçmedi. 20 turluk eğitim 960 pikselle yapılır.
+Ölçü mAP50-95, ayrılan 6 dizi, 10 tur; test sonucu değildir.
+
+| YOLO26m | Tohum 42 | Tohum 43 | Tohum 44 | Ortalama | mAP50 ort. | Kare başına ms (T4) |
+|---|---:|---:|---:|---:|---:|---:|
+| **960 piksel** | 0,2614 | 0,2635 | 0,2483 | 0,2578 | 0,4318 | 27,0 |
+| 1280 piksel | 0,2663 | 0,2699 | 0,2599 | 0,2654 | 0,4407 | 46,3 |
+| P2, 960 piksel | 0,2358 | 0,2387 | 0,2326 | 0,2357 | 0,4198 | 34,7 |
+
+Sınıflara göre mAP50-95, üç tohumun ortalaması:
+
+| Sınıf | 960 | 1280 | P2 |
+|---|---:|---:|---:|
+| Yaya | 0,202 | 0,190 | 0,171 |
+| İnsan (people) | 0,140 | 0,164 | 0,129 |
+| Bisiklet | 0,067 | 0,058 | 0,072 |
+| Otomobil | 0,589 | 0,569 | 0,580 |
+| Minibüs (van) | 0,149 | 0,196 | 0,143 |
+| Kamyon | 0,154 | 0,147 | 0,158 |
+| Üç tekerlekli | 0,291 | 0,346 | 0,279 |
+| Otobüs | 0,496 | 0,488 | 0,362 |
+| Motosiklet | 0,230 | 0,231 | 0,226 |
+
+- **1280 pikselin kazancı gösterilemedi:** Üç tohumda da 960'tan yüksek, ama ortalama kazanç 0,0076 ve tohum oynaması 0,0152.
+  Bu, "1280 işe yaramaz" demek değildir; üç tohumla kanıtlanamadı. Kare başına süresi de 1,7 kat.
+- **Artış küçük nesnelerin hepsinde değil:** Minibüs, üç tekerlekli ve insan sınıfları yükseldi; yaya ve bisiklet düştü.
+- **P2 üç tohumda da düşük:** Ortalama fark −0,0221. Ağırlığının yalnızca bir bölümü hazır geldiği için sonuç 10 turluk eğitimle
+  sınırlıdır; uzun eğitimde ne olacağını göstermez.
+- P2, tohum 42'nin eğitimi 2. turdan sonra bağlantı kopunca yeni oturumda 3. turdan sürdürüldü.
 
 ### Seçim kuralları
 
