@@ -336,7 +336,8 @@ ResNet-50 (tohum 44, 5 aday); 35 metnin hepsi "Son test"teki metinlerle birebir 
 S2 de aynı 35 örnekle hazır: `outputs/kanit/S2/`. Görüntüler 500'lük koşudan (`caption_tr_kisa_e_v1`), videolar yeni koşudan
 (`caption_tr_rapor_b_v1`, `outputs/s2_kosular/video/`; 15 istek, 39.720 giriş + 1.239 çıkış token) gelir. İki sürüm de
 `src.eval.systems` girdi denetiminden geçti. S3–S5 bu betimlemeleri değiştirmeden kullanır; `export_records check` bunu denetler.
-Beş VisDrone dizisi seçildi (yukarıda), `gold_40.txt` listesine henüz eklenmedi.
+Beş VisDrone dizisi (yukarıda) 1 Ocak 2027'de `gold_40.txt` listesine eklendi; liste artık 40 örnektir. Formda G36–G40 olarak
+görünürler, eski G01–G35 kodları değişmedi. Bu beş dizinin S1, S2 ve S3 dosyaları henüz üretilmedi.
 
 **S3 (31 Aralık 2026, büyük CLIP'le):** 35 örnek hazır, Drive `outputs/kanit/S3/`. 15 CapERA videosuna olay sonucu eklendi, 20 görüntü
 S2'den aynen kopyalandı; `export_records check` geçti, betimlemeler S2 ile birebir aynı. Olay 15 videonun 14'ünde dosya adındaki

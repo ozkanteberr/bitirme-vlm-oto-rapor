@@ -20,7 +20,12 @@ subsets:
     from:
       vrs_eval_500: 20      # 10 DOTA + 10 DIOR
       capera_eval_200: 15   # 15 farklı olay sınıfından birer video
-      visdrone_val: 5       # VisDrone-MOT val zip'i açıldığında eklenecek (Eyüp)
+      visdrone_val:         # elle seçildi, nedenleri README'de ("Referans kümesindeki 5 VisDrone dizisi")
+        - uav0000086_00000_v
+        - uav0000117_02622_v
+        - uav0000137_00458_v
+        - uav0000268_05773_v
+        - uav0000305_00000_v
   vrs_train_5000:         # küçük VLM'in Türkçe ince ayarı (QLoRA); değerlendirmede KULLANILMAZ
     dataset: vrsbench
     split: train          # 20.262 betimlemeli görüntü (DOTA 15.646, DIOR 4.616)

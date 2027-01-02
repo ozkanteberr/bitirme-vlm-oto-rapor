@@ -140,8 +140,9 @@ def medya(out: Path) -> int:
         for yol in eksik.values():
             print("BULUNAMADI:", yol.name)
             hata = 1
-    if n := sum(i.startswith("visdrone") for i in kodlar().values()):
-        print(f"{n} VisDrone dizisi elle eklenmeli (kare klasörü -> mp4).")
+    for k, i in kodlar().items():
+        if i.startswith("visdrone_mot/") and not (hedef / f"{k}{Path(i).suffix}").exists():
+            print(f"elle kopyala: outputs/gold_visdrone/{Path(i).name} -> medya/{k}{Path(i).suffix}")
     return hata
 
 
